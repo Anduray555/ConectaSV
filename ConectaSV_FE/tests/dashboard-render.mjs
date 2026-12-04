@@ -19,9 +19,11 @@ try {
         university: { id: 1, name: 'Universidad de Prueba', short_name: 'UP' },
         career: { id: 1, name: 'Ingeniería de Prueba' },
         interests: [{ id: 1, name: 'Interés de prueba' }],
+        tags: [{ id: 1, name: 'Tag de prueba' }], // "Habilidades" en Mi Perfil = tags del estudiante
+        onboarded_at: '2026-01-01T00:00:00Z', // ya pasó la bienvenida: OnboardingGate no redirige
       } : undefined,
       company_member: role === 'company' ? {
-        phone: null, role: 'owner',
+        phone: null, role: 'owner', is_owner: true, onboarded_at: '2026-01-01T00:00:00Z',
         company: { id: 1, name: 'Compañía Prueba', web_site: 'https://prueba.test', contact_number: '22223333', sector: 'Tecnología' },
       } : undefined,
     },
@@ -54,7 +56,7 @@ try {
     if (route === '/admin/perfil') assert.ok(html.includes('<h1>Mi Perfil</h1>') && html.includes('prueba@test.sv'), `${route}: missing title or email`)
     if (route === '/empresa/perfil') assert.ok(html.includes('<h1>Perfil Empresa</h1>'), `${route}: missing title`)
     // El perfil se llena con los datos de la sesión.
-    if (route === '/dashboard/perfil') for (const dato of ['Prueba Render', 'Ingeniería de Prueba · Universidad de Prueba', 'Interés de prueba']) assert.ok(html.includes(dato), `${route}: missing ${dato}`)
+    if (route === '/dashboard/perfil') for (const dato of ['Prueba Render', 'Ingeniería de Prueba · Universidad de Prueba', 'Tag de prueba']) assert.ok(html.includes(dato), `${route}: missing ${dato}`)
     if (route === '/empresa/perfil') for (const dato of ['Compañía Prueba', '>CP<', 'Tecnología', 'https://prueba.test', '22223333', 'prueba@test.sv']) assert.ok(html.includes(dato), `${route}: missing ${dato}`)
     if (route === '/empresa/dashboard') assert.equal((html.match(/<strong>—<\/strong>/g) ?? []).length, 4)
     console.log(`OK ${route}`)
@@ -62,17 +64,21 @@ try {
   // Regression: a pending/partial backend response must not crash the profile.
   const { default: PerfilEmpresa, FormularioPerfilEmpresa } = await server.ssrLoadModule('/src/pages/empresa/PerfilEmpresa.jsx')
   for (const context of [null, {}, { empresa: null, resumen: null }, { empresa: { sectores: null }, resumen: {} }]) {
-    const html = renderToStaticMarkup(React.createElement(MemoryRouter, null,
-      React.createElement(Routes, null,
-        React.createElement(Route, { element: React.createElement(Outlet, { context }) },
-          React.createElement(Route, { index: true, element: React.createElement(PerfilEmpresa) })),
+    // PerfilEmpresa lee el logo y si es owner desde la sesión (useAuth), así que necesita una.
+    const html = renderToStaticMarkup(React.createElement(AuthContext.Provider, { value: sesion('company') },
+      React.createElement(MemoryRouter, null,
+        React.createElement(Routes, null,
+          React.createElement(Route, { element: React.createElement(Outlet, { context }) },
+            React.createElement(Route, { index: true, element: React.createElement(PerfilEmpresa) })),
+        ),
       ),
     ))
     assert.ok(html.includes('Perfil sin cargar'))
     assert.ok(html.includes('Sin sectores registrados.'))
   }
   for (const empresa of [null, {}, { nombre: null, sectores: null, acerca: null }]) {
-    const html = renderToStaticMarkup(React.createElement(FormularioPerfilEmpresa, { empresa, onCancelar() {} }))
+    const html = renderToStaticMarkup(React.createElement(AuthContext.Provider, { value: sesion('company') },
+      React.createElement(FormularioPerfilEmpresa, { empresa, onCancelar() {} })))
     assert.ok(html.includes('Editar perfil de empresa'))
     assert.doesNotMatch(html, /undefined|NaN/)
   }
