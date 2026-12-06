@@ -1,5 +1,7 @@
 import { Link, useOutletContext } from 'react-router-dom'
+import { Alert, Button } from 'antd'
 import { IconPerfil, IconMensajes, IconProyecto } from '../../assets/icons/dashboard/Iconos'
+import GraficaBarras from '../../components/dashboard/GraficaBarras'
 
 // Tarjetas de métricas. `detalle` recibe el resumen (o null si aún no carga).
 const TARJETAS = [
@@ -24,7 +26,11 @@ const TARJETAS = [
     clave: 'empresas',
     titulo: 'Empresas registradas',
     Icono: IconProyecto,
-    detalle: () => 'Registradas en la plataforma',
+    detalle: (resumen) => {
+      if (!resumen) return 'Registradas en la plataforma'
+      const n = resumen.empresasPendientes
+      return n > 0 ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'} de aprobar` : 'Todas revisadas'
+    },
   },
   {
     clave: 'tickets',
@@ -74,6 +80,16 @@ function PanelAdmin() {
         <p>Resumen general de la plataforma ConectaSV.</p>
       </header>
 
+      {resumen?.empresasPendientes > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          title={`${resumen.empresasPendientes} ${resumen.empresasPendientes === 1 ? 'empresa espera' : 'empresas esperan'} tu aprobación`}
+          description="No podrán publicar ofertas hasta que las revises."
+          action={<Link to="/admin/empresas"><Button size="small" type="primary">Revisar</Button></Link>}
+        />
+      )}
+
       {/* Totales de GET /api/admin/summary, calculados en el servidor. */}
       <div className="admin-metricas">
         {TARJETAS.map(({ clave, titulo, detalle, Icono }) => (
@@ -84,6 +100,33 @@ function PanelAdmin() {
             <p>{detalle(resumen)}</p>
           </article>
         ))}
+      </div>
+
+      {/* Distribución de usuarios y estado de revisión de las empresas (GET /api/admin/summary). */}
+      <div className="admin-graficas">
+        <section className="tarjeta">
+          <GraficaBarras
+            titulo="Usuarios por tipo"
+            descripcion="Cuentas de estudiantes y de empresas (incluye reclutadores)."
+            cargando={!resumen}
+            filas={[
+              { etiqueta: 'Estudiantes', valor: resumen?.totalEstudiantes ?? 0 },
+              { etiqueta: 'Empresas', valor: resumen?.empresas ?? 0 },
+            ]}
+          />
+        </section>
+        <section className="tarjeta">
+          <GraficaBarras
+            titulo="Empresas por estado"
+            descripcion="Revisión de las empresas registradas."
+            cargando={!resumen?.empresasPorEstado}
+            filas={[
+              { etiqueta: 'Pendientes', valor: resumen?.empresasPorEstado?.pending ?? 0 },
+              { etiqueta: 'Aprobadas', valor: resumen?.empresasPorEstado?.approved ?? 0 },
+              { etiqueta: 'Rechazadas', valor: resumen?.empresasPorEstado?.rejected ?? 0 },
+            ]}
+          />
+        </section>
       </div>
 
       <div className="admin-panel-columnas">

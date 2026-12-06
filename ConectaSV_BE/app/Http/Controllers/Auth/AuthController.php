@@ -53,6 +53,8 @@ class AuthController extends Controller
                 'name' => $data['company_name'],
                 'web_site' => $data['web_site'] ?? null,
                 'contact_number' => $data['contact_number'],
+                // Queda en revisión hasta que un administrador la apruebe.
+                'status' => Company::PENDING,
             ]);
 
             $company->members()->create([

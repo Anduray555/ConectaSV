@@ -122,3 +122,27 @@ export const IconEquipo = () => (
     <path d="M3 13v-1a2 2 0 0 1 2 -2h2" />
   </Icono>
 )
+
+// Catálogos (pila de capas)
+export const IconCatalogo = () => (
+  <Icono>
+    <path d="M12 4l-8 4l8 4l8 -4l-8 -4" />
+    <path d="M4 12l8 4l8 -4" />
+    <path d="M4 16l8 4l8 -4" />
+  </Icono>
+)
+
+// Asistente de IA (robot con antena)
+export const IconAgente = () => (
+  <Icono>
+    <path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+    <path d="M12 2v2" />
+    <path d="M9 12v9" />
+    <path d="M15 12v9" />
+    <path d="M5 16l4 -2" />
+    <path d="M15 14l4 2" />
+    <path d="M9 18h6" />
+    <path d="M10 8v.01" />
+    <path d="M14 8v.01" />
+  </Icono>
+)

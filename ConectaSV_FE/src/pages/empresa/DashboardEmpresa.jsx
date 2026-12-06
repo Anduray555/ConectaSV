@@ -1,16 +1,22 @@
 import { Link, useOutletContext } from 'react-router-dom'
+import { IconCalendario, IconMensajes, IconPerfil, IconProyecto } from '../../assets/icons/dashboard/Iconos'
+import EstadoVacio from '../../components/dashboard/EstadoVacio'
+import useAuth from '../../hooks/useAuth'
+import PrimerosPasos from './PrimerosPasos'
 
 function DashboardEmpresa() {
   const { empresa, ofertas, candidatos, resumen } = useOutletContext()
+  const { user } = useAuth()
+  const miembro = user?.company_member
 
   // TODO BACKEND: solicitar totales del dashboard; no contarlos desde páginas parciales
   // de ofertas/candidatos. Entrevistas pendientes debe usar entrevistas y sus fechas reales,
   // no solo el estado de la postulación; compatibilidad debe venir del cálculo del servidor.
   const metricas = [
-    { titulo: 'Ofertas activas', numero: resumen.ofertasActivas, detalle: 'Publicaciones disponibles', ruta: 'ofertas' },
-    { titulo: 'Aplicantes totales', numero: resumen.aplicantes, detalle: 'En tus procesos de selección', ruta: 'candidatos' },
-    { titulo: 'Entrevistas pendientes', numero: resumen.entrevistas, detalle: 'Por coordinar con candidatos', ruta: 'candidatos?estado=Entrevista' },
-    { titulo: 'Mensajes sin leer', numero: resumen.sinLeer, detalle: 'De candidatos', ruta: 'mensajes' },
+    { titulo: 'Ofertas activas', numero: resumen.ofertasActivas, detalle: 'Publicaciones disponibles', ruta: 'ofertas', Icono: IconProyecto },
+    { titulo: 'Aplicantes totales', numero: resumen.aplicantes, detalle: 'En tus procesos de selección', ruta: 'candidatos', Icono: IconPerfil },
+    { titulo: 'Entrevistas pendientes', numero: resumen.entrevistas, detalle: 'Por coordinar con candidatos', ruta: 'candidatos?estado=Entrevista', Icono: IconCalendario },
+    { titulo: 'Mensajes sin leer', numero: resumen.sinLeer, detalle: 'De candidatos', ruta: 'mensajes', Icono: IconMensajes },
   ]
 
   // TODO BACKEND: pedir aplicantes recientes ordenados por fecha de postulación y ofertas
@@ -29,14 +35,19 @@ function DashboardEmpresa() {
       </header>
 
       <div className="empresa-metricas">
-        {metricas.map(({ titulo, numero, detalle, ruta }) => (
+        {metricas.map(({ titulo, numero, detalle, ruta, Icono }) => (
           <Link className="tarjeta empresa-metrica" to={`/empresa/${ruta}`} key={titulo}>
+            <span className="empresa-metrica-icono" aria-hidden="true"><Icono /></span>
             <span>{titulo}</span>
             <strong>{numero ?? '—'}</strong>
             <small>{detalle}</small>
           </Link>
         ))}
       </div>
+
+      {miembro?.is_owner && miembro.company && (
+        <PrimerosPasos empresa={miembro.company} totalOfertas={ofertas.length} />
+      )}
 
       <div className="empresa-resumen">
         <section className="tarjeta">
@@ -57,7 +68,13 @@ function DashboardEmpresa() {
               </li>
             ))}
           </ul>
-          {candidatos.length === 0 && <p className="vacio">Sin aplicantes recientes.</p>}
+          {candidatos.length === 0 && (
+            <EstadoVacio
+              Icono={IconPerfil}
+              titulo="Aún no tienes aplicantes"
+              texto="Cuando los estudiantes se postulen a tus ofertas, aparecerán aquí con su compatibilidad."
+            />
+          )}
         </section>
 
         <section className="tarjeta">
@@ -76,7 +93,16 @@ function DashboardEmpresa() {
               </li>
             ))}
           </ul>
-          {ofertasActivas.length === 0 && <p className="vacio">Sin ofertas activas.</p>}
+          {ofertasActivas.length === 0 && (
+            <EstadoVacio
+              Icono={IconProyecto}
+              titulo="Sin ofertas activas"
+              texto={miembro?.company?.status === 'approved'
+                ? 'Publica tu primera oferta de empleo, práctica o servicio social.'
+                : 'Podrás publicar ofertas cuando tu empresa sea aprobada.'}
+              accion={miembro?.company?.status === 'approved' ? { texto: 'Crear oferta', ruta: '/empresa/ofertas' } : null}
+            />
+          )}
         </section>
       </div>
     </section>

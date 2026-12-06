@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { IconExplorar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo } from '../assets/icons/dashboard/Iconos'
+import { Alert, Button } from 'antd'
+import SolicitarRevision from '../components/dashboard/SolicitarRevision'
+import AgenteIA from '../components/dashboard/AgenteIA'
+import { IconExplorar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -102,6 +105,9 @@ const DASHBOARDS = {
       { to: '/admin/dashboard', texto: 'Dashboard', titulo: 'Panel Admin', icono: <IconExplorar /> },
       { to: '/admin/soporte', texto: 'Soporte', titulo: 'Mensajes de Soporte', icono: <IconMensajes />, insignia: true },
       { to: '/admin/usuarios', texto: 'Usuarios', titulo: 'Gestión de Usuarios', icono: <IconPerfil /> },
+      // insignia como función: cuenta propia del enlace (aquí, empresas por aprobar).
+      { to: '/admin/empresas', texto: 'Empresas', titulo: 'Revisión de Empresas', icono: <IconEmpresa />, insignia: (contexto) => contexto.datos.resumen?.empresasPendientes ?? 0 },
+      { to: '/admin/catalogos', texto: 'Catálogos', titulo: 'Catálogos', icono: <IconCatalogo /> },
     ],
     perfilRuta: '/admin/perfil',
     otrosTitulos: { '/admin/perfil': 'Mi Perfil' },
@@ -162,6 +168,51 @@ const DASHBOARDS = {
 
 // `rol` es fijo para cada ruta (student | company | admin), por eso es seguro
 // llamar al hook useDatos() del rol en cada render.
+// Número junto a un enlace del menú; no se muestra si es 0 o no aplica.
+const Insignia = ({ valor }) => (valor > 0 ? <small>{valor}</small> : null)
+
+// Aviso para la empresa mientras un administrador no la aprueba (o si la rechazó).
+// Si fue rechazada, el owner puede corregir los datos y pedir otra revisión.
+function AvisoRevisionEmpresa({ empresa, esOwner }) {
+  const [corrigiendo, setCorrigiendo] = useState(false)
+
+  if (!empresa || empresa.status === 'approved') return null
+
+  if (empresa.status === 'rejected') {
+    return (
+      <>
+        <Alert
+          className="aviso-revision"
+          type="error"
+          showIcon
+          title="Tu empresa no fue aprobada"
+          description={esOwner
+            ? `Motivo: ${empresa.rejection_reason ?? 'sin especificar'}. Corrige tus datos y solicita una nueva revisión.`
+            : `Motivo: ${empresa.rejection_reason ?? 'sin especificar'}. El responsable de la empresa puede corregir los datos y pedir otra revisión.`}
+          action={esOwner && (
+            <Button size="small" type="primary" danger onClick={() => setCorrigiendo(true)}>
+              Corregir y reenviar
+            </Button>
+          )}
+        />
+        {esOwner && (
+          <SolicitarRevision empresa={empresa} abierto={corrigiendo} onCerrar={() => setCorrigiendo(false)} />
+        )}
+      </>
+    )
+  }
+
+  return (
+    <Alert
+      className="aviso-revision"
+      type="info"
+      showIcon
+      title="Tu empresa está en revisión"
+      description="Un administrador la revisará pronto. Mientras tanto puedes completar tu perfil e invitar a tu equipo, pero aún no podrás publicar ofertas."
+    />
+  )
+}
+
 function DashboardLayout({ rol }) {
   const config = DASHBOARDS[rol]
   const { contexto, sinLeer, error, limpiarError } = config.useDatos()
@@ -187,7 +238,7 @@ function DashboardLayout({ rol }) {
             >
               {item.icono}
               {item.texto}
-              {item.insignia && sinLeer > 0 && <small>{sinLeer}</small>}
+              <Insignia valor={typeof item.insignia === 'function' ? item.insignia(contexto) : item.insignia && sinLeer} />
             </NavLink>
           ))}
         </nav>
@@ -206,9 +257,15 @@ function DashboardLayout({ rol }) {
               <button type="button" onClick={limpiarError} aria-label="Cerrar error">×</button>
             </p>
           )}
+          {rol === 'company' && (
+            <AvisoRevisionEmpresa empresa={user?.company_member?.company} esOwner={user?.company_member?.is_owner} />
+          )}
           <Outlet context={contexto} />
         </section>
       </section>
+
+      {/* Asistente de IA simulado (demo): botón flotante en los tres roles. */}
+      <AgenteIA rol={rol} user={user} contexto={contexto} />
     </div>
   )
 }

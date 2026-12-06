@@ -2,8 +2,12 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Requests\Concerns\NormalizesCompanyContact;
+
 class RegisterCompanyRequest extends AuthRequest
 {
+    use NormalizesCompanyContact;
+
     public function rules(): array
     {
         return array_merge($this->userRules(), [
@@ -27,18 +31,7 @@ class RegisterCompanyRequest extends AuthRequest
     {
         parent::prepareForValidation();
 
-        // "2290-1234" o "2290 1234" → "22901234"
-        foreach (['contact_number', 'phone'] as $field) {
-            if (is_string($this->input($field))) {
-                $this->merge([$field => preg_replace('/\D/', '', $this->input($field))]);
-            }
-        }
-
-        // "www.empresa.com.sv" → "https://www.empresa.com.sv"
-        $web = is_string($this->web_site) ? trim($this->web_site) : $this->web_site;
-        if (is_string($web) && $web !== '' && ! preg_match('#^https?://#i', $web)) {
-            $web = 'https://'.$web;
-        }
-        $this->merge(['web_site' => $web === '' ? null : $web]);
+        // "2290-1234" → "22901234" y "www.empresa.com.sv" → "https://www.empresa.com.sv"
+        $this->normalizeCompanyContact(['contact_number', 'phone']);
     }
 }

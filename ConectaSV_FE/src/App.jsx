@@ -25,6 +25,8 @@ import ReclutadoresEmpresa from './pages/empresa/ReclutadoresEmpresa'
 import PanelAdmin from './pages/admin/PanelAdmin'
 import SoporteAdmin from './pages/admin/SoporteAdmin'
 import UsuariosAdmin from './pages/admin/UsuariosAdmin'
+import EmpresasAdmin from './pages/admin/EmpresasAdmin'
+import CatalogosAdmin from './pages/admin/catalogos/CatalogosAdmin'
 import PerfilAdmin from './pages/admin/PerfilAdmin'
 import ProtectedRoute from './components/login_register/ProtectedRoute'
 import PublicOnlyRoute from './components/login_register/PublicOnlyRoute'
@@ -91,6 +93,8 @@ function App() {
           <Route path="dashboard" element={<PanelAdmin />} />
           <Route path="soporte" element={<SoporteAdmin />} />
           <Route path="usuarios" element={<UsuariosAdmin />} />
+          <Route path="empresas" element={<EmpresasAdmin />} />
+          <Route path="catalogos" element={<CatalogosAdmin />} />
           <Route path="perfil" element={<PerfilAdmin />} />
         </Route>
       </Route>

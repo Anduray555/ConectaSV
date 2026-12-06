@@ -39,10 +39,14 @@ class UserResource extends JsonResource
                 'company' => [
                     'id' => $this->companyMember->company->id,
                     'name' => $this->companyMember->company->name,
+                    // pending | approved | rejected (revisión del admin)
+                    'status' => $this->companyMember->company->status,
+                    'rejection_reason' => $this->companyMember->company->rejection_reason,
                     'logo_url' => $this->companyMember->company->logoUrl(),
                     'web_site' => $this->companyMember->company->web_site,
                     'contact_number' => $this->companyMember->company->contact_number,
                     'sector' => $this->companyMember->company->sector->name,
+                    'sector_id' => $this->companyMember->company->sector_id,
                 ],
             ]),
         ];

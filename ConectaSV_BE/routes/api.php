@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
+use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Auth\AuthController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
 use App\Http\Controllers\Company\InvitationController;
 use App\Http\Controllers\Company\MemberController;
+use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Student\OnboardingController;
 use App\Http\Controllers\Student\StudentTagController;
@@ -59,6 +62,9 @@ Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.o
 
     Route::post('/onboarding', CompanyOnboardingController::class);
 
+    // Empresa rechazada: corrige sus datos y vuelve a quedar pendiente.
+    Route::post('/review-request', ReviewRequestController::class);
+
     Route::get('/members', [MemberController::class, 'index']);
     Route::patch('/members/{member}/status', [MemberController::class, 'updateStatus']);
 });
@@ -81,5 +87,36 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/summary', [AdminUserController::class, 'summary']);
     Route::get('/users', [AdminUserController::class, 'index']);
+    Route::post('/users', [AdminUserController::class, 'store']);
+    Route::get('/users/{user}', [AdminUserController::class, 'show']);
+    Route::put('/users/{user}', [AdminUserController::class, 'update']);
     Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus']);
+
+    // Revisión de empresas: una empresa nueva queda pendiente hasta que se aprueba.
+    Route::get('/companies', [AdminCompanyController::class, 'index']);
+    Route::patch('/companies/{company}/review', [AdminCompanyController::class, 'review']);
+
+    // Catálogos: universidades -> carreras, sectores y tags.
+    Route::prefix('catalogs')->controller(AdminCatalogController::class)->group(function () {
+        Route::get('/universities', 'universities');
+        Route::post('/universities', 'storeUniversity');
+        Route::put('/universities/{university}', 'updateUniversity');
+        Route::delete('/universities/{university}', 'destroyUniversity');
+
+        Route::get('/universities/{university}/careers', 'careers');
+        Route::post('/universities/{university}/careers', 'storeCareer');
+        Route::put('/careers/{career}', 'updateCareer');
+        Route::delete('/careers/{career}', 'destroyCareer');
+        Route::get('/study-areas', 'studyAreas');
+
+        Route::get('/sectors', 'sectors');
+        Route::post('/sectors', 'storeSector');
+        Route::put('/sectors/{sector}', 'updateSector');
+        Route::delete('/sectors/{sector}', 'destroySector');
+
+        Route::get('/tags', 'tags');
+        Route::post('/tags', 'storeTag');
+        Route::put('/tags/{tag}', 'updateTag');
+        Route::delete('/tags/{tag}', 'destroyTag');
+    });
 });

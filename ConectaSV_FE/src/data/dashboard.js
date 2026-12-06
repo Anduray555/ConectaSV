@@ -52,6 +52,10 @@ export function resumenDesdeApi(data) {
     estudiantes: data.active_students,
     universidades: data.universities,
     empresas: data.companies,
+    empresasPendientes: data.pending_companies,
+    totalEstudiantes: data.students,
+    // { pending, approved, rejected } para la gráfica "Empresas por estado"
+    empresasPorEstado: data.companies_by_status ?? null,
     suspendidos: data.suspended,
     tickets: null,
     ticketsAltaPrioridad: null,

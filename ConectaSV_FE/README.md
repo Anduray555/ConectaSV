@@ -58,11 +58,12 @@ La landing mantiene su contenido de presentación y su vista de ejemplo en `src/
 
 ### Verificación
 
-Con una versión de Node compatible con Vite, ejecutar:
+El proyecto usa **pnpm** (`pnpm-lock.yaml`) y necesita Node 20.19+ o 22.12+ (Vite 8). Instalar dependencias y verificar:
 
 ```sh
-npm run lint
-npm run build
+pnpm install
+pnpm run lint
+pnpm run build
 node tests/dashboard-render.mjs
 ```
 

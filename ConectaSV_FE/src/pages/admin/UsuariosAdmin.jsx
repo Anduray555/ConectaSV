@@ -1,241 +1,209 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { IconBuscar } from '../../assets/icons/dashboard/Iconos'
+import { App, Avatar, Button, Input, Popconfirm, Segmented, Space, Table, Tag, Typography } from 'antd'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 import { usuarioDesdeApi } from '../../data/dashboard'
+import FormularioUsuario from './FormularioUsuario'
+
+// Gestión de usuarios (Ant Design): lista con filtros, crear, editar y activar/suspender.
+// Las cuentas admin no aparecen aquí (el backend no las devuelve).
 
 // Cada filtro de la interfaz se traduce a los parámetros de GET /api/admin/users.
 const FILTROS = [
-  { valor: 'todos', texto: 'Todos', params: {} },
-  { valor: 'estudiante', texto: 'Estudiantes', params: { role: 'student' } },
-  { valor: 'empresa', texto: 'Empresas', params: { role: 'company' } },
-  { valor: 'activo', texto: 'Activos', params: { status: 'active' } },
-  { valor: 'suspendido', texto: 'Suspendidos', params: { status: 'suspended' } },
+  { value: 'todos', label: 'Todos', params: {} },
+  { value: 'estudiante', label: 'Estudiantes', params: { role: 'student' } },
+  { value: 'empresa', label: 'Empresas', params: { role: 'company' } },
+  { value: 'activo', label: 'Activos', params: { status: 'active' } },
+  { value: 'suspendido', label: 'Suspendidos', params: { status: 'suspended' } },
 ]
 
 const POR_PAGINA = 15
-const ESPERA_BUSQUEDA = 300 // ms sin escribir antes de consultar al servidor
-
-// Parámetros de GET /api/admin/users para el filtro, la búsqueda y la página actuales.
-function armarConsulta(filtro, termino, pagina) {
-  return {
-    ...FILTROS.find((f) => f.valor === filtro).params,
-    ...(termino ? { search: termino } : {}),
-    page: pagina,
-    per_page: POR_PAGINA,
-  }
-}
 
 const formatearRegistro = (fecha) =>
   fecha ? new Date(fecha).toLocaleDateString('es-SV', { timeZone: 'UTC' }) : '—'
 
-function FilaUsuario({ usuario, ocupado, confirmando, onActivar, onPedirSuspender, onSuspender, onCancelar }) {
-  return (
-    <tr>
-      <td>
-        <strong>{usuario.nombre}</strong>
-        <small>{usuario.correo}</small>
-        {usuario.detalle && <small>{usuario.detalle}</small>}
-      </td>
-      <td><span className="admin-insignia">{usuario.tipo}</span></td>
-      <td><span className={`admin-insignia ${usuario.estado}`}>{usuario.estado}</span></td>
-      <td>{formatearRegistro(usuario.registro)}</td>
-      <td>
-        {confirmando ? (
-          <div className="admin-confirmacion">
-            <small>Se cerrarán todas sus sesiones.</small>
-            <div className="admin-acciones">
-              <button type="button" className="admin-btn-neutro" disabled={ocupado} onClick={onCancelar}>Cancelar</button>
-              <button type="button" className="admin-btn-peligro" disabled={ocupado} onClick={onSuspender}>Sí, suspender</button>
-            </div>
-          </div>
-        ) : (
-          <div className="admin-acciones">
-            {usuario.estado === 'suspendido' ? (
-              <button type="button" className="admin-btn-exito" disabled={ocupado} onClick={onActivar}>Activar</button>
-            ) : (
-              <button type="button" className="admin-btn-peligro" disabled={ocupado} onClick={onPedirSuspender}>Suspender</button>
-            )}
-          </div>
-        )}
-      </td>
-    </tr>
-  )
-}
+const siglas = (nombre) =>
+  nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
 
 function UsuariosAdmin() {
   const { recargarResumen } = useOutletContext()
+  const { message } = App.useApp()
 
   const [filtro, setFiltro] = useState('todos')
-  const [busqueda, setBusqueda] = useState('')        // lo que se escribe
-  const [termino, setTermino] = useState('')          // lo que se envía (tras la espera)
+  const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
   const [recarga, setRecarga] = useState(0)           // súbelo para volver a pedir la misma página
-  const [resultado, setResultado] = useState(null)    // { clave, usuarios, total, ultimaPagina, error }
+  const [resultado, setResultado] = useState({ usuarios: [], total: 0, cargando: true })
   const [ocupadoId, setOcupadoId] = useState(null)
-  const [confirmarId, setConfirmarId] = useState(null)
-  const [aviso, setAviso] = useState(null)            // { tipo: 'error' | 'ok', texto }
+  // Formulario: null = cerrado, { id: null } = crear, { id: 5 } = editar al usuario 5.
+  const [formulario, setFormulario] = useState(null)
 
-  // Identifica la consulta actual: si no coincide con la del último resultado, se está cargando.
-  const clave = `${JSON.stringify(armarConsulta(filtro, termino, pagina))}#${recarga}`
-  const cargando = resultado?.clave !== clave
-
-  // Espera a que el usuario deje de escribir y vuelve a la página 1.
-  useEffect(() => {
-    const id = setTimeout(() => {
-      setTermino(busqueda.trim())
-      setPagina(1)
-    }, ESPERA_BUSQUEDA)
-    return () => clearTimeout(id)
-  }, [busqueda])
-
-  // GET /api/admin/users con los filtros actuales. Cancela la consulta anterior si cambian.
+  // GET /api/admin/users con el filtro, la búsqueda y la página actuales.
   useEffect(() => {
     const control = new AbortController()
-    const claveConsulta = `${JSON.stringify(armarConsulta(filtro, termino, pagina))}#${recarga}`
+    const params = {
+      ...FILTROS.find((f) => f.value === filtro).params,
+      ...(busqueda ? { search: busqueda } : {}),
+      page: pagina,
+      per_page: POR_PAGINA,
+    }
 
     adminApi
-      .users(armarConsulta(filtro, termino, pagina), { signal: control.signal })
-      .then((respuesta) => setResultado({
-        clave: claveConsulta,
-        usuarios: respuesta.data.map(usuarioDesdeApi),
-        total: respuesta.meta.total,
-        ultimaPagina: respuesta.meta.last_page,
-        error: null,
-      }))
+      .users(params, { signal: control.signal })
+      .then((r) => setResultado({ usuarios: r.data.map(usuarioDesdeApi), total: r.meta.total, cargando: false }))
       .catch((err) => {
         if (control.signal.aborted) return
-        setResultado((anterior) => ({ ...anterior, clave: claveConsulta, error: parseApiError(err).message }))
+        setResultado({ usuarios: [], total: 0, cargando: false })
+        message.error(parseApiError(err).message)
       })
 
     return () => control.abort()
-  }, [filtro, termino, pagina, recarga])
+  }, [filtro, busqueda, pagina, recarga, message])
+
+  const recargar = useCallback(() => {
+    setResultado((r) => ({ ...r, cargando: true }))
+    setRecarga((n) => n + 1)
+    recargarResumen()
+  }, [recargarResumen])
 
   function cambiarFiltro(valor) {
     setFiltro(valor)
     setPagina(1)
+    setResultado((r) => ({ ...r, cargando: true }))
   }
 
-  // PATCH /api/admin/users/{id}/status. Solo cambia la pantalla cuando el servidor confirma.
+  function buscar(texto) {
+    setBusqueda(texto.trim())
+    setPagina(1)
+    setResultado((r) => ({ ...r, cargando: true }))
+  }
+
+  // PATCH /api/admin/users/{id}/status. Suspender cierra todas sus sesiones.
   async function cambiarEstado(usuario, activo) {
     setOcupadoId(usuario.id)
-    setAviso(null)
     try {
       await adminApi.updateStatus(usuario.id, activo)
-      setAviso({
-        tipo: 'ok',
-        texto: activo ? `${usuario.nombre} fue activado.` : `${usuario.nombre} fue suspendido y se cerraron sus sesiones.`,
-      })
-      setConfirmarId(null)
-      setRecarga((n) => n + 1)
-      recargarResumen()
+      message.success(activo ? `${usuario.nombre} fue activado.` : `${usuario.nombre} fue suspendido y se cerraron sus sesiones.`)
+      recargar()
     } catch (err) {
-      setAviso({ tipo: 'error', texto: parseApiError(err).message })
+      message.error(parseApiError(err).message)
     } finally {
       setOcupadoId(null)
     }
   }
 
-  const usuarios = resultado?.usuarios ?? []
-  const ultimaPagina = resultado?.ultimaPagina ?? 1
+  const cerrarFormulario = useCallback(() => setFormulario(null), [])
+  const alGuardar = useCallback(() => {
+    setFormulario(null)
+    recargar()
+  }, [recargar])
+
+  const columnas = [
+    {
+      title: 'Usuario',
+      key: 'usuario',
+      render: (_, u) => (
+        <Space>
+          <Avatar style={{ background: '#edf2ff', color: '#1a5bfa' }}>{siglas(u.nombre)}</Avatar>
+          <div>
+            <Typography.Text strong>{u.nombre}</Typography.Text>
+            <br />
+            <Typography.Text type="secondary">{u.correo}</Typography.Text>
+          </div>
+        </Space>
+      ),
+    },
+    {
+      title: 'Tipo',
+      key: 'tipo',
+      render: (_, u) => <Tag color={u.tipo === 'empresa' ? 'purple' : 'blue'}>{u.tipo === 'empresa' ? 'Empresa' : 'Estudiante'}</Tag>,
+    },
+    {
+      title: 'Detalle',
+      dataIndex: 'detalle',
+      key: 'detalle',
+      render: (detalle) => detalle || <Typography.Text type="secondary">—</Typography.Text>,
+    },
+    {
+      title: 'Estado',
+      key: 'estado',
+      render: (_, u) => <Tag color={u.estado === 'activo' ? 'green' : 'red'}>{u.estado === 'activo' ? 'Activo' : 'Suspendido'}</Tag>,
+    },
+    { title: 'Registro', dataIndex: 'registro', key: 'registro', render: formatearRegistro },
+    {
+      title: 'Acciones',
+      key: 'acciones',
+      render: (_, u) => (
+        <Space>
+          <Button size="small" onClick={() => setFormulario({ id: u.id })}>Editar</Button>
+          {u.estado === 'suspendido' ? (
+            <Button size="small" type="primary" ghost loading={ocupadoId === u.id} onClick={() => cambiarEstado(u, true)}>
+              Activar
+            </Button>
+          ) : (
+            <Popconfirm
+              title={`¿Suspender a ${u.nombre}?`}
+              description="No podrá iniciar sesión y se cerrarán todas sus sesiones."
+              okText="Sí, suspender"
+              okButtonProps={{ danger: true }}
+              cancelText="Cancelar"
+              onConfirm={() => cambiarEstado(u, false)}
+            >
+              <Button size="small" danger loading={ocupadoId === u.id}>Suspender</Button>
+            </Popconfirm>
+          )}
+        </Space>
+      ),
+    },
+  ]
 
   return (
-    <section className="admin-usuarios">
-      <header className="admin-titulo">
-        <h2>Gestión de Usuarios</h2>
-        <p>
-          {resultado?.total != null
-            ? `${resultado.total} ${resultado.total === 1 ? 'usuario' : 'usuarios'}`
-            : 'Cargando usuarios…'}
-        </p>
+    <section className="admin-usuarios admin-antd">
+      <header className="admin-titulo admin-titulo-con-accion">
+        <div>
+          <h2>Gestión de Usuarios</h2>
+          <p>Estudiantes y empresas registrados en la plataforma.</p>
+        </div>
+        <Button type="primary" onClick={() => setFormulario({ id: null })}>+ Nuevo usuario</Button>
       </header>
 
-      <label className="buscador">
-        <IconBuscar />
-        <input
-          aria-label="Buscar usuarios por nombre, correo o empresa"
-          type="search"
-          placeholder="Buscar por nombre, correo o empresa..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+      <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
+        <Segmented options={FILTROS} value={filtro} onChange={cambiarFiltro} />
+        <Input.Search
+          allowClear
+          placeholder="Buscar por nombre, correo o empresa"
+          onSearch={buscar}
+          style={{ width: 300 }}
         />
-      </label>
+      </Space>
 
-      <menu className="filtros">
-        {FILTROS.map(({ valor, texto }) => (
-          <li key={valor}>
-            <button
-              type="button"
-              aria-pressed={filtro === valor}
-              className={filtro === valor ? 'activo' : ''}
-              onClick={() => cambiarFiltro(valor)}
-            >
-              {texto}
-            </button>
-          </li>
-        ))}
-      </menu>
+      <Table
+        rowKey="id"
+        columns={columnas}
+        dataSource={resultado.usuarios}
+        loading={resultado.cargando}
+        locale={{ emptyText: 'No hay usuarios que coincidan con los filtros.' }}
+        pagination={{
+          current: pagina,
+          pageSize: POR_PAGINA,
+          total: resultado.total,
+          showSizeChanger: false,
+          showTotal: (total) => `${total} ${total === 1 ? 'usuario' : 'usuarios'}`,
+          onChange: (p) => {
+            setPagina(p)
+            setResultado((r) => ({ ...r, cargando: true }))
+          },
+        }}
+        scroll={{ x: 900 }}
+      />
 
-      {aviso && (
-        <p className={aviso.tipo === 'error' ? 'admin-error' : 'admin-aviso'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>
-          {aviso.texto}
-          <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso">×</button>
-        </p>
-      )}
-
-      <div className={`admin-tabla ${cargando && resultado ? 'cargando' : ''}`} aria-busy={cargando}>
-        <table>
-          <caption className="admin-solo-lector">Usuarios de la plataforma</caption>
-          <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Tipo</th>
-              <th>Estado</th>
-              <th>Registro</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {usuarios.map((u) => (
-              <FilaUsuario
-                key={u.id}
-                usuario={u}
-                ocupado={ocupadoId === u.id}
-                confirmando={confirmarId === u.id}
-                onActivar={() => cambiarEstado(u, true)}
-                onPedirSuspender={() => setConfirmarId(u.id)}
-                onSuspender={() => cambiarEstado(u, false)}
-                onCancelar={() => setConfirmarId(null)}
-              />
-            ))}
-            {!usuarios.length && (
-              <tr>
-                <td colSpan="5" className="admin-vacio">
-                  {resultado?.error
-                    ?? (cargando ? 'Cargando usuarios…' : 'No hay usuarios que coincidan con los filtros.')}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {usuarios.length > 0 && resultado?.error && (
-        <p className="admin-error" role="alert">{resultado.error}</p>
-      )}
-
-      {ultimaPagina > 1 && (
-        <nav className="admin-paginacion" aria-label="Páginas de usuarios">
-          <button type="button" disabled={pagina <= 1 || cargando} onClick={() => setPagina((p) => p - 1)}>
-            ← Anterior
-          </button>
-          <span>Página {pagina} de {ultimaPagina}</span>
-          <button type="button" disabled={pagina >= ultimaPagina || cargando} onClick={() => setPagina((p) => p + 1)}>
-            Siguiente →
-          </button>
-        </nav>
-      )}
+      <FormularioUsuario
+        abierto={formulario !== null}
+        usuarioId={formulario?.id ?? null}
+        onCerrar={cerrarFormulario}
+        onGuardado={alGuardar}
+      />
     </section>
   )
 }

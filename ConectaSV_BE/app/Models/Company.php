@@ -3,13 +3,34 @@
 namespace App\Models;
 
 use App\Support\PublicImage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Company extends Model
 {
-    protected $fillable = ['sector_id', 'name', 'web_site', 'contact_number', 'logo_path'];
+    // Limpieza automática (php artisan model:prune, programada a diario en routes/console.php).
+    use Prunable;
+
+    /** Estados de revisión: una empresa nueva espera a que un admin la apruebe. */
+    public const PENDING = 'pending';
+    public const APPROVED = 'approved';
+    public const REJECTED = 'rejected';
+
+    public const STATUSES = [self::PENDING, self::APPROVED, self::REJECTED];
+
+    protected $fillable = [
+        'sector_id', 'name', 'web_site', 'contact_number', 'logo_path',
+        'status', 'reviewed_at', 'reviewed_by', 'rejection_reason',
+    ];
+
+    protected function casts(): array
+    {
+        return ['reviewed_at' => 'datetime'];
+    }
 
     public function sector(): BelongsTo
     {
@@ -21,9 +42,68 @@ class Company extends Model
         return $this->hasMany(CompanyMember::class);
     }
 
+    /** El miembro owner: quien registró la empresa. */
+    public function owner(): HasOne
+    {
+        return $this->hasOne(CompanyMember::class)
+            ->whereHas('companyRole', fn ($q) => $q->where('name', CompanyRole::OWNER));
+    }
+
     public function invitations(): HasMany
     {
         return $this->hasMany(CompanyInvitation::class);
+    }
+
+    /** El administrador que aprobó o rechazó la empresa. */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Qué pasa con la empresa cuando su owner se elimina (lo llama User::booted):
+     *   - si tiene otros miembros, el más antiguo (activo primero) pasa a ser owner;
+     *   - si no queda nadie, la empresa se elimina con su logo.
+     */
+    public function handOverFrom(CompanyMember $leaving): void
+    {
+        $heir = $this->members()
+            ->whereKeyNot($leaving->id)
+            ->join('users', 'users.id', '=', 'company_members.user_id')
+            ->orderByDesc('users.is_active')
+            ->orderBy('company_members.created_at')
+            ->orderBy('company_members.id')
+            ->select('company_members.*')
+            ->first();
+
+        if (! $heir) {
+            PublicImage::delete($this->logo_path);
+            $this->delete(); // la FK borra miembros e invitaciones (cascade)
+
+            return;
+        }
+
+        $heir->update(['company_role_id' => CompanyRole::where('name', CompanyRole::OWNER)->value('id')]);
+    }
+
+    /**
+     * Empresas sin ningún miembro. Pasa si se borra al owner directo en la base de datos
+     * (ahí no corre handOverFrom). Se da 1 hora de margen por si un registro está en curso.
+     */
+    public function prunable(): Builder
+    {
+        return static::whereDoesntHave('members')->where('created_at', '<', now()->subHour());
+    }
+
+    /** Antes de borrar cada empresa huérfana, se borra también su logo. */
+    protected function pruning(): void
+    {
+        PublicImage::delete($this->logo_path);
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === self::APPROVED;
     }
 
     /** URL pública del logo, o null si no tiene. */

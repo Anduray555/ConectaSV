@@ -15,6 +15,20 @@ class User extends Authenticatable
     // Notifiable: permite $user->notify(...), que usa el correo de recuperación de contraseña.
     use HasApiTokens, Notifiable;
 
+    protected static function booted(): void
+    {
+        // Si se elimina al owner de una empresa, otro miembro la hereda; si no queda nadie,
+        // se elimina la empresa. (Si se borra directo en la base de datos esto no corre:
+        // lo cubre la limpieza diaria de Company::prunable.)
+        static::deleting(function (User $user) {
+            $member = $user->companyMember;
+
+            if ($member?->isOwner()) {
+                $member->company->handOverFrom($member);
+            }
+        });
+    }
+
     protected $fillable = [
         'role_id',
         'first_name',

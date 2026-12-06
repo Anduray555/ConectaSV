@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'company.owner' => \App\Http\Middleware\EnsureCompanyOwner::class,
+            'company.approved' => \App\Http\Middleware\EnsureCompanyApproved::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
