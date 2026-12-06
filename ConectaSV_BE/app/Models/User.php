@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use App\Support\PublicImage;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens;
+    // Notifiable: permite $user->notify(...), que usa el correo de recuperación de contraseña.
+    use HasApiTokens, Notifiable;
 
     protected $fillable = [
         'role_id',
@@ -65,6 +68,15 @@ class User extends Authenticatable
     public function companyMember(): HasOne
     {
         return $this->hasOne(CompanyMember::class);
+    }
+
+    /**
+     * Laravel llama a este método cuando el Password Broker necesita enviar el enlace.
+     * Se sobrescribe para usar nuestro correo en español con link al frontend.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /** URL pública de la foto de perfil, o null si no tiene. */

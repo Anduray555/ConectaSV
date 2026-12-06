@@ -762,3 +762,30 @@
 
 /* Campo de solo lectura (correo fijo de la invitación). */
 .campo input[readonly] { background: #eef2f8; color: var(--texto-suave); cursor: not-allowed; }
+
+/* ---------- Aviso de éxito (login tras restablecer, recuperación enviada) ---------- */
+.alerta-ok {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid #abefc6;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: #067647;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.alerta-ok p { margin: 0; }
+.alerta-ok p + p { margin-top: 6px; }
+.recuperacion-reintentar {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #067647;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* El <Link> de "Solicitar un enlace nuevo" con aspecto de botón principal. */
+.recuperacion-enlace { display: grid; place-items: center; text-decoration: none; }

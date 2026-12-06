@@ -3,6 +3,7 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import RecoverPassword from './pages/RecoverPassword'
+import ResetPassword from './pages/ResetPassword'
 import CompletarPerfil from './pages/CompletarPerfil'
 import InvitarEquipo from './pages/InvitarEquipo'
 import AceptarInvitacion from './pages/AceptarInvitacion'
@@ -39,6 +40,9 @@ function App() {
       </Route>  
       
       <Route path="/recuperar-password" element={<RecoverPassword />} />
+      {/* Fuera de PublicOnlyRoute: el enlace del correo debe funcionar aunque haya una sesión
+          abierta en este navegador (la página la cierra al terminar). */}
+      <Route path="/restablecer-password" element={<ResetPassword />} />
 
       {/* Pública y fuera de PublicOnlyRoute: si alguien con sesión abre el link,
           la página le explica que debe cerrar sesión (en vez de redirigirlo sin aviso). */}

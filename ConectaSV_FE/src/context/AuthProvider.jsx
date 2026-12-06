@@ -55,6 +55,14 @@ export default function AuthProvider({ children }) {
     [startSession],
   );
 
+  // Cierra la sesión SOLO en este navegador, sin llamar al backend. Se usa cuando el
+  // backend ya invalidó los tokens (por ejemplo, tras restablecer la contraseña):
+  // llamar a /auth/logout daría 401 y el interceptor recargaría la página en /login.
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -75,8 +83,8 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, acceptInvitation, logout, refreshUser }),
-    [user, loading, login, register, acceptInvitation, logout, refreshUser],
+    () => ({ user, loading, login, register, acceptInvitation, logout, clearSession, refreshUser }),
+    [user, loading, login, register, acceptInvitation, logout, clearSession, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

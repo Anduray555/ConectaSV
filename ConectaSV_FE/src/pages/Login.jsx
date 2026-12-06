@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Google, Microsoft, Correo } from '../assets/icons/landing/Svg_Icons.jsx'
 import PanelAuth from '../components/login_register/PanelAuth.jsx'
 import { Campo, CampoPassword } from '../components/login_register/Campo.jsx'
@@ -11,6 +11,8 @@ import '../styles/auth.css'
 function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  // navigate('/login', { state: { aviso } }) desde otra página deja el mensaje aquí.
+  const aviso = useLocation().state?.aviso
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -50,6 +52,9 @@ function Login() {
           </div>
 
           <div className="divisor"><span>o con correo</span></div>
+
+          {/* Aviso que deja otra página al redirigir aquí (por ejemplo, "Tu contraseña se actualizó"). */}
+          {aviso && !error && <p className="alerta-ok" role="status">{aviso}</p>}
 
           {error && (
             <p className="alerta-error" role="alert">{error.fieldErrors?.email ?? error.message}</p>
