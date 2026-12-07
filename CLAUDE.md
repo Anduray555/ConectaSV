@@ -72,11 +72,13 @@ para cuando no lo están).
 
 Lo que git no trae y hay que hacer en cada equipo:
 
-1. `ConectaSV_BE/.env` a partir de `.env.example`: datos de PostgreSQL, `ADMIN_PASSWORD`, Mailpit
+1. `ConectaSV_BE/.env` a partir de `.env.example`: datos de PostgreSQL, `ADMIN_PASSWORD`, `DEMO_PASSWORD`, Mailpit
    (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`). Luego `php artisan key:generate` si es un `.env` nuevo.
 2. `composer install`, `php artisan migrate --seed` y `php artisan storage:link` en `ConectaSV_BE`.
 3. `pnpm install` en `ConectaSV_FE`.
-4. Mailpit descargado aparte (en la PC de escritorio está en `C:\Users\allan\Desktop\Code Cosas\Mailpit`).
+4. Datos de demo (opcional): `php artisan db:seed --class=DemoSeeder` en `ConectaSV_BE`. Crea cuentas
+   `*.demo` con la contraseña `DEMO_PASSWORD` (nunca mostrarla); al repetirlo, reemplaza solo esas cuentas.
+5. Mailpit descargado aparte (en la PC de escritorio está en `C:\Users\allan\Desktop\Code Cosas\Mailpit`).
 
 Cada equipo tiene su propia base de datos: los usuarios, empresas y ofertas creados en uno no aparecen
 en el otro.

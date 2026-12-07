@@ -35,7 +35,9 @@ const DASHBOARDS = {
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
       { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
       { to: '/dashboard/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
-      { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos /> },
+      // Solo para quien marcó interés en Servicio Social: no todos buscan hacer horas sociales
+      // (pedido de los revisores). Se actualiza si cambia sus intereses en Mi Perfil.
+      { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
     ],
     perfilRuta: '/dashboard/perfil',
     // Títulos de páginas que no están en la sidebar (se abren desde el menú de usuario).
