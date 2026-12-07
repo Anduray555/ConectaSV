@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Http\Controllers\Company;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Company\SaveOfferRequest;
+use App\Http\Resources\OfferResource;
+use App\Models\Offer;
+use App\Models\OfferStatus;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Ofertas de la empresa del usuario (auth:sanctum + role:company). Owner y reclutadores
+ * pueden crear y editar cualquier oferta de su empresa; se guarda quién la creó.
+ *
+ * Ciclo de vida: Borrador -> Publicada -> Cerrada (y se puede reabrir).
+ *   - Una empresa pendiente o rechazada puede preparar borradores, pero no publicar.
+ *   - Al pasar la fecha límite, una publicada se cierra sola.
+ *   - Solo los borradores se eliminan; una publicada se cierra.
+ */
+class OfferController extends Controller
+{
+    private const RELATIONS = ['type', 'status', 'tags', 'creator'];
+
+    /** GET /api/company/offers?status=draft|published|closed */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $request->validate(['status' => ['nullable', Rule::in(array_values(Offer::STATUS_KEYS))]]);
+        $companyId = $this->companyId($request);
+
+        Offer::closeExpired($companyId); // así la lista nunca muestra vencidas como publicadas
+
+        $statusName = array_search($request->input('status'), Offer::STATUS_KEYS, true);
+
+        $offers = Offer::where('company_id', $companyId)
+            ->with(self::RELATIONS)
+            ->when($statusName, fn ($q) => $q->where('offer_status_id', OfferStatus::idOf($statusName)))
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        return OfferResource::collection($offers);
+    }
+
+    /** POST /api/company/offers — crea un borrador (o lo publica si publish = true). */
+    public function store(SaveOfferRequest $request): JsonResponse
+    {
+        $publish = $request->boolean('publish');
+        if ($publish && ($denied = $this->denyIfNotApproved($request))) {
+            return $denied;
+        }
+
+        $offer = DB::transaction(function () use ($request, $publish) {
+            $offer = Offer::create([
+                ...$request->offerData(),
+                'company_id' => $this->companyId($request),
+                'created_by' => $request->user()->id,
+                'offer_status_id' => OfferStatus::idOf($publish ? OfferStatus::PUBLISHED : OfferStatus::DRAFT),
+                'published_at' => $publish ? now() : null,
+            ]);
+            $offer->tags()->sync($request->validated('tags'));
+
+            return $offer;
+        });
+
+        return (new OfferResource($offer->load(self::RELATIONS)))->response()->setStatusCode(201);
+    }
+
+    /** GET /api/company/offers/{offer} */
+    public function show(Request $request, Offer $offer): OfferResource
+    {
+        $this->ensureOwnOffer($request, $offer);
+
+        return new OfferResource($offer->load(self::RELATIONS));
+    }
+
+    /** PUT /api/company/offers/{offer} — edita sin cambiar su estado (salvo publish = true en un borrador). */
+    public function update(SaveOfferRequest $request, Offer $offer): OfferResource|JsonResponse
+    {
+        $this->ensureOwnOffer($request, $offer);
+
+        if ($offer->hasStatus(OfferStatus::SUSPENDED)) {
+            return response()->json(['message' => 'Esta oferta fue suspendida por un administrador y no se puede editar.'], 409);
+        }
+
+        $publish = $request->boolean('publish') && $offer->hasStatus(OfferStatus::DRAFT);
+        if ($publish && ($denied = $this->denyIfNotApproved($request))) {
+            return $denied;
+        }
+
+        DB::transaction(function () use ($request, $offer, $publish) {
+            $offer->update([
+                ...$request->offerData(),
+                ...($publish ? ['offer_status_id' => OfferStatus::idOf(OfferStatus::PUBLISHED), 'published_at' => now()] : []),
+            ]);
+            $offer->tags()->sync($request->validated('tags'));
+        });
+
+        return new OfferResource($offer->fresh()->load(self::RELATIONS));
+    }
+
+    /** PATCH /api/company/offers/{offer}/status — action: publish | close | reopen */
+    public function updateStatus(Request $request, Offer $offer): OfferResource|JsonResponse
+    {
+        $this->ensureOwnOffer($request, $offer);
+        $action = $request->validate(['action' => ['required', Rule::in(['publish', 'close', 'reopen'])]])['action'];
+
+        // Qué estado necesita cada acción y a cuál pasa.
+        [$from, $to] = match ($action) {
+            'publish' => [OfferStatus::DRAFT, OfferStatus::PUBLISHED],
+            'close' => [OfferStatus::PUBLISHED, OfferStatus::CLOSED],
+            'reopen' => [OfferStatus::CLOSED, OfferStatus::PUBLISHED],
+        };
+
+        if (! $offer->hasStatus($from)) {
+            return response()->json(['message' => 'La oferta no está en un estado que permita esa acción.'], 409);
+        }
+
+        if ($to === OfferStatus::PUBLISHED) {
+            if ($denied = $this->denyIfNotApproved($request)) {
+                return $denied;
+            }
+            if ($offer->application_deadline->lt(today())) {
+                return response()->json(['message' => 'La fecha límite para postular ya pasó. Edita la oferta y cambia la fecha antes de publicarla.'], 422);
+            }
+        }
+
+        $offer->update([
+            'offer_status_id' => OfferStatus::idOf($to),
+            'published_at' => $to === OfferStatus::PUBLISHED ? ($offer->published_at ?? now()) : $offer->published_at,
+            'closed_at' => $to === OfferStatus::CLOSED ? now() : null,
+        ]);
+
+        return new OfferResource($offer->fresh()->load(self::RELATIONS));
+    }
+
+    /** DELETE /api/company/offers/{offer} — solo borradores. */
+    public function destroy(Request $request, Offer $offer): JsonResponse
+    {
+        $this->ensureOwnOffer($request, $offer);
+
+        if (! $offer->hasStatus(OfferStatus::DRAFT)) {
+            return response()->json(['message' => 'Solo se pueden eliminar borradores. Una oferta publicada se cierra.'], 409);
+        }
+
+        $offer->delete();
+
+        return response()->json(null, 204);
+    }
+
+    private function companyId(Request $request): int
+    {
+        $member = $request->user()->companyMember;
+        abort_unless($member, 403, 'Tu cuenta no pertenece a ninguna empresa.');
+
+        return $member->company_id;
+    }
+
+    /** Una oferta de otra empresa responde 404 (como si no existiera). */
+    private function ensureOwnOffer(Request $request, Offer $offer): void
+    {
+        abort_unless($offer->company_id === $this->companyId($request), 404);
+    }
+
+    private function denyIfNotApproved(Request $request): ?JsonResponse
+    {
+        if ($request->user()->companyMember->company->isApproved()) {
+            return null;
+        }
+
+        return response()->json([
+            'message' => 'Tu empresa todavía no ha sido aprobada por un administrador. Puedes guardar la oferta como borrador.',
+        ], 403);
+    }
+}

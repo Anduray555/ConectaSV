@@ -1,0 +1,29 @@
+import api from './client'
+
+// Ofertas. Cada oferta llega así:
+//   { id, title, description, type: { id, name }, status: 'draft'|'published'|'closed'|'suspended',
+//     modality: 'presencial'|'remoto'|'hibrido', department, municipality, salary,
+//     hours_per_week, total_hours, start_date, end_date, application_deadline, slots,
+//     tags: [{ id, name }], published_at, closed_at, created_at, created_by?, company? }
+
+// Empresa: owner y reclutadores manejan todas las ofertas de su empresa.
+export const companyOffersApi = {
+  // status opcional: 'draft' | 'published' | 'closed' | 'suspended'
+  list: (status) => api.get('/company/offers', { params: status ? { status } : {} }).then((r) => r.data.data),
+
+  // data: campos de la oferta + tags: [ids] + publish (true = publicar al guardar; solo empresas aprobadas)
+  create: (data) => api.post('/company/offers', data).then((r) => r.data.data),
+  update: (id, data) => api.put(`/company/offers/${id}`, data).then((r) => r.data.data),
+
+  // action: 'publish' | 'close' | 'reopen'
+  changeStatus: (id, action) => api.patch(`/company/offers/${id}/status`, { action }).then((r) => r.data.data),
+
+  // Solo borradores; una oferta publicada o cerrada responde 409.
+  remove: (id) => api.delete(`/company/offers/${id}`),
+}
+
+// Estudiante: ofertas publicadas, ya ordenadas (tipos que le interesan, compatibilidad, recientes).
+// Cada una trae además: match (0-100), matched_tag_ids e interested.
+export const studentOffersApi = {
+  list: () => api.get('/student/offers').then((r) => r.data.data),
+}

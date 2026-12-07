@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
+import { Alert, Skeleton } from 'antd'
+import { studentOffersApi } from '../../api/offers'
+import { parseApiError } from '../../api/errors'
+import { claveTipo } from '../../utils/ofertas'
 import TarjetaOferta from '../../components/dashboard/TarjetaOferta'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import { IconBuscar, IconExplorar } from '../../assets/icons/dashboard/Iconos'
 
-// TODO API: cargar las oportunidades y adaptar la respuesta al formato de las tarjetas.
+// Ofertas publicadas (GET /student/offers). Ya vienen ordenadas: primero los tipos que le
+// interesan al estudiante, luego por compatibilidad y luego las más recientes.
 
 // Con menos habilidades que esto, el saludo invita a completar el perfil.
 const HABILIDADES_SUGERIDAS = 5
@@ -17,17 +22,29 @@ const FILTROS = [
 ]
 
 function Explorar() {
-  const { ofertas, perfil } = useOutletContext()
+  const { perfil } = useOutletContext()
+  const [ofertas, setOfertas] = useState(null) // null = cargando
+  const [error, setError] = useState('')
   const nombre = perfil?.nombre?.split(' ')[0]
   const habilidades = perfil?.habilidades ?? []
   const [filtro, setFiltro] = useState('todas')
   const [busqueda, setBusqueda] = useState('')
 
+  useEffect(() => {
+    studentOffersApi.list()
+      .then(setOfertas)
+      .catch((err) => {
+        setError(parseApiError(err).message)
+        setOfertas([])
+      })
+  }, [])
+
   // La lista visible se calcula a partir del estado; no se guarda aparte.
-  const visibles = ofertas.filter((o) => {
-    const coincideTipo = filtro === 'todas' || o.tipo === filtro
-    const textoOferta = [o.titulo, o.empresa, ...o.etiquetas].join(' ').toLowerCase()
-    return coincideTipo && textoOferta.includes(busqueda.toLowerCase())
+  const lista = ofertas ?? []
+  const visibles = lista.filter((o) => {
+    const coincideTipo = filtro === 'todas' || claveTipo(o.type.name) === filtro
+    const textoOferta = [o.title, o.company?.name, o.department, o.municipality, ...o.tags.map((t) => t.name)].join(' ').toLowerCase()
+    return coincideTipo && textoOferta.includes(busqueda.trim().toLowerCase())
   })
 
   return (
@@ -72,11 +89,14 @@ function Explorar() {
         ))}
       </menu>
 
+      {error && <Alert type="error" showIcon title={error} />}
+      {ofertas === null && <div className="tarjeta"><Skeleton avatar active /></div>}
+
       {visibles.map((o) => (
-        <TarjetaOferta key={o.id} {...o} />
+        <TarjetaOferta key={o.id} oferta={o} />
       ))}
 
-      {visibles.length === 0 && (ofertas.length === 0 ? (
+      {ofertas !== null && visibles.length === 0 && (lista.length === 0 ? (
         <EstadoVacio
           Icono={IconExplorar}
           titulo="Todavía no hay ofertas publicadas"

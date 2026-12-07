@@ -49,6 +49,11 @@ class Company extends Model
             ->whereHas('companyRole', fn ($q) => $q->where('name', CompanyRole::OWNER));
     }
 
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class);
+    }
+
     public function invitations(): HasMany
     {
         return $this->hasMany(CompanyInvitation::class);

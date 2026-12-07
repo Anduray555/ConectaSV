@@ -1,0 +1,68 @@
+// Textos y formatos de las ofertas, compartidos por la vista de empresa y Explorar.
+
+export const DEPARTAMENTOS = [
+  'Ahuachapán', 'Cabañas', 'Chalatenango', 'Cuscatlán', 'La Libertad', 'La Paz', 'La Unión',
+  'Morazán', 'San Miguel', 'San Salvador', 'San Vicente', 'Santa Ana', 'Sonsonate', 'Usulután',
+]
+
+export const MODALIDADES = [
+  { value: 'presencial', label: 'Presencial' },
+  { value: 'hibrido', label: 'Híbrido' },
+  { value: 'remoto', label: 'Remoto' },
+]
+
+export const ESTADOS_OFERTA = {
+  draft: { texto: 'Borrador', clase: '' },
+  published: { texto: 'Publicada', clase: 'estado-aceptado' },
+  closed: { texto: 'Cerrada', clase: 'estado-pendiente' },
+  suspended: { texto: 'Suspendida', clase: 'estado-rechazado' },
+}
+
+// Nombre del tipo en la API -> clave usada por los filtros y los colores de las tarjetas.
+const CLAVES_TIPO = { Trabajo: 'empleo', Práctica: 'practica', 'Servicio Social': 'servicio' }
+export const claveTipo = (nombre) => CLAVES_TIPO[nombre] ?? 'empleo'
+export const esEmpleo = (nombreTipo) => claveTipo(nombreTipo) === 'empleo'
+
+export function textoUbicacion(o) {
+  const modalidad = MODALIDADES.find((m) => m.value === o.modality)?.label ?? ''
+  if (o.modality === 'remoto') return modalidad
+  const lugar = [o.municipality, o.department].filter(Boolean).join(', ')
+  return lugar ? `${modalidad} · ${lugar}` : modalidad
+}
+
+export function textoHoras(o) {
+  if (o.total_hours) {
+    return o.hours_per_week ? `${o.total_hours} h en total · ${o.hours_per_week} h/semana` : `${o.total_hours} h en total`
+  }
+  return o.hours_per_week ? `${o.hours_per_week} h/semana` : ''
+}
+
+// Empleo: salario mensual. Práctica: ayuda económica. Servicio social: sin pago.
+export function textoPago(o) {
+  if (o.salary == null) return claveTipo(o.type?.name) === 'servicio' ? '' : 'Sin remuneración'
+  const monto = `$${Number(o.salary).toLocaleString('es-SV', { maximumFractionDigits: 2 })}`
+  return esEmpleo(o.type?.name) ? `${monto}/mes` : `Ayuda de ${monto}`
+}
+
+// '2026-12-20' -> '20 dic 2026' (sin pasar por la zona horaria del navegador).
+export function fechaCorta(iso) {
+  if (!iso) return ''
+  const [a, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(a, m - 1, d).toLocaleDateString('es-SV', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+// Fecha de hoy como 'YYYY-MM-DD' en la hora local (para los mínimos de los campos de fecha).
+export function hoyIso() {
+  const h = new Date()
+  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`
+}
+
+// "Publicada hace 3 días", a partir de un timestamp de la API.
+export function haceCuanto(iso) {
+  if (!iso) return ''
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (dias <= 0) return 'hoy'
+  if (dias === 1) return 'ayer'
+  if (dias < 30) return `hace ${dias} días`
+  return `el ${fechaCorta(iso)}`
+}

@@ -1,185 +1,209 @@
-import { useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Alert, App, Avatar, Button, Popconfirm, Segmented, Skeleton, Space, Tooltip } from 'antd'
+import { companyOffersApi } from '../../api/offers'
+import { parseApiError } from '../../api/errors'
+import { IconProyecto } from '../../assets/icons/dashboard/Iconos'
+import EstadoVacio from '../../components/dashboard/EstadoVacio'
+import useAuth from '../../hooks/useAuth'
+import { ESTADOS_OFERTA, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
+import FormularioOferta from './FormularioOferta'
 
-// TODO BACKEND: adaptar el formulario al contrato real (tipo, modalidad, salario/moneda,
-// etiquetas y campos obligatorios). Las etiquetas de UI no son códigos definitivos de la API.
-const OFERTA_VACIA = {
-  titulo: '',
-  ubicacion: '',
-  salario: '',
-  tipo: 'Empleo',
-  etiquetas: [],
-  descripcion: '',
-  activa: true,
-}
+// Mis Ofertas: owner y reclutadores crean, editan, publican y cierran las ofertas de la empresa.
+// Ciclo: Borrador -> Publicada -> Cerrada (se puede reabrir). "Suspendida" la pone un admin.
+// Una empresa pendiente de aprobación solo puede guardar borradores.
 
-const CAMPOS_TEXTO = [
-  ['titulo', 'Título'],
-  ['ubicacion', 'Ubicación'],
-  ['salario', 'Salario (opcional)'],
+const FILTROS = [
+  { value: 'todas', texto: 'Todas' },
+  { value: 'draft', texto: 'Borradores' },
+  { value: 'published', texto: 'Publicadas' },
+  { value: 'closed', texto: 'Cerradas' },
 ]
 
-function FormularioOferta({ edicion, setEdicion, onGuardar, onCancelar }) {
-  const titulo = edicion.id ? 'Editar oferta' : 'Nueva oferta'
-  const cambiar = (campo, valor) => setEdicion({ ...edicion, [campo]: valor })
+const TIPOS = { Trabajo: 'Empleo', Práctica: 'Práctica', 'Servicio Social': 'Servicio Social' }
 
-  return (
-    <form className="tarjeta empresa-form" onSubmit={onGuardar} aria-label={titulo}>
-      <h3>{titulo}</h3>
+function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onAccion, onEliminar }) {
+  const estado = ESTADOS_OFERTA[o.status]
+  const vencida = o.application_deadline < hoyIso()
+  const pago = textoPago(o)
 
-      <div className="empresa-campos">
-        {CAMPOS_TEXTO.map(([campo, label]) => (
-          <label key={campo}>
-            {label}
-            <input
-              autoFocus={campo === 'titulo'}
-              required={campo !== 'salario'}
-              value={edicion[campo]}
-              onChange={(e) => cambiar(campo, e.target.value)}
-            />
-          </label>
-        ))}
-        <label>
-          Tipo
-          <select value={edicion.tipo} onChange={(e) => cambiar('tipo', e.target.value)}>
-            <option>Empleo</option>
-            <option>Práctica</option>
-            <option>Servicio Social</option>
-          </select>
-        </label>
-        <label>
-          Etiquetas (separadas por comas)
-          <input
-            value={edicion.etiquetas.join(',')}
-            onChange={(e) => cambiar('etiquetas', e.target.value.split(','))}
-          />
-        </label>
-        <label>
-          Descripción
-          <textarea
-            value={edicion.descripcion ?? ''}
-            onChange={(e) => cambiar('descripcion', e.target.value)}
-          />
-        </label>
-      </div>
-
-      <div className="empresa-acciones">
-        <button className="empresa-btn" type="submit">Guardar oferta</button>
-        <button className="empresa-btn-secundario" type="button" onClick={onCancelar}>Cancelar</button>
-      </div>
-    </form>
+  const publicar = (
+    <Button size="small" type="primary" disabled={!puedePublicar} onClick={() => onAccion(o, 'publish')}>Publicar</Button>
   )
-}
-
-function TarjetaOferta({ oferta, siglas, aplicantes, confirmandoEliminar, onCambiarEstado, onEditar, onPedirEliminar, onEliminar, onCancelarEliminar }) {
-  const o = oferta
+  const reabrir = (
+    <Button size="small" disabled={vencida} onClick={() => onAccion(o, 'reopen')}>Reabrir</Button>
+  )
 
   return (
     <article className="tarjeta empresa-oferta">
-      <b className="siglas">{siglas}</b>
+      <Avatar src={empresa?.logo_url} shape="square" size={45} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700 }}>
+        {empresa?.name?.slice(0, 2).toUpperCase()}
+      </Avatar>
 
       <div className="empresa-oferta-datos">
-        <h3>{o.titulo}</h3>
-        <p>{o.ubicacion}{o.salario && ` · ${o.salario}`}</p>
+        <h3>{o.title}</h3>
+        <p>{[textoUbicacion(o), textoHoras(o), pago].filter(Boolean).join(' · ')}</p>
         <ul className="etiquetas">
-          {o.etiquetas.filter((t) => t.trim()).map((t, i) => <li key={i}>{t.trim()}</li>)}
+          {o.tags.map((t) => <li key={t.id}>{t.name}</li>)}
         </ul>
         <div className="empresa-oferta-meta">
-          <Link to={`/empresa/candidatos?oferta=${o.id}`}>{aplicantes} aplicantes</Link>
-          <small>{o.publicado}</small>
-          <span className="empresa-estado">{o.tipo}</span>
+          <span className="empresa-estado">{TIPOS[o.type.name] ?? o.type.name}</span>
+          <small>{o.slots} {o.slots === 1 ? 'vacante' : 'vacantes'}</small>
+          <small>Postulaciones hasta el {fechaCorta(o.application_deadline)}</small>
+          <small>
+            {o.status === 'draft' ? `Creada ${haceCuanto(o.created_at)}` : o.published_at ? `Publicada ${haceCuanto(o.published_at)}` : ''}
+            {o.created_by && ` por ${o.created_by}`}
+          </small>
         </div>
       </div>
 
       <div className="empresa-acciones">
-        <span className={`empresa-estado ${o.activa ? 'estado-aceptado' : 'estado-pendiente'}`}>
-          {o.activa ? 'Activa' : 'Pausada'}
-        </span>
-        <button className="empresa-btn-secundario" onClick={onCambiarEstado}>{o.activa ? 'Pausar' : 'Activar'}</button>
-        <button className="empresa-btn-secundario" onClick={onEditar}>Editar</button>
-        <button className="empresa-btn-peligro" onClick={onPedirEliminar}>Eliminar</button>
-      </div>
+        <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
 
-      {confirmandoEliminar && (
-        <div className="empresa-confirmacion">
-          <p>¿Eliminar la oferta «{o.titulo}»?</p>
-          <button className="empresa-btn-peligro" onClick={onEliminar}>Sí, eliminar</button>
-          <button className="empresa-btn-secundario" onClick={onCancelarEliminar}>Cancelar</button>
-        </div>
-      )}
+        {o.status === 'draft' && (puedePublicar ? publicar : (
+          <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{publicar}</Tooltip>
+        ))}
+
+        {o.status === 'published' && (
+          <Popconfirm
+            title="¿Cerrar esta oferta?"
+            description="Dejará de verse en Explorar. Podrás reabrirla después."
+            okText="Cerrar oferta"
+            cancelText="Cancelar"
+            onConfirm={() => onAccion(o, 'close')}
+          >
+            <Button size="small">Cerrar</Button>
+          </Popconfirm>
+        )}
+
+        {o.status === 'closed' && (vencida ? (
+          <Tooltip title="La fecha límite ya pasó. Edita la oferta y cambia la fecha para reabrirla.">{reabrir}</Tooltip>
+        ) : reabrir)}
+
+        {o.status !== 'suspended' && <Button size="small" onClick={() => onEditar(o)}>Editar</Button>}
+
+        {o.status === 'draft' && (
+          <Popconfirm
+            title="¿Eliminar este borrador?"
+            description="No se puede deshacer."
+            okText="Eliminar"
+            okButtonProps={{ danger: true }}
+            cancelText="Cancelar"
+            onConfirm={() => onEliminar(o)}
+          >
+            <Button size="small" danger>Eliminar</Button>
+          </Popconfirm>
+        )}
+      </div>
     </article>
   )
 }
 
 function OfertasEmpresa() {
-  const { empresa, ofertas, candidatos } = useOutletContext()
-  const [edicion, setEdicion] = useState(null)
-  const [eliminarId, setEliminarId] = useState(null)
-  const [aviso, setAviso] = useState('')
+  const { message } = App.useApp()
+  const { user } = useAuth()
+  const empresa = user?.company_member?.company
+  const puedePublicar = empresa?.status === 'approved'
 
-  function guardar(e) {
-    e.preventDefault()
-    const datos = { ...edicion, titulo: edicion.titulo.trim(), ubicacion: edicion.ubicacion.trim() }
-    if (!datos.titulo || !datos.ubicacion) return
+  const [ofertas, setOfertas] = useState(null) // null = cargando
+  const [error, setError] = useState('')
+  const [filtro, setFiltro] = useState('todas')
+  const [editando, setEditando] = useState(null)
 
-    // TODO BACKEND: crear/actualizar la oferta y usar el id devuelto por la API.
-    // Obtener id y fecha del servidor. Mostrar validaciones
-    // y errores, bloquear envíos duplicados y cerrar/avisar éxito solo al guardar correctamente.
-    setAviso('El guardado de ofertas aún no está conectado. Tus cambios no se han guardado.')
+  useEffect(() => {
+    companyOffersApi.list()
+      .then(setOfertas)
+      .catch((err) => {
+        setError(parseApiError(err).message)
+        setOfertas([])
+      })
+  }, [])
+
+  // Reemplaza (o agrega al inicio) la oferta que devolvió la API.
+  const reemplazar = (oferta) =>
+    setOfertas((lista) => (lista.some((o) => o.id === oferta.id)
+      ? lista.map((o) => (o.id === oferta.id ? oferta : o))
+      : [oferta, ...lista]))
+
+  async function accion(oferta, accion) {
+    try {
+      reemplazar(await companyOffersApi.changeStatus(oferta.id, accion))
+      message.success({ publish: 'Oferta publicada.', close: 'Oferta cerrada.', reopen: 'Oferta publicada de nuevo.' }[accion])
+    } catch (err) {
+      message.error(parseApiError(err).message)
+    }
   }
 
-  function cambiarEstado() {
-    // TODO BACKEND: actualizar el estado de publicación de la oferta.
-    // Reflejar el estado confirmado por la API y gestionar carga, error y permisos de publicación.
-    setAviso('El cambio de estado de ofertas aún no está conectado.')
+  async function eliminar(oferta) {
+    try {
+      await companyOffersApi.remove(oferta.id)
+      setOfertas((lista) => lista.filter((o) => o.id !== oferta.id))
+      message.success('Borrador eliminado.')
+    } catch (err) {
+      message.error(parseApiError(err).message)
+    }
   }
 
-  function eliminar() {
-    // TODO BACKEND: eliminar por eliminarId y actualizar el listado tras confirmar la API.
-    setAviso('La eliminación de ofertas aún no está conectada.')
-  }
-
-  // TODO BACKEND: consultar ofertas paginadas con total de aplicantes por oferta;
-  // candidatos.filter() solo cuenta la lista local. Formatear publicado desde la fecha real.
-  const aplicantesDe = (ofertaId) => candidatos.filter((c) => c.ofertaId === ofertaId).length
+  const lista = ofertas ?? []
+  const cuenta = (valor) => (valor === 'todas' ? lista.length : lista.filter((o) => o.status === valor).length)
+  const visibles = filtro === 'todas' ? lista : lista.filter((o) => o.status === filtro)
 
   return (
     <section className="empresa-vista">
       <header className="empresa-encabezado">
         <div>
           <h2>Gestión de Ofertas</h2>
-          <p>Crea, edita y administra tus publicaciones activas.</p>
+          <p>Crea, edita y administra las ofertas de empleo, práctica y servicio social de tu empresa.</p>
         </div>
-        <button className="empresa-btn" onClick={() => setEdicion({ ...OFERTA_VACIA })}>+ Nueva oferta</button>
+        <Button type="primary" size="large" onClick={() => setEditando({})}>+ Nueva oferta</Button>
       </header>
 
-      {edicion && (
-        <FormularioOferta
-          edicion={edicion}
-          setEdicion={setEdicion}
-          onGuardar={guardar}
-          onCancelar={() => setEdicion(null)}
+      {error && <Alert type="error" showIcon title={error} />}
+
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+        <Segmented
+          value={filtro}
+          onChange={setFiltro}
+          options={FILTROS.map((f) => ({ value: f.value, label: `${f.texto} (${cuenta(f.value)})` }))}
         />
-      )}
 
-      <p className="empresa-aviso" role="status">{aviso}</p>
+        {ofertas === null && <div className="tarjeta"><Skeleton active /></div>}
 
-      {ofertas.map((o) => (
-        <TarjetaOferta
-          key={o.id}
-          oferta={o}
-          siglas={empresa.siglas}
-          aplicantes={aplicantesDe(o.id)}
-          confirmandoEliminar={eliminarId === o.id}
-          onCambiarEstado={cambiarEstado}
-          onEditar={() => setEdicion({ ...o })}
-          onPedirEliminar={() => setEliminarId(o.id)}
-          onEliminar={eliminar}
-          onCancelarEliminar={() => setEliminarId(null)}
-        />
-      ))}
+        {visibles.map((o) => (
+          <TarjetaOfertaEmpresa
+            key={o.id}
+            oferta={o}
+            empresa={empresa}
+            puedePublicar={puedePublicar}
+            onEditar={setEditando}
+            onAccion={accion}
+            onEliminar={eliminar}
+          />
+        ))}
 
-      {ofertas.length === 0 && <p className="vacio">No tienes ofertas. Publica tu primera oportunidad.</p>}
+        {ofertas !== null && visibles.length === 0 && (
+          <div className="tarjeta">
+            <EstadoVacio
+              Icono={IconProyecto}
+              titulo={lista.length === 0 ? 'Aún no tienes ofertas' : 'No hay ofertas en este estado'}
+              texto={lista.length === 0
+                ? (puedePublicar
+                  ? 'Crea tu primera oferta de empleo, práctica o servicio social.'
+                  : 'Puedes ir preparando tus ofertas como borradores; podrás publicarlas cuando aprueben tu empresa.')
+                : undefined}
+            />
+          </div>
+        )}
+      </Space>
+
+      <FormularioOferta
+        oferta={editando}
+        puedePublicar={puedePublicar}
+        onCerrar={() => setEditando(null)}
+        onGuardada={(oferta) => {
+          reemplazar(oferta)
+          setEditando(null)
+        }}
+      />
     </section>
   )
 }

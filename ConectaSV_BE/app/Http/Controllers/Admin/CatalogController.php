@@ -196,6 +196,11 @@ class CatalogController extends Controller
             return $this->inUse("No se puede eliminar: {$students} ".($students === 1 ? 'estudiante lo tiene' : 'estudiantes lo tienen').' en su perfil.');
         }
 
+        $offers = $tag->offers()->count();
+        if ($offers > 0) {
+            return $this->inUse("No se puede eliminar: {$offers} ".($offers === 1 ? 'oferta lo pide' : 'ofertas lo piden').'.');
+        }
+
         $tag->delete();
 
         return response()->json(null, 204);

@@ -21,4 +21,9 @@ class Tag extends Model
     {
         return $this->belongsToMany(StudentProfile::class);
     }
+
+    public function offers(): BelongsToMany
+    {
+        return $this->belongsToMany(Offer::class);
+    }
 }

@@ -1,28 +1,46 @@
+import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { IconCalendario, IconMensajes, IconPerfil, IconProyecto } from '../../assets/icons/dashboard/Iconos'
+import { companyOffersApi } from '../../api/offers'
+import { companyApi } from '../../api/company'
+import GraficaBarras from '../../components/dashboard/GraficaBarras'
+import { fechaCorta } from '../../utils/ofertas'
+import { IconCalendario, IconEquipo, IconPerfil, IconProyecto } from '../../assets/icons/dashboard/Iconos'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import useAuth from '../../hooks/useAuth'
 import PrimerosPasos from './PrimerosPasos'
 
 function DashboardEmpresa() {
-  const { empresa, ofertas, candidatos, resumen } = useOutletContext()
+  const { empresa, candidatos } = useOutletContext()
   const { user } = useAuth()
   const miembro = user?.company_member
 
-  // TODO BACKEND: solicitar totales del dashboard; no contarlos desde páginas parciales
-  // de ofertas/candidatos. Entrevistas pendientes debe usar entrevistas y sus fechas reales,
-  // no solo el estado de la postulación; compatibilidad debe venir del cálculo del servidor.
+  // Ofertas reales de la empresa (todas; aquí se cuentan y se muestran las publicadas).
+  const [ofertas, setOfertas] = useState([])
+  const [kpis, setKpis] = useState(null) // null = cargando
+  useEffect(() => {
+    companyOffersApi.list().then(setOfertas).catch(() => {})
+    companyApi.summary().then(setKpis).catch(() => {})
+  }, [])
+  const ofertasActivas = ofertas.filter((o) => o.status === 'published')
+
+  // KPIs reales (GET /company/summary). Aplicantes, entrevistas y mensajes se agregarán
+  // cuando existan las postulaciones.
   const metricas = [
-    { titulo: 'Ofertas activas', numero: resumen.ofertasActivas, detalle: 'Publicaciones disponibles', ruta: 'ofertas', Icono: IconProyecto },
-    { titulo: 'Aplicantes totales', numero: resumen.aplicantes, detalle: 'En tus procesos de selección', ruta: 'candidatos', Icono: IconPerfil },
-    { titulo: 'Entrevistas pendientes', numero: resumen.entrevistas, detalle: 'Por coordinar con candidatos', ruta: 'candidatos?estado=Entrevista', Icono: IconCalendario },
-    { titulo: 'Mensajes sin leer', numero: resumen.sinLeer, detalle: 'De candidatos', ruta: 'mensajes', Icono: IconMensajes },
+    {
+      titulo: 'Ofertas activas', numero: kpis?.offers.published, ruta: 'ofertas', Icono: IconProyecto,
+      detalle: kpis ? `${kpis.offers.draft} ${kpis.offers.draft === 1 ? 'borrador' : 'borradores'} · ${kpis.offers.closed} ${kpis.offers.closed === 1 ? 'cerrada' : 'cerradas'}` : 'Publicaciones disponibles',
+    },
+    { titulo: 'Vacantes abiertas', numero: kpis?.open_slots, detalle: 'Plazas en tus ofertas publicadas', ruta: 'ofertas', Icono: IconEquipo },
+    {
+      titulo: 'Estudiantes compatibles', numero: kpis?.compatible_students, ruta: 'ofertas', Icono: IconPerfil,
+      detalle: `Con ${kpis?.min_match ?? 50}% o más de las habilidades que pides`,
+    },
+    { titulo: 'Cierran esta semana', numero: kpis?.closing_soon, detalle: 'Fecha límite en 7 días o menos', ruta: 'ofertas', Icono: IconCalendario },
   ]
 
   // TODO BACKEND: pedir aplicantes recientes ordenados por fecha de postulación y ofertas
   // activas con su total real de aplicantes; slice() limita las filas visibles del resumen.
   const recientes = candidatos.slice(0, 4)
-  const ofertasActivas = ofertas.filter((o) => o.activa)
   const aplicantesDe = (ofertaId) => candidatos.filter((c) => c.ofertaId === ofertaId).length
 
   return (
@@ -47,6 +65,16 @@ function DashboardEmpresa() {
 
       {miembro?.is_owner && miembro.company && (
         <PrimerosPasos empresa={miembro.company} totalOfertas={ofertas.length} />
+      )}
+
+      {kpis && kpis.top_offers.length > 0 && (
+        <section className="tarjeta">
+          <GraficaBarras
+            titulo="Estudiantes compatibles por oferta"
+            descripcion={`Estudiantes activos que tienen al menos el ${kpis.min_match}% de las habilidades que pide cada oferta publicada.`}
+            filas={kpis.top_offers.map((o) => ({ etiqueta: o.title, valor: o.compatible_students }))}
+          />
+        </section>
       )}
 
       <div className="empresa-resumen">
@@ -86,8 +114,8 @@ function DashboardEmpresa() {
             {ofertasActivas.slice(0, 3).map((o) => (
               <li key={o.id}>
                 <div>
-                  <Link to={`/empresa/candidatos?oferta=${o.id}`}>{o.titulo}</Link>
-                  <small>{aplicantesDe(o.id)} aplicantes · {o.publicado}</small>
+                  <Link to={`/empresa/candidatos?oferta=${o.id}`}>{o.title}</Link>
+                  <small>{aplicantesDe(o.id)} aplicantes · hasta el {fechaCorta(o.application_deadline)}</small>
                 </div>
                 <span className="empresa-estado estado-aceptado">Activa</span>
               </li>
@@ -99,8 +127,8 @@ function DashboardEmpresa() {
               titulo="Sin ofertas activas"
               texto={miembro?.company?.status === 'approved'
                 ? 'Publica tu primera oferta de empleo, práctica o servicio social.'
-                : 'Podrás publicar ofertas cuando tu empresa sea aprobada.'}
-              accion={miembro?.company?.status === 'approved' ? { texto: 'Crear oferta', ruta: '/empresa/ofertas' } : null}
+                : 'Puedes preparar borradores; podrás publicarlos cuando tu empresa sea aprobada.'}
+              accion={{ texto: miembro?.company?.status === 'approved' ? 'Crear oferta' : 'Preparar un borrador', ruta: '/empresa/ofertas' }}
             />
           )}
         </section>

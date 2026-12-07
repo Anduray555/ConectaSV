@@ -11,8 +11,11 @@ use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
 use App\Http\Controllers\Company\InvitationController;
 use App\Http\Controllers\Company\MemberController;
+use App\Http\Controllers\Company\OfferController as CompanyOfferController;
 use App\Http\Controllers\Company\ReviewRequestController;
+use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\Student\OfferController as StudentOfferController;
 use App\Http\Controllers\Student\OnboardingController;
 use App\Http\Controllers\Student\StudentTagController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +72,20 @@ Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.o
     Route::patch('/members/{member}/status', [MemberController::class, 'updateStatus']);
 });
 
+// Ofertas de la empresa: owner y reclutadores. Publicar exige empresa aprobada
+// (lo revisa el controlador, porque los borradores sí se permiten a empresas pendientes).
+Route::prefix('company/offers')->middleware(['auth:sanctum', 'role:company'])->controller(CompanyOfferController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::get('/{offer}', 'show');
+    Route::put('/{offer}', 'update');
+    Route::patch('/{offer}/status', 'updateStatus');
+    Route::delete('/{offer}', 'destroy');
+});
+
+// KPIs del dashboard de la empresa (owner y reclutadores).
+Route::get('/company/summary', CompanySummaryController::class)->middleware(['auth:sanctum', 'role:company']);
+
 // Invitaciones, PÚBLICAS: quien abre el link aún no tiene cuenta.
 // throttle: evita que alguien pruebe tokens al azar.
 Route::prefix('invitations')->middleware('throttle:20,1')->group(function () {
@@ -81,6 +98,9 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
     Route::get('/tags', [StudentTagController::class, 'index']);
     Route::put('/tags', [StudentTagController::class, 'update']);
     Route::post('/onboarding', OnboardingController::class);
+
+    // Explorar: ofertas publicadas con su compatibilidad.
+    Route::get('/offers', [StudentOfferController::class, 'index']);
 });
 
 // Panel de administración: requiere sesión (auth:sanctum) y rol admin (role:admin).

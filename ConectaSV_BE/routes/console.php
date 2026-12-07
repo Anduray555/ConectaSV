@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Offer;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -11,3 +12,10 @@ Schedule::command('model:prune')->daily();
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Cierra las ofertas publicadas cuya fecha límite para postular ya pasó.
+Artisan::command('offers:close-expired', function () {
+    $this->info(Offer::closeExpired().' ofertas cerradas.');
+})->purpose('Cierra las ofertas con la fecha límite vencida');
+
+Schedule::command('offers:close-expired')->dailyAt('00:05');

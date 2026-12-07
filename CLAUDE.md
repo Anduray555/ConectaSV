@@ -1,0 +1,105 @@
+# ConectaSV
+
+Plataforma que conecta estudiantes universitarios de El Salvador con empresas: empleos, prácticas
+profesionales y servicio social (horas sociales). Proyecto académico con revisiones periódicas.
+
+- **Idioma:** el usuario escribe en español; responder en español. Textos de la UI en español.
+- **Estado del trabajo y decisiones de producto:** en [`docs/contexto/ESTADO.md`](docs/contexto/ESTADO.md)
+  y [`docs/contexto/DECISIONES.md`](docs/contexto/DECISIONES.md). Leerlos antes de proponer trabajo.
+- **Sesiones:** el usuario abre un chat nuevo por sesión y trabaja en dos equipos (PC de escritorio y
+  laptop). Empieza con `/inicio` (git pull + leer el contexto) y termina con `/cierre` (actualizar
+  `docs/contexto/` + commit y push). Lo que no está en GitHub no llega al otro equipo.
+
+## Estructura
+
+```
+ConectaSV_BE/   Laravel 12 (API REST, Sanctum, PostgreSQL en desarrollo, SQLite en memoria en tests)
+ConectaSV_FE/   React 19 + Vite 8 + Ant Design 6 + axios + react-router 7 (pnpm, Node 24)
+reportes/       Reportes de avance que entrega el usuario
+"Detalles que debo de cambiar para e.md"   Lista de cambios pedidos por los revisores
+```
+
+### Backend (`ConectaSV_BE`)
+- Rutas en `routes/api.php`, agrupadas por rol: `student`, `company` (owner y reclutadores),
+  `company` + `company.owner` (solo owner), `admin`. Middlewares propios: `role:<rol>`, `company.owner`.
+- Cada bloque se arma así: migración → modelo → FormRequest → API Resource → controlador → rutas →
+  test de feature en `tests/Feature/`. Los mensajes de validación van en español.
+- Tareas programadas en `routes/console.php` (`model:prune`, `offers:close-expired`).
+  En local: `php artisan schedule:work`.
+- Catálogos con seeders (`CatalogSeeder`, `UniversitySeeder`, `TagSeeder`...). El admin se crea con
+  `AdminSeeder` usando `ADMIN_PASSWORD` del `.env`: **nunca mostrar ni copiar ese valor**.
+- Correo en desarrollo: Mailpit (SMTP 1025, web 8025). Ejecutable:
+  `C:\Users\allan\Desktop\Code Cosas\Mailpit\mailpit.exe`.
+
+### Frontend (`ConectaSV_FE/src`)
+- `api/*.js`: un objeto por recurso (`companyOffersApi`, `adminApi`...) que devuelve `r.data.data`.
+  Errores con `parseApiError` (`api/errors.js`): 422 → `fieldErrors` para `form.setFields`.
+- `layouts/DashboardLayout.jsx`: layout único de los 3 roles, configurado en `DASHBOARDS`
+  (menú, título, datos del `<Outlet>`). Páginas en `pages/estudiante`, `pages/empresa`, `pages/admin`.
+- La sesión viene de `useAuth()` (`user`, `refreshUser`). Token Sanctum en `localStorage.token`.
+- Utilidades compartidas: `utils/ofertas.js` (textos de ofertas), `utils/telefono.js`.
+
+## Convenciones
+
+- **Ant Design solo en pantallas nuevas o que se toquen**; no migrar pantallas viejas por gusto.
+  Usar las props de **v6**: Alert `title` (no `message`), Space `orientation` (no `direction`),
+  Drawer `size` (no `width`), `destroyOnHidden`, Divider `titlePlacement`.
+- Modales/Drawers con formulario: `<button type="submit" hidden />` para que Enter envíe, y
+  `autoFocus` en el primer campo.
+- Fechas en formularios: `<Input type="date">` con strings `YYYY-MM-DD` (dayjs no está instalado).
+- Comentarios del código en español, explicando el porqué de las reglas de negocio.
+- Lint: `react-hooks/set-state-in-effect` (derivar en vez de copiar estado en efectos) y
+  `react-refresh/only-export-components` (hooks en su propio archivo).
+
+## Comandos
+
+```powershell
+# Backend (desde ConectaSV_BE)
+php artisan test                      # toda la suite; --filter=NombreTest para una
+php artisan migrate
+php artisan route:list --path=api/company
+
+# Frontend (desde ConectaSV_FE)
+pnpm lint
+pnpm build
+```
+
+El usuario suele tener ya corriendo el backend en `127.0.0.1:8000` y Vite en `localhost:5173`.
+Antes de levantar servidores, revisar si ya están arriba y usar esos (`.claude/launch.json` existe
+para cuando no lo están).
+
+## Preparar un equipo nuevo
+
+Lo que git no trae y hay que hacer en cada equipo:
+
+1. `ConectaSV_BE/.env` a partir de `.env.example`: datos de PostgreSQL, `ADMIN_PASSWORD`, Mailpit
+   (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`). Luego `php artisan key:generate` si es un `.env` nuevo.
+2. `composer install`, `php artisan migrate --seed` y `php artisan storage:link` en `ConectaSV_BE`.
+3. `pnpm install` en `ConectaSV_FE`.
+4. Mailpit descargado aparte (en la PC de escritorio está en `C:\Users\allan\Desktop\Code Cosas\Mailpit`).
+
+Cada equipo tiene su propia base de datos: los usuarios, empresas y ofertas creados en uno no aparecen
+en el otro.
+
+## Trampas conocidas
+
+- `php artisan tinker archivo.php` se queda colgado. Usar `php artisan tinker --execute '...'` o un
+  script PHP aparte que haga `require 'vendor/autoload.php'`, cargue `bootstrap/app.php` y llame
+  `->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap()`.
+- Los tests corren en SQLite y desarrollo en PostgreSQL: SQL crudo puede pasar los tests y fallar en
+  Postgres (p. ej. alias de `count(*)`). Siempre dar alias explícitos y probar el endpoint real.
+- En tests que cambian de usuario: `$this->app['auth']->forgetGuards()` antes de cada `withToken`,
+  porque Sanctum recuerda al primer usuario.
+- Editar `use App\...` de PHP con la herramienta Edit, no con sed/Python (se comen las `\`).
+- Probar en el navegador sin contraseñas: crear usuarios temporales (`tmp-*@prueba.test`), poner un
+  token Sanctum en `localStorage.token` y **borrarlos al terminar**. No tocar los datos reales del
+  usuario (hay empresas, ofertas y usuarios suyos en la base).
+
+## Reglas de trabajo
+
+- Commits solo cuando el usuario lo pida; uno por bloque, mensajes en español al estilo del historial
+  ("Sistema de invitaciones de reclutadores", "Opción de recuperación de contraseña").
+- Antes de empezar un bloque grande, hacer las preguntas de producto necesarias (el usuario prefiere
+  decidir campos, estados y permisos antes de que se programe).
+- Confirmar antes de borrar datos reales.
+- Al terminar un cambio: tests del backend, `pnpm lint` y `pnpm build`, y prueba en el navegador.

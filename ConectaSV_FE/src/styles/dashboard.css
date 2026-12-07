@@ -1390,3 +1390,17 @@
 .explorar-hero li { padding: 5px 11px; background: #ffffff26; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .explorar-hero a { text-decoration: none; padding: 10px 16px; background: #fff; color: #1a5bfa; border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .explorar-hero a:hover { background: #edf2ff; }
+
+/* ── Explorar: compatibilidad de la oferta con el estudiante ── */
+.oferta-match { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.oferta-match-barra { flex: 0 0 120px; height: 6px; border-radius: 999px; background: #edf0f5; overflow: hidden; }
+.oferta-match-barra i { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.oferta-match small { color: var(--suave-d); font-size: 12px; }
+.oferta-match.alto { color: #047857; }
+.oferta-match.medio { color: #b45309; }
+.oferta-match.bajo { color: #64748b; }
+.dashboard .etiquetas li.coincide { background: #d9f5e8; color: #047857; font-weight: 600; }
+.oferta-descripcion { white-space: pre-line; color: var(--texto-d); font-size: 14px; line-height: 1.55; }
+.oferta-pie { color: var(--suave-d); font-size: 12px; }
+.oferta-ver-mas { padding: 0; border: 0; background: none; color: var(--azul); font: inherit; font-weight: 600; cursor: pointer; }
+.dashboard .oferta .etiquetas li:not(.coincide) { background: #f1f3f7; color: var(--suave-d); font-weight: 500; }

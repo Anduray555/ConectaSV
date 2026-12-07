@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Requests\Company;
+
+use App\Models\Offer;
+use App\Models\OfferType;
+use App\Support\Departments;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Crear o editar una oferta (POST/PUT /api/company/offers).
+ * Reglas según el tipo:
+ *   - Empleo: horas por semana obligatorias; sin total de horas; fecha de fin opcional.
+ *   - Práctica y servicio social: total de horas y fecha de fin obligatorios; horas/semana opcionales.
+ *   - Servicio social: sin salario (se ignora si llega).
+ *   - Remoto: sin departamento ni municipio.
+ * `publish: true` guarda y publica en el mismo paso (requiere empresa aprobada).
+ */
+class SaveOfferRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // auth:sanctum + role:company ya lo revisan; el controlador revisa la empresa.
+    }
+
+    /** Nombre del tipo elegido (Trabajo, Práctica, Servicio Social) o null si no es válido. */
+    public function typeName(): ?string
+    {
+        return OfferType::whereKey($this->input('offer_type_id'))->value('name');
+    }
+
+    public function rules(): array
+    {
+        $type = $this->typeName();
+        $isJob = $type === OfferType::JOB;
+        $isRemote = $this->input('modality') === 'remoto';
+
+        return [
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['required', 'string', 'max:5000'],
+            'offer_type_id' => ['required', 'integer', 'exists:offer_types,id'],
+            'modality' => ['required', Rule::in(Offer::MODALITIES)],
+            'department' => [$isRemote ? 'nullable' : 'required', Rule::in(Departments::ALL)],
+            'municipality' => ['nullable', 'string', 'max:80'],
+            'salary' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'hours_per_week' => [$isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:60'],
+            'total_hours' => [$type && ! $isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:2000'],
+            'start_date' => ['required', 'date'],
+            'end_date' => [$type && ! $isJob ? 'required' : 'nullable', 'date', 'after:start_date'],
+            'application_deadline' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:start_date'],
+            'slots' => ['required', 'integer', 'min:1', 'max:500'],
+            'tags' => ['required', 'array', 'min:1', 'max:15'],
+            'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
+            'publish' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'hours_per_week.required' => 'Indica cuántas horas por semana son.',
+            'total_hours.required' => 'Indica el total de horas a cumplir.',
+            'end_date.required' => 'Indica cuándo termina.',
+            'end_date.after' => 'La fecha de fin debe ser posterior a la de inicio.',
+            'application_deadline.after_or_equal' => 'La fecha límite no puede estar en el pasado.',
+            'application_deadline.before_or_equal' => 'La fecha límite debe ser antes del inicio (o el mismo día).',
+            'department.required' => 'Elige el departamento (o marca la oferta como remota).',
+            'tags.required' => 'Elige al menos una habilidad.',
+            'tags.min' => 'Elige al menos una habilidad.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'title' => 'título', 'description' => 'descripción', 'offer_type_id' => 'tipo',
+            'modality' => 'modalidad', 'department' => 'departamento', 'municipality' => 'municipio',
+            'salary' => 'salario', 'hours_per_week' => 'horas por semana', 'total_hours' => 'total de horas',
+            'start_date' => 'fecha de inicio', 'end_date' => 'fecha de fin',
+            'application_deadline' => 'fecha límite', 'slots' => 'cupos', 'tags' => 'habilidades',
+        ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        foreach (['title', 'description', 'municipality'] as $field) {
+            if (is_string($this->input($field))) {
+                $this->merge([$field => trim($this->input($field))]);
+            }
+        }
+
+        // Lo que no aplica se limpia en vez de rechazarse.
+        $type = $this->typeName();
+        if ($this->input('modality') === 'remoto') {
+            $this->merge(['department' => null, 'municipality' => null]);
+        }
+        if ($type === OfferType::SOCIAL_SERVICE) {
+            $this->merge(['salary' => null]);
+        }
+        if ($type === OfferType::JOB) {
+            $this->merge(['total_hours' => null]);
+        }
+        if ($this->input('municipality') === '') {
+            $this->merge(['municipality' => null]);
+        }
+    }
+
+    /** Datos listos para guardar en la tabla offers (sin tags ni publish). */
+    public function offerData(): array
+    {
+        return collect($this->validated())->except(['tags', 'publish'])->all();
+    }
+}
