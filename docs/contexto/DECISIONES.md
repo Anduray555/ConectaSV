@@ -34,6 +34,6 @@ Decididas el 2026-12-06.
 
 ## KPIs de empresa
 
-- **2026-12-07:** mientras no existan las postulaciones, el dashboard solo muestra datos reales
+- **2026-12-06:** mientras no existan las postulaciones, el dashboard solo muestra datos reales
   calculados con ofertas y perfiles. Estudiante compatible = estudiante activo con ≥50 % de los tags
   de alguna oferta publicada.
