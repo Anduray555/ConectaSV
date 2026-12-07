@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, App, Avatar, Button, Popconfirm, Segmented, Skeleton, Space, Tooltip } from 'antd'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
@@ -24,13 +25,15 @@ const TIPOS = { Trabajo: 'Empleo', Práctica: 'Práctica', 'Servicio Social': 'S
 function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onAccion, onEliminar }) {
   const estado = ESTADOS_OFERTA[o.status]
   const vencida = o.application_deadline < hoyIso()
+  // Se cerró sola al seleccionar al último candidato: para reabrirla hay que agregar cupos.
+  const llena = o.remaining_slots === 0
   const pago = textoPago(o)
 
   const publicar = (
     <Button size="small" type="primary" disabled={!puedePublicar} onClick={() => onAccion(o, 'publish')}>Publicar</Button>
   )
   const reabrir = (
-    <Button size="small" disabled={vencida} onClick={() => onAccion(o, 'reopen')}>Reabrir</Button>
+    <Button size="small" disabled={vencida || llena} onClick={() => onAccion(o, 'reopen')}>Reabrir</Button>
   )
 
   return (
@@ -47,7 +50,12 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onA
         </ul>
         <div className="empresa-oferta-meta">
           <span className="empresa-estado">{TIPOS[o.type.name] ?? o.type.name}</span>
-          <small>{o.slots} {o.slots === 1 ? 'vacante' : 'vacantes'}</small>
+          <small>{o.remaining_slots} de {o.slots} {o.slots === 1 ? 'cupo libre' : 'cupos libres'}</small>
+          {o.status !== 'draft' && (
+            <Link to={`/empresa/candidatos?oferta=${o.id}`}>
+              {o.applications_count} {o.applications_count === 1 ? 'postulación' : 'postulaciones'} →
+            </Link>
+          )}
           <small>Postulaciones hasta el {fechaCorta(o.application_deadline)}</small>
           <small>
             {o.status === 'draft' ? `Creada ${haceCuanto(o.created_at)}` : o.published_at ? `Publicada ${haceCuanto(o.published_at)}` : ''}
@@ -75,8 +83,13 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onA
           </Popconfirm>
         )}
 
-        {o.status === 'closed' && (vencida ? (
-          <Tooltip title="La fecha límite ya pasó. Edita la oferta y cambia la fecha para reabrirla.">{reabrir}</Tooltip>
+        {o.status === 'closed' && (vencida || llena ? (
+          <Tooltip title={vencida
+            ? 'La fecha límite ya pasó. Edita la oferta y cambia la fecha para reabrirla.'
+            : 'Todos los cupos están ocupados. Edita la oferta y agrega cupos para reabrirla.'}
+          >
+            {reabrir}
+          </Tooltip>
         ) : reabrir)}
 
         {o.status !== 'suspended' && <Button size="small" onClick={() => onEditar(o)}>Editar</Button>}

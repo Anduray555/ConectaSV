@@ -1400,7 +1400,84 @@
 .oferta-match.medio { color: #b45309; }
 .oferta-match.bajo { color: #64748b; }
 .dashboard .etiquetas li.coincide { background: #d9f5e8; color: #047857; font-weight: 600; }
-.oferta-descripcion { white-space: pre-line; color: var(--texto-d); font-size: 14px; line-height: 1.55; }
 .oferta-pie { color: var(--suave-d); font-size: 12px; }
 .oferta-ver-mas { padding: 0; border: 0; background: none; color: var(--azul); font: inherit; font-weight: 600; cursor: pointer; }
 .dashboard .oferta .etiquetas li:not(.coincide) { background: #f1f3f7; color: var(--suave-d); font-weight: 500; }
+
+/* ---------- Postulaciones ---------- */
+/* Explorar: botón "Postular" o el estado de la postulación. */
+.oferta-postular { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.modal-postular-ayuda { margin-bottom: 16px; color: #5b6b82; font-size: 13px; line-height: 1.5; }
+
+/* Mis postulaciones (estudiante). */
+.postulacion { display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.postulacion-datos { display: grid; gap: 8px; }
+.postulacion-datos h3 { font-size: 16px; }
+.postulacion-datos p, .postulacion-datos small { color: var(--suave-d); font-size: 13px; }
+.postulacion-datos .tipo { padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.postulacion-datos details summary { cursor: pointer; color: var(--azul); font-size: 13px; font-weight: 600; }
+.postulacion-datos details p { margin-top: 6px; white-space: pre-line; color: var(--texto-d); }
+.postulacion-acciones { display: grid; justify-items: end; gap: 12px; }
+
+/* Datos de la entrevista (estudiante y panel de la empresa, que va fuera de .dashboard). */
+.postulacion-entrevista { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #f0efff; color: #3f379c; }
+.postulacion-entrevista svg { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; }
+.postulacion-entrevista div { display: grid; gap: 4px; font-size: 13px; }
+.postulacion-entrevista a { color: #1a5bfa; font-weight: 600; word-break: break-all; }
+.postulacion-entrevista p { color: #3f379c !important; white-space: pre-line; }
+
+/* Candidatos (empresa): la tarjeta es un botón que abre el panel lateral. */
+button.empresa-candidato { width: 100%; border: 1px solid var(--borde-d); text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10px rgb(26 91 250 / .08); }
+.empresa-oferta-meta a { color: var(--azul); font-size: 12px; font-weight: 600; }
+
+/* Panel lateral del candidato (Drawer: se dibuja fuera de .dashboard). */
+.candidato-detalle { display: grid; gap: 20px; }
+.candidato-cabecera { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.candidato-cabecera h3 { margin: 0; font-size: 18px; }
+.candidato-cabecera p { margin: 2px 0 0; color: #5b6b82; font-size: 13px; }
+.candidato-detalle h4 { margin: 0 0 8px; font-size: 14px; }
+.candidato-detalle .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.candidato-detalle .etiquetas li { padding: 4px 10px; border-radius: 8px; background: #f1f3f7; color: #5b6b82; font-size: 13px; font-weight: 500; }
+.candidato-detalle .etiquetas li.coincide { background: #d9f5e8; color: #047857; font-weight: 600; }
+.candidato-mensaje { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.55; }
+.candidato-oculto { color: #8a97aa; font-style: italic; }
+.candidato-form { padding: 16px; border: 1px solid #dbe3ef; border-radius: 10px; background: #fafbfd; }
+.candidato-detalle .empresa-estado { font-size: 12px; }
+
+@media (max-width: 720px) {
+  .postulacion { grid-template-columns: 36px minmax(0, 1fr); }
+  .postulacion-acciones { grid-column: 2; display: flex; justify-content: space-between; }
+}
+
+/* ---------- Detalle de oferta (Explorar) ---------- */
+.oferta-clicable { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.oferta-clicable:hover, .oferta-clicable:focus-visible { border-color: var(--azul); box-shadow: 0 2px 10px rgb(26 91 250 / .08); outline: none; }
+/* Postular va en la columna derecha, centrado en vertical (debajo del tipo de oferta).
+   El resto del contenido se queda en la columna central para no chocar con él. */
+.oferta-clicable > * { grid-column: 2; }
+.oferta-clicable > .siglas { grid-column: 1; }
+.oferta-clicable > .tipo { grid-column: 3; grid-row: 1; justify-self: end; }
+.oferta-clicable > .oferta-postular {
+  grid-column: 3; grid-row: 2 / 7; align-self: center; justify-self: end;
+  flex-direction: column; align-items: flex-end; margin-top: 0; cursor: default; width: fit-content;
+}
+@media (max-width: 700px) {
+  .oferta-clicable > .oferta-postular { grid-column: 2 / -1; grid-row: auto; justify-self: start; flex-direction: row; align-items: center; }
+}
+
+/* El Drawer se dibuja fuera de .dashboard: colores explícitos. */
+.detalle-oferta { display: grid; gap: 20px; }
+.detalle-oferta-cabecera { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.detalle-oferta-cabecera h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+.detalle-oferta-cabecera p { margin: 2px 0 0; color: #5b6b82; font-size: 14px; }
+.detalle-oferta-cabecera .tipo { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.detalle-oferta .oferta-match small { color: #5b6b82; }
+.detalle-oferta h4 { margin: 0 0 8px; font-size: 14px; }
+.detalle-oferta-texto { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.6; color: #1f2a3d; }
+.detalle-oferta .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.detalle-oferta .etiquetas li { padding: 4px 10px; border-radius: 8px; background: #f1f3f7; color: #5b6b82; font-size: 13px; font-weight: 500; }
+.detalle-oferta .etiquetas li.coincide { background: #d9f5e8; color: #047857; font-weight: 600; }
+.detalle-oferta-nota { color: #8a97aa; font-size: 12px; }
+.detalle-oferta-pie { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.detalle-oferta-pie small { color: #5b6b82; font-size: 13px; }

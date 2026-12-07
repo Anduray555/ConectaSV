@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Company extends Model
 {
-    // Limpieza automática (php artisan model:prune, programada a diario en routes/console.php).
+    // Limpieza automática (php artisan model:prune, programada cada hora en routes/console.php).
     use Prunable;
 
     /** Estados de revisión: una empresa nueva espera a que un admin la apruebe. */

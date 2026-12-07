@@ -23,6 +23,9 @@ const CLAVES_TIPO = { Trabajo: 'empleo', Práctica: 'practica', 'Servicio Social
 export const claveTipo = (nombre) => CLAVES_TIPO[nombre] ?? 'empleo'
 export const esEmpleo = (nombreTipo) => claveTipo(nombreTipo) === 'empleo'
 
+// Color de la barra de compatibilidad según el porcentaje.
+export const colorMatch = (match) => (match >= 70 ? 'alto' : match >= 40 ? 'medio' : 'bajo')
+
 export function textoUbicacion(o) {
   const modalidad = MODALIDADES.find((m) => m.value === o.modality)?.label ?? ''
   if (o.modality === 'remoto') return modalidad

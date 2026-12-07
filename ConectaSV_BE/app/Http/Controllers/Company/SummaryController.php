@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Company;
 
 use App\Http\Controllers\Controller;
+use App\Models\Application;
+use App\Models\ApplicationState;
 use App\Models\Offer;
 use App\Models\OfferStatus;
 use Illuminate\Http\JsonResponse;
@@ -12,12 +14,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * GET /api/company/summary — KPIs del dashboard de la empresa (owner y reclutadores).
  *
- * Mientras no existan las postulaciones, todo se calcula con las ofertas y los perfiles:
- *   - ofertas por estado y vacantes abiertas (suma de plazas de las publicadas)
+ * Se calcula con las ofertas, los perfiles y las postulaciones:
+ *   - ofertas por estado y vacantes abiertas (cupos libres de las publicadas)
+ *   - postulaciones: activas (sin retiradas), por revisar, entrevistas próximas y seleccionados
  *   - ofertas que cierran en los próximos 7 días
  *   - estudiantes compatibles: estudiantes activos con al menos MIN_MATCH % de las
  *     habilidades de alguna oferta publicada (el mismo cálculo que ve el estudiante en Explorar)
- *   - top de ofertas publicadas según cuántos estudiantes compatibles tienen
+ *   - top de ofertas publicadas según cuántos estudiantes compatibles tienen, con sus postulaciones
  */
 class SummaryController extends Controller
 {
@@ -43,6 +46,7 @@ class SummaryController extends Controller
 
         $published = Offer::where('company_id', $companyId)
             ->where('offer_status_id', OfferStatus::idOf(OfferStatus::PUBLISHED))
+            ->withApplicationCounts()
             ->with('tags:id')
             ->get(['id', 'title', 'slots', 'application_deadline']);
 
@@ -53,6 +57,7 @@ class SummaryController extends Controller
                 'id' => $o->id,
                 'title' => $o->title,
                 'compatible_students' => $perOffer[$o->id] ?? 0,
+                'applications' => (int) $o->applications_count,
                 'application_deadline' => $o->application_deadline->toDateString(),
             ])
             ->sortByDesc('compatible_students')
@@ -61,12 +66,26 @@ class SummaryController extends Controller
 
         return response()->json(['data' => [
             'offers' => $byStatus,
-            'open_slots' => (int) $published->sum('slots'),
+            'open_slots' => $published->sum(fn (Offer $o) => $o->remainingSlots()),
+            'applications' => $this->applications($companyId),
             'closing_soon' => $published->filter(fn ($o) => $o->application_deadline->lte(today()->addDays(7)))->count(),
             'compatible_students' => $students,
             'min_match' => self::MIN_MATCH,
             'top_offers' => $topOffers,
         ]]);
+    }
+
+    /** Postulaciones a ofertas de la empresa (de cualquier estado de la oferta). */
+    private function applications(int $companyId): array
+    {
+        $base = fn () => Application::whereHas('offer', fn ($q) => $q->where('company_id', $companyId));
+
+        return [
+            'active' => $base()->where('application_state_id', '!=', ApplicationState::idOf(ApplicationState::WITHDRAWN))->count(),
+            'to_review' => $base()->inStates([ApplicationState::PENDING, ApplicationState::REVIEWING])->count(),
+            'upcoming_interviews' => $base()->inStates([ApplicationState::INTERVIEW])->where('interview_at', '>=', now())->count(),
+            'selected' => $base()->inStates([ApplicationState::SELECTED])->count(),
+        ];
     }
 
     /**

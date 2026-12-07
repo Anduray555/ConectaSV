@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Alert, Button } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
-import { IconExplorar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
+import { IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -33,6 +33,7 @@ const DASHBOARDS = {
     // "texto" es lo que se ve en la sidebar; "titulo" lo que se ve en la barra superior
     menu: [
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
+      { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
       { to: '/dashboard/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
       { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos /> },
     ],

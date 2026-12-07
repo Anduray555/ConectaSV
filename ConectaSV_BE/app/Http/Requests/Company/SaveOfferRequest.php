@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Company;
 
+use App\Models\ApplicationState;
 use App\Models\Offer;
 use App\Models\OfferType;
 use App\Support\Departments;
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  *   - Práctica y servicio social: total de horas y fecha de fin obligatorios; horas/semana opcionales.
  *   - Servicio social: sin salario (se ignora si llega).
  *   - Remoto: sin departamento ni municipio.
+ * Al editar, los cupos no pueden ser menos que los candidatos ya seleccionados.
  * `publish: true` guarda y publica en el mismo paso (requiere empresa aprobada).
  */
 class SaveOfferRequest extends FormRequest
@@ -28,6 +30,16 @@ class SaveOfferRequest extends FormRequest
     public function typeName(): ?string
     {
         return OfferType::whereKey($this->input('offer_type_id'))->value('name');
+    }
+
+    /** Al editar: candidatos ya seleccionados, que son el mínimo de cupos posible. */
+    private function selectedCount(): int
+    {
+        $offer = $this->route('offer');
+
+        return $offer instanceof Offer
+            ? $offer->applications()->inStates([ApplicationState::SELECTED])->count()
+            : 0;
     }
 
     public function rules(): array
@@ -49,7 +61,7 @@ class SaveOfferRequest extends FormRequest
             'start_date' => ['required', 'date'],
             'end_date' => [$type && ! $isJob ? 'required' : 'nullable', 'date', 'after:start_date'],
             'application_deadline' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:start_date'],
-            'slots' => ['required', 'integer', 'min:1', 'max:500'],
+            'slots' => ['required', 'integer', 'min:'.max(1, $this->selectedCount()), 'max:500'],
             'tags' => ['required', 'array', 'min:1', 'max:15'],
             'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
             'publish' => ['sometimes', 'boolean'],
@@ -68,6 +80,7 @@ class SaveOfferRequest extends FormRequest
             'department.required' => 'Elige el departamento (o marca la oferta como remota).',
             'tags.required' => 'Elige al menos una habilidad.',
             'tags.min' => 'Elige al menos una habilidad.',
+            ...($this->selectedCount() > 0 ? ['slots.min' => 'Ya seleccionaste :min candidatos; los cupos no pueden ser menos.'] : []),
         ];
     }
 

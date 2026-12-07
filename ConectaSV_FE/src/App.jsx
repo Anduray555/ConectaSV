@@ -11,6 +11,7 @@ import OnboardingGate from './components/login_register/OnboardingGate'
 
 import DashboardLayout from './layouts/DashboardLayout'
 import Explorar from './pages/estudiante/Explorar'
+import MisPostulaciones from './pages/estudiante/MisPostulaciones'
 import Mensajes from './pages/estudiante/Mensajes'
 import DocumentosSS from './pages/estudiante/DocumentosSS'
 import MiPerfil from './pages/estudiante/MiPerfil'
@@ -59,6 +60,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardLayout rol="student" />}>
             <Route index element={<Navigate to="explorar" replace />} />
             <Route path="explorar" element={<Explorar />} />
+            <Route path="postulaciones" element={<MisPostulaciones />} />
             <Route path="mensajes" element={<Mensajes />} />
             <Route path="documentos" element={<DocumentosSS />} />
             <Route path="perfil" element={<MiPerfil />} />

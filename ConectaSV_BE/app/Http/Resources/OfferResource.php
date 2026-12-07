@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Una oferta. La usan la empresa (Mis Ofertas) y el estudiante (Explorar).
- * Para el estudiante, el controlador agrega `match` (0-100) y `matched_tag_ids`.
+ * Para el estudiante, el controlador agrega `match` (0-100), `matched_tag_ids` e `interested`.
  */
 class OfferResource extends JsonResource
 {
@@ -41,10 +41,16 @@ class OfferResource extends JsonResource
                 'id' => $this->company->id,
                 'name' => $this->company->name,
                 'logo_url' => $this->company->logoUrl(),
+                // Para el detalle que ve el estudiante.
+                'sector' => $this->company->relationLoaded('sector') ? $this->company->sector?->name : null,
+                'web_site' => $this->company->web_site,
             ]),
             'match' => $this->when(isset($this->match), fn () => $this->match),
             'matched_tag_ids' => $this->when(isset($this->matched_tag_ids), fn () => $this->matched_tag_ids),
             'interested' => $this->when(isset($this->interested), fn () => $this->interested),
+            // Solo para la empresa (withApplicationCounts): postulaciones y cupos usados.
+            'applications_count' => $this->when(isset($this->applications_count), fn () => (int) $this->applications_count),
+            'remaining_slots' => $this->when(isset($this->selected_count), fn () => $this->remainingSlots()),
         ];
     }
 }

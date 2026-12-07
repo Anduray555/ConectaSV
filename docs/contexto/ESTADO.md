@@ -15,7 +15,8 @@
   catálogos (universidades → carreras, sectores, tags; solo se borra lo que nadie usa) (8f221ff).
 - Asistente IA simulado en los tres dashboards, gráficas del admin, "Primeros pasos" de empresa.
 - Si se elimina al owner de una empresa, hereda otro miembro; las empresas sin miembros se borran
-  a diario con `model:prune`.
+  cada hora con `model:prune` (solo si corre `schedule:work`) y, mientras tanto, sus ofertas no
+  se muestran a los estudiantes.
 - **Ofertas** (1e7e6f9; reglas en [DECISIONES.md](DECISIONES.md#ofertas)):
   - API de empresa `company/offers`: CRUD y `PATCH /{id}/status` (publicar, cerrar, reabrir).
   - API de estudiante `GET /student/offers`, con % de compatibilidad.

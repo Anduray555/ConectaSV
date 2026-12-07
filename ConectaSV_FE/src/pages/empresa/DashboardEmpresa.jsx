@@ -2,46 +2,46 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { companyOffersApi } from '../../api/offers'
 import { companyApi } from '../../api/company'
+import { companyApplicationsApi } from '../../api/applications'
+import { Avatar } from 'antd'
 import GraficaBarras from '../../components/dashboard/GraficaBarras'
 import { fechaCorta } from '../../utils/ofertas'
+import { ESTADOS_POSTULACION, iniciales } from '../../utils/postulaciones'
 import { IconCalendario, IconEquipo, IconPerfil, IconProyecto } from '../../assets/icons/dashboard/Iconos'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import useAuth from '../../hooks/useAuth'
 import PrimerosPasos from './PrimerosPasos'
 
 function DashboardEmpresa() {
-  const { empresa, candidatos } = useOutletContext()
+  const { empresa } = useOutletContext()
   const { user } = useAuth()
   const miembro = user?.company_member
 
   // Ofertas reales de la empresa (todas; aquí se cuentan y se muestran las publicadas).
   const [ofertas, setOfertas] = useState([])
   const [kpis, setKpis] = useState(null) // null = cargando
+  const [recientes, setRecientes] = useState([])
   useEffect(() => {
     companyOffersApi.list().then(setOfertas).catch(() => {})
     companyApi.summary().then(setKpis).catch(() => {})
+    // Ya vienen ordenadas de la más reciente a la más antigua (sin retiradas).
+    companyApplicationsApi.list().then(({ lista }) => setRecientes(lista.slice(0, 4))).catch(() => {})
   }, [])
   const ofertasActivas = ofertas.filter((o) => o.status === 'published')
 
-  // KPIs reales (GET /company/summary). Aplicantes, entrevistas y mensajes se agregarán
-  // cuando existan las postulaciones.
+  // KPIs reales (GET /company/summary). Los estudiantes compatibles se ven en la gráfica.
   const metricas = [
     {
       titulo: 'Ofertas activas', numero: kpis?.offers.published, ruta: 'ofertas', Icono: IconProyecto,
-      detalle: kpis ? `${kpis.offers.draft} ${kpis.offers.draft === 1 ? 'borrador' : 'borradores'} · ${kpis.offers.closed} ${kpis.offers.closed === 1 ? 'cerrada' : 'cerradas'}` : 'Publicaciones disponibles',
+      detalle: kpis ? `${kpis.closing_soon} ${kpis.closing_soon === 1 ? 'cierra' : 'cierran'} esta semana · ${kpis.offers.draft} ${kpis.offers.draft === 1 ? 'borrador' : 'borradores'}` : 'Publicaciones disponibles',
     },
-    { titulo: 'Vacantes abiertas', numero: kpis?.open_slots, detalle: 'Plazas en tus ofertas publicadas', ruta: 'ofertas', Icono: IconEquipo },
+    { titulo: 'Vacantes abiertas', numero: kpis?.open_slots, detalle: 'Cupos libres en tus ofertas publicadas', ruta: 'ofertas', Icono: IconEquipo },
     {
-      titulo: 'Estudiantes compatibles', numero: kpis?.compatible_students, ruta: 'ofertas', Icono: IconPerfil,
-      detalle: `Con ${kpis?.min_match ?? 50}% o más de las habilidades que pides`,
+      titulo: 'Aplicantes', numero: kpis?.applications.active, ruta: 'candidatos', Icono: IconPerfil,
+      detalle: kpis ? `${kpis.applications.to_review} por revisar · ${kpis.applications.selected} ${kpis.applications.selected === 1 ? 'seleccionado' : 'seleccionados'}` : 'Postulaciones a tus ofertas',
     },
-    { titulo: 'Cierran esta semana', numero: kpis?.closing_soon, detalle: 'Fecha límite en 7 días o menos', ruta: 'ofertas', Icono: IconCalendario },
+    { titulo: 'Entrevistas próximas', numero: kpis?.applications.upcoming_interviews, detalle: 'Candidatos con entrevista agendada', ruta: 'candidatos?estado=interview', Icono: IconCalendario },
   ]
-
-  // TODO BACKEND: pedir aplicantes recientes ordenados por fecha de postulación y ofertas
-  // activas con su total real de aplicantes; slice() limita las filas visibles del resumen.
-  const recientes = candidatos.slice(0, 4)
-  const aplicantesDe = (ofertaId) => candidatos.filter((c) => c.ofertaId === ofertaId).length
 
   return (
     <section className="empresa-vista">
@@ -84,19 +84,21 @@ function DashboardEmpresa() {
             <Link to="/empresa/candidatos">Ver todos →</Link>
           </header>
           <ul className="empresa-filas">
-            {recientes.map((c) => (
-              <li key={c.id}>
-                <b className="siglas">{c.siglas}</b>
+            {recientes.map((p) => (
+              <li key={p.id}>
+                <Avatar className="siglas" src={p.student.avatar_url} size={40} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700 }}>
+                  {iniciales(p.student.name)}
+                </Avatar>
                 <div>
-                  <strong>{c.nombre}</strong>
-                  <small>{c.carrera} · {c.universidad}</small>
+                  <strong>{p.student.name}</strong>
+                  <small>{p.offer.title} · {fechaCorta(p.created_at)}</small>
                 </div>
-                <span className="empresa-match">{c.match}%<small>compatibilidad</small></span>
-                <span className={`empresa-estado estado-${c.estado.toLowerCase()}`}>{c.estado}</span>
+                <span className="empresa-match">{p.match}%<small>compatibilidad</small></span>
+                <span className={`empresa-estado ${ESTADOS_POSTULACION[p.state].clase}`}>{ESTADOS_POSTULACION[p.state].texto}</span>
               </li>
             ))}
           </ul>
-          {candidatos.length === 0 && (
+          {recientes.length === 0 && (
             <EstadoVacio
               Icono={IconPerfil}
               titulo="Aún no tienes aplicantes"
@@ -115,7 +117,7 @@ function DashboardEmpresa() {
               <li key={o.id}>
                 <div>
                   <Link to={`/empresa/candidatos?oferta=${o.id}`}>{o.title}</Link>
-                  <small>{aplicantesDe(o.id)} aplicantes · hasta el {fechaCorta(o.application_deadline)}</small>
+                  <small>{o.applications_count} {o.applications_count === 1 ? 'aplicante' : 'aplicantes'} · hasta el {fechaCorta(o.application_deadline)}</small>
                 </div>
                 <span className="empresa-estado estado-aceptado">Activa</span>
               </li>

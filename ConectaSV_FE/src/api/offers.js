@@ -5,6 +5,7 @@ import api from './client'
 //     modality: 'presencial'|'remoto'|'hibrido', department, municipality, salary,
 //     hours_per_week, total_hours, start_date, end_date, application_deadline, slots,
 //     tags: [{ id, name }], published_at, closed_at, created_at, created_by?, company? }
+// La empresa recibe además applications_count (sin retiradas) y remaining_slots (cupos libres).
 
 // Empresa: owner y reclutadores manejan todas las ofertas de su empresa.
 export const companyOffersApi = {
@@ -23,7 +24,8 @@ export const companyOffersApi = {
 }
 
 // Estudiante: ofertas publicadas, ya ordenadas (tipos que le interesan, compatibilidad, recientes).
-// Cada una trae además: match (0-100), matched_tag_ids e interested.
+// Cada una trae además: match (0-100), matched_tag_ids e interested. No incluye las ofertas a
+// las que ya postuló: esas se ven en Mis postulaciones.
 export const studentOffersApi = {
   list: () => api.get('/student/offers').then((r) => r.data.data),
 }

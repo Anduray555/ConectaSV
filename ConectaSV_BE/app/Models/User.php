@@ -19,7 +19,7 @@ class User extends Authenticatable
     {
         // Si se elimina al owner de una empresa, otro miembro la hereda; si no queda nadie,
         // se elimina la empresa. (Si se borra directo en la base de datos esto no corre:
-        // lo cubre la limpieza diaria de Company::prunable.)
+        // lo cubre la limpieza de cada hora de Company::prunable.)
         static::deleting(function (User $user) {
             $member = $user->companyMember;
 

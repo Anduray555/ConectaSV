@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\AvatarController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\InvitationAcceptController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Company\ApplicationController as CompanyApplicationController;
 use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
 use App\Http\Controllers\Company\InvitationController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Company\OfferController as CompanyOfferController;
 use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
 use App\Http\Controllers\Student\OnboardingController;
 use App\Http\Controllers\Student\StudentTagController;
@@ -83,6 +85,13 @@ Route::prefix('company/offers')->middleware(['auth:sanctum', 'role:company'])->c
     Route::delete('/{offer}', 'destroy');
 });
 
+// Candidatos (postulaciones) de la empresa: owner y reclutadores.
+Route::prefix('company/applications')->middleware(['auth:sanctum', 'role:company'])->controller(CompanyApplicationController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/{application}', 'show');
+    Route::patch('/{application}/status', 'updateStatus');
+});
+
 // KPIs del dashboard de la empresa (owner y reclutadores).
 Route::get('/company/summary', CompanySummaryController::class)->middleware(['auth:sanctum', 'role:company']);
 
@@ -101,6 +110,11 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
 
     // Explorar: ofertas publicadas con su compatibilidad.
     Route::get('/offers', [StudentOfferController::class, 'index']);
+
+    // Postulaciones: postular, ver las propias y retirarse.
+    Route::get('/applications', [StudentApplicationController::class, 'index']);
+    Route::post('/applications', [StudentApplicationController::class, 'store'])->middleware('throttle:30,1');
+    Route::patch('/applications/{application}/withdraw', [StudentApplicationController::class, 'withdraw']);
 });
 
 // Panel de administración: requiere sesión (auth:sanctum) y rol admin (role:admin).

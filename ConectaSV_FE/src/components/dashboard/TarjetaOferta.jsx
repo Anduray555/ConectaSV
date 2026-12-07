@@ -1,22 +1,32 @@
-import { useState } from 'react'
-import { Avatar } from 'antd'
+import { Avatar, Button } from 'antd'
 import { IconPin } from '../../assets/icons/dashboard/Iconos'
 import { tiposOferta } from '../../data/dashboard'
-import { claveTipo, fechaCorta, haceCuanto, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
+import { claveTipo, colorMatch, fechaCorta, haceCuanto, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
 
 // Tarjeta de oferta en Explorar (estudiante). `oferta` viene de GET /student/offers:
 // trae la compatibilidad (match) y qué habilidades del estudiante coinciden (matched_tag_ids).
+// Solo llegan ofertas a las que aún no postuló.
+// Al hacer clic en la tarjeta se abre el detalle completo (onAbrir).
 
-const colorMatch = (match) => (match >= 70 ? 'alto' : match >= 40 ? 'medio' : 'bajo')
-
-function TarjetaOferta({ oferta: o }) {
-  const [abierta, setAbierta] = useState(false)
+function TarjetaOferta({ oferta: o, onAbrir, onPostular }) {
   const tipo = claveTipo(o.type.name)
   const coinciden = new Set(o.matched_tag_ids ?? [])
   const pago = textoPago(o)
 
   return (
-    <article className="tarjeta oferta">
+    <article
+      className="tarjeta oferta oferta-clicable"
+      role="button"
+      tabIndex={0}
+      aria-label={`Ver detalle de ${o.title}`}
+      onClick={() => onAbrir(o)}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onAbrir(o)
+        }
+      }}
+    >
       <Avatar className="siglas" src={o.company?.logo_url} shape="square" size={45} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700 }}>
         {o.company?.name?.slice(0, 2).toUpperCase()}
       </Avatar>
@@ -43,16 +53,15 @@ function TarjetaOferta({ oferta: o }) {
         ))}
       </ul>
 
-      {abierta && <p className="oferta-descripcion">{o.description}</p>}
-
       <small className="oferta-pie">
         Publicada {haceCuanto(o.published_at)} · Postula hasta el {fechaCorta(o.application_deadline)}
         {' · '}{o.slots} {o.slots === 1 ? 'vacante' : 'vacantes'}
-        {' · '}
-        <button type="button" className="oferta-ver-mas" onClick={() => setAbierta(!abierta)}>
-          {abierta ? 'Ver menos' : 'Ver descripción'}
-        </button>
+        {' · '}<span className="oferta-ver-mas">Ver detalle</span>
       </small>
+
+      <div className="oferta-postular" onClick={(e) => e.stopPropagation()}>
+        <Button type="primary" onClick={() => onPostular(o)}>Postular</Button>
+      </div>
     </article>
   )
 }

@@ -21,6 +21,7 @@ use Illuminate\Validation\Rule;
  *   - Una empresa pendiente o rechazada puede preparar borradores, pero no publicar.
  *   - Al pasar la fecha límite, una publicada se cierra sola.
  *   - Solo los borradores se eliminan; una publicada se cierra.
+ *   - Al seleccionar al último candidato se cierra sola; no se reabre sin agregar cupos.
  */
 class OfferController extends Controller
 {
@@ -37,6 +38,7 @@ class OfferController extends Controller
         $statusName = array_search($request->input('status'), Offer::STATUS_KEYS, true);
 
         $offers = Offer::where('company_id', $companyId)
+            ->withApplicationCounts()
             ->with(self::RELATIONS)
             ->when($statusName, fn ($q) => $q->where('offer_status_id', OfferStatus::idOf($statusName)))
             ->latest()
@@ -67,7 +69,7 @@ class OfferController extends Controller
             return $offer;
         });
 
-        return (new OfferResource($offer->load(self::RELATIONS)))->response()->setStatusCode(201);
+        return (new OfferResource($this->withCounts($offer)))->response()->setStatusCode(201);
     }
 
     /** GET /api/company/offers/{offer} */
@@ -75,7 +77,7 @@ class OfferController extends Controller
     {
         $this->ensureOwnOffer($request, $offer);
 
-        return new OfferResource($offer->load(self::RELATIONS));
+        return new OfferResource($this->withCounts($offer));
     }
 
     /** PUT /api/company/offers/{offer} — edita sin cambiar su estado (salvo publish = true en un borrador). */
@@ -100,7 +102,7 @@ class OfferController extends Controller
             $offer->tags()->sync($request->validated('tags'));
         });
 
-        return new OfferResource($offer->fresh()->load(self::RELATIONS));
+        return new OfferResource($this->withCounts($offer->fresh()));
     }
 
     /** PATCH /api/company/offers/{offer}/status — action: publish | close | reopen */
@@ -127,6 +129,10 @@ class OfferController extends Controller
             if ($offer->application_deadline->lt(today())) {
                 return response()->json(['message' => 'La fecha límite para postular ya pasó. Edita la oferta y cambia la fecha antes de publicarla.'], 422);
             }
+            // Una oferta llena se cerró sola; para reabrirla hay que agregar cupos.
+            if ($offer->remainingSlots() === 0) {
+                return response()->json(['message' => 'Todos los cupos ya están ocupados. Edita la oferta y agrega cupos antes de reabrirla.'], 422);
+            }
         }
 
         $offer->update([
@@ -135,7 +141,7 @@ class OfferController extends Controller
             'closed_at' => $to === OfferStatus::CLOSED ? now() : null,
         ]);
 
-        return new OfferResource($offer->fresh()->load(self::RELATIONS));
+        return new OfferResource($this->withCounts($offer->fresh()));
     }
 
     /** DELETE /api/company/offers/{offer} — solo borradores. */
@@ -150,6 +156,11 @@ class OfferController extends Controller
         $offer->delete();
 
         return response()->json(null, 204);
+    }
+
+    private function withCounts(Offer $offer): Offer
+    {
+        return $offer->load(self::RELATIONS)->loadApplicationCounts();
     }
 
     private function companyId(Request $request): int
