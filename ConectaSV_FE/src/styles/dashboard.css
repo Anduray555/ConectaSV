@@ -1115,6 +1115,9 @@
 .admin-panel, .admin-usuarios { display: grid; gap: 24px; }
 .admin-titulo h2 { margin-bottom: 7px; font-size: 24px; letter-spacing: -.7px; }
 .admin-titulo p { color: var(--suave-d); font-size: 14px; }
+/* Aviso de empresas pendientes: con descripción, Ant Design alinea icono y botón arriba; los centramos en vertical. */
+.admin-alerta-pendientes.ant-alert { align-items: center; }
+.admin-alerta-pendientes .ant-alert-icon, .admin-alerta-pendientes .ant-alert-actions { align-self: center; margin-top: 0; margin-bottom: 0; }
 .admin-metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .admin-metricas article { display: grid; gap: 8px; }
 .admin-metrica-icono { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 8px; background: #edf2ff; color: var(--azul); border-radius: 12px; }

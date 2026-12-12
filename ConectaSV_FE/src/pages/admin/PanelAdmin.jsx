@@ -82,6 +82,7 @@ function PanelAdmin() {
 
       {resumen?.empresasPendientes > 0 && (
         <Alert
+          className="admin-alerta-pendientes"
           type="warning"
           showIcon
           title={`${resumen.empresasPendientes} ${resumen.empresasPendientes === 1 ? 'empresa espera' : 'empresas esperan'} tu aprobación`}

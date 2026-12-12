@@ -3,8 +3,8 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-07, tarde (PC de escritorio)
-**Próxima presentación a revisores:** martes 2026-12-08, en la **laptop**
+**Última actualización:** 2026-12-12 (laptop)
+**Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
 
@@ -37,28 +37,34 @@ Candidatos, KPIs y los datos demo probados en el navegador. Todo está subido a 
 
 ## Hecho, pendiente de commit
 
-Nada. (El registro de horas del 2026-12-07 va en el commit de cierre; sus horas son una
-propuesta: revisarlas antes de entregarlo.)
+Nada (el ajuste del aviso del admin va en el commit de este cierre).
+
+## Sesión 2026-12-09/12 (laptop)
+
+- Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
+  (18 cuentas, 12 ofertas, 22 postulaciones). Probado en el navegador con Sofía (postulaciones,
+  entrevista, Explorar) y Carlos (Candidatos). En la laptop **no hay Mailpit**: descargarlo si se
+  quieren mostrar correos.
+- Panel admin: el aviso "N empresas esperan tu aprobación" ahora centra en vertical el icono y el
+  botón "Revisar" (clase `admin-alerta-pendientes` en `dashboard.css`). `pnpm lint` y `pnpm build`
+  OK, medido en el navegador.
+- En la PC de escritorio los datos demo siguen con una contraseña al azar: si se van a usar ahí,
+  poner `DEMO_PASSWORD` y volver a correr el seeder.
 
 ## Siguientes pasos (en orden)
 
-1. **Preparar la laptop para la presentación del martes:** `git pull`, `php artisan migrate`
-   (tabla `applications` nueva), agregar `DEMO_PASSWORD` al `.env` y correr
-   `php artisan db:seed --class=DemoSeeder`. Levantar Mailpit si se van a mostrar los correos.
-   En la PC de escritorio los datos demo están creados con una contraseña al azar: si se usan aquí,
-   poner `DEMO_PASSWORD` y volver a correr el seeder.
-2. Proyectos y documentos de horas sociales (lo principal que pidieron los revisores): solo la
+1. Proyectos y documentos de horas sociales (lo principal que pidieron los revisores): solo la
    empresa edita el proyecto, sube adjuntos para el estudiante, modelo de documentos de la
    plataforma y formato propio del estudiante si la universidad no acepta el modelo. Hoy
    "Documentos SS" es solo frontend. Requiere preguntas de producto antes.
-3. Seguimiento de candidatos seleccionados (bitácoras y evidencias) para práctica y servicio social.
-4. Mensajes entre empresa y estudiante (hoy la pantalla existe sin backend).
-5. Correo asíncrono con cola (los correos de postulaciones y de revisión de empresas hacen esperar
+2. Seguimiento de candidatos seleccionados (bitácoras y evidencias) para práctica y servicio social.
+3. Mensajes entre empresa y estudiante (hoy la pantalla existe sin backend).
+4. Correo asíncrono con cola (los correos de postulaciones y de revisión de empresas hacen esperar
    unos segundos; con Mailpit apagado, ~5 s).
-6. Auth con cookies httpOnly en vez de `localStorage`.
-7. Lazy-load del panel admin (el bundle de Ant Design pesa ~1.3 MB).
-8. Pantalla de admin para suspender ofertas (el estado "Suspendida" ya existe en el backend).
-9. Rediseñar los filtros para que ocupen menos espacio (idea de UX de los revisores).
+5. Auth con cookies httpOnly en vez de `localStorage`.
+6. Lazy-load del panel admin (el bundle de Ant Design pesa ~1.3 MB).
+7. Pantalla de admin para suspender ofertas (el estado "Suspendida" ya existe en el backend).
+8. Rediseñar los filtros para que ocupen menos espacio (idea de UX de los revisores).
 
 ## Trabajo a medias
 
