@@ -47,7 +47,7 @@
 Verificado el 2026-12-12/14: 106 tests pasan; `pnpm lint` y `pnpm build` OK; la fase 0 probada en
 el navegador por Claude (usuario temporal, ya borrado) y revisada completa por el usuario.
 
-## Hecho, pendiente de commit (sesión 2026-12-14, PC de escritorio)
+## Sesión 2026-12-14, PC de escritorio (en commit dccc117)
 
 Verificado al final: **129 tests** pasan, `pnpm lint` y `pnpm build` OK. Cada parte se probó en el
 navegador con cuentas temporales `tmp-*` (ya borradas). Reglas en [DECISIONES.md](DECISIONES.md).
@@ -92,7 +92,7 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 
 **Fase 1, cimientos:**
 4. ~~Auth con cookies httpOnly~~ hecho (e996e5a).
-5. ~~Roles y permisos por empresa + módulo del admin~~ hecho el 2026-12-14 (pendiente de commit).
+5. ~~Roles y permisos por empresa + módulo del admin~~ hecho (dccc117).
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
 **Fase 2, proceso de selección:**
