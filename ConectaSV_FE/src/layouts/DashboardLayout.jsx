@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Alert, Button } from 'antd'
+import { Alert, Button, Tooltip } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
 import { IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
@@ -216,6 +216,18 @@ function AvisoRevisionEmpresa({ empresa, esOwner }) {
   )
 }
 
+// La barra lateral se puede minimizar a solo iconos (pedido de los revisores). La preferencia se
+// guarda en el navegador para que se mantenga al cambiar de página o recargar.
+const CLAVE_SIDEBAR = 'sidebarColapsada'
+
+const IconColapsar = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+    <path d="M15 10l-2 2 2 2" />
+  </svg>
+)
+
 function DashboardLayout({ rol }) {
   const config = DASHBOARDS[rol]
   const { contexto, sinLeer, error, limpiarError } = config.useDatos()
@@ -224,9 +236,17 @@ function DashboardLayout({ rol }) {
   // Enlaces visibles para este usuario (sin `mostrar` = visible para todos).
   const menu = config.menu.filter((item) => !item.mostrar || item.mostrar(user))
   const actual = menu.find((item) => item.to === pathname)
+  const [colapsada, setColapsada] = useState(() => localStorage.getItem(CLAVE_SIDEBAR) === '1')
+
+  function alternarSidebar() {
+    setColapsada((antes) => {
+      localStorage.setItem(CLAVE_SIDEBAR, antes ? '0' : '1')
+      return !antes
+    })
+  }
 
   return (
-    <div className={config.clase}>
+    <div className={`${config.clase}${colapsada ? ' sidebar-colapsada' : ''}`}>
       <aside className="sidebar">
         <header className="marca">
           <Logo />
@@ -234,17 +254,33 @@ function DashboardLayout({ rol }) {
 
         <nav aria-label={config.navLabel}>
           {menu.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => (isActive ? 'activo' : '')}
-            >
-              {item.icono}
-              {item.texto}
-              <Insignia valor={typeof item.insignia === 'function' ? item.insignia(contexto) : item.insignia && sinLeer} />
-            </NavLink>
+            // Con la barra minimizada solo se ven los iconos: el nombre aparece al pasar el cursor.
+            <Tooltip key={item.to} title={colapsada ? item.texto : null} placement="right">
+              <NavLink
+                to={item.to}
+                aria-label={colapsada ? item.texto : undefined}
+                className={({ isActive }) => (isActive ? 'activo' : '')}
+              >
+                {item.icono}
+                <span className="sidebar-texto">{item.texto}</span>
+                <Insignia valor={typeof item.insignia === 'function' ? item.insignia(contexto) : item.insignia && sinLeer} />
+              </NavLink>
+            </Tooltip>
           ))}
         </nav>
+
+        <Tooltip title={colapsada ? 'Mostrar menú' : null} placement="right">
+          <button
+            type="button"
+            className="sidebar-alternar"
+            onClick={alternarSidebar}
+            aria-expanded={!colapsada}
+            aria-label={colapsada ? 'Mostrar menú' : 'Ocultar menú'}
+          >
+            <IconColapsar />
+            <span className="sidebar-texto">Ocultar menú</span>
+          </button>
+        </Tooltip>
       </aside>
 
       <section className="area">

@@ -1484,3 +1484,38 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .detalle-oferta-nota { color: #8a97aa; font-size: 12px; }
 .detalle-oferta-pie { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .detalle-oferta-pie small { color: #5b6b82; font-size: 13px; }
+
+/* ---------- Barra lateral colapsable ----------
+   .sidebar-colapsada (en el contenedor .dashboard) deja solo los iconos; el nombre de cada
+   opción sale en un Tooltip. En móvil (≤700px) el menú ya es una cuadrícula y no se colapsa. */
+.dashboard { transition: grid-template-columns .2s ease; }
+.sidebar { overflow: hidden; }
+.sidebar nav a, .sidebar-alternar { white-space: nowrap; }
+.sidebar-alternar {
+  display: flex; align-items: center; gap: 14px;
+  margin: auto -16px 0; padding: 16px 30px;
+  border: 0; border-top: 1px solid #ffffff2e; border-radius: 0;
+  background: transparent; color: #dce6ff; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.sidebar-alternar:hover { background: #ffffff10; color: white; }
+.sidebar-alternar svg { flex-shrink: 0; width: 20px; height: 20px; transition: transform .2s ease; }
+
+@media (min-width: 701px) {
+  .dashboard.sidebar-colapsada { grid-template-columns: 76px minmax(0, 1fr); }
+  .sidebar-colapsada .sidebar-texto, .sidebar-colapsada .marca .tlogo { display: none; }
+  /* .marca es una cuadrícula de 36px + 1fr (logo y texto): sin texto, el logo quedaba en la primera
+     columna, pegado a la izquierda. Colapsada pasa a una sola columna centrada. */
+  .sidebar-colapsada .marca { grid-template-columns: 1fr; justify-items: center; padding-inline: 0; }
+  /* Borde derecho transparente igual al izquierdo (el que marca la opción activa) para que el icono
+     quede centrado de verdad. */
+  .sidebar-colapsada .sidebar nav a { position: relative; justify-content: center; padding-inline: 0; border-right: 3px solid transparent; }
+  /* La insignia pasa a ser un número pequeño sobre la esquina del icono. */
+  .sidebar-colapsada .sidebar nav small {
+    position: absolute; top: 4px; right: 4px; min-width: 18px; margin: 0; padding: 1px 5px; font-size: 10px;
+  }
+  .sidebar-colapsada .sidebar-alternar { justify-content: center; padding-inline: 0; }
+  .sidebar-colapsada .sidebar-alternar svg { transform: scaleX(-1); }
+}
+@media (max-width: 700px) {
+  .sidebar-alternar { display: none; }
+}

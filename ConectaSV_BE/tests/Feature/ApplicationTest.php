@@ -209,6 +209,10 @@ class ApplicationTest extends TestCase
         $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", ['state' => 'interview'])
             ->assertUnprocessable()->assertJsonValidationErrors(['interview_url', 'interview_at']);
 
+        // A más tardar en 6 meses.
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'interview_at' => now()->addMonths(7)->toIso8601String()])
+            ->assertUnprocessable()->assertJsonValidationErrors(['interview_at']);
+
         $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'interview_notes' => 'Trae tu portafolio'])
             ->assertOk()
             ->assertJsonPath('data.state', 'interview')

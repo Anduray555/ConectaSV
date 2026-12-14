@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Models\OfferType;
 use App\Support\Departments;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -58,9 +59,12 @@ class SaveOfferRequest extends FormRequest
             'salary' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'hours_per_week' => [$isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:60'],
             'total_hours' => [$type && ! $isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:2000'],
-            'start_date' => ['required', 'date'],
-            'end_date' => [$type && ! $isJob ? 'required' : 'nullable', 'date', 'after:start_date'],
-            'application_deadline' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:start_date'],
+            // Fechas YYYY-MM-DD con año de 4 cifras (evita años como 20266 al teclear) y un
+            // horizonte razonable: la convocatoria y el inicio, a más tardar en un año; el periodo,
+            // de hasta 3 años. Lo más lejano casi siempre es un error de dedo.
+            'start_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.today()->addYear()->toDateString()],
+            'end_date' => [$type && ! $isJob ? 'required' : 'nullable', 'date_format:Y-m-d', 'after:start_date', 'before_or_equal:'.$this->maxEndDate()],
+            'application_deadline' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:start_date'],
             'slots' => ['required', 'integer', 'min:'.max(1, $this->selectedCount()), 'max:500'],
             'tags' => ['required', 'array', 'min:1', 'max:15'],
             'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
@@ -77,6 +81,9 @@ class SaveOfferRequest extends FormRequest
             'end_date.after' => 'La fecha de fin debe ser posterior a la de inicio.',
             'application_deadline.after_or_equal' => 'La fecha límite no puede estar en el pasado.',
             'application_deadline.before_or_equal' => 'La fecha límite debe ser antes del inicio (o el mismo día).',
+            'start_date.before_or_equal' => 'El inicio no puede ser en más de un año.',
+            'end_date.before_or_equal' => 'El periodo no puede durar más de 3 años.',
+            '*.date_format' => 'Usa una fecha válida.',
             'department.required' => 'Elige el departamento (o marca la oferta como remota).',
             'tags.required' => 'Elige al menos una habilidad.',
             'tags.min' => 'Elige al menos una habilidad.',
@@ -93,6 +100,18 @@ class SaveOfferRequest extends FormRequest
             'start_date' => 'fecha de inicio', 'end_date' => 'fecha de fin',
             'application_deadline' => 'fecha límite', 'slots' => 'cupos', 'tags' => 'habilidades',
         ];
+    }
+
+    /** Fin del periodo: hasta 3 años después del inicio (si el inicio no es válido, desde hoy). */
+    private function maxEndDate(): string
+    {
+        try {
+            $start = Carbon::createFromFormat('Y-m-d', (string) $this->input('start_date'));
+        } catch (\Throwable) {
+            $start = today();
+        }
+
+        return $start->addYears(3)->toDateString();
     }
 
     protected function prepareForValidation(): void

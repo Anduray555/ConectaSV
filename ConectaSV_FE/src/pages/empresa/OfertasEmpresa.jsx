@@ -12,6 +12,9 @@ import FormularioOferta from './FormularioOferta'
 // Mis Ofertas: owner y reclutadores crean, editan, publican y cierran las ofertas de la empresa.
 // Ciclo: Borrador -> Publicada -> Cerrada (se puede reabrir). "Suspendida" la pone un admin.
 // Una empresa pendiente de aprobación solo puede guardar borradores.
+// Reabrir es solo para la misma convocatoria (antes de su fecha límite). Una cerrada y vencida ya
+// no se edita ni se reabre: se duplica en una oferta nueva, para no mezclar candidatos de dos
+// convocatorias (revisión del 2026-12-09). La original queda cerrada con su historial.
 
 const FILTROS = [
   { value: 'todas', texto: 'Todas' },
@@ -22,11 +25,12 @@ const FILTROS = [
 
 const TIPOS = { Trabajo: 'Empleo', Práctica: 'Práctica', 'Servicio Social': 'Servicio Social' }
 
-function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onAccion, onEliminar }) {
+function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onDuplicar, onAccion, onEliminar }) {
   const estado = ESTADOS_OFERTA[o.status]
   const vencida = o.application_deadline < hoyIso()
   // Se cerró sola al seleccionar al último candidato: para reabrirla hay que agregar cupos.
   const llena = o.remaining_slots === 0
+  const terminada = o.status === 'closed' && vencida
   const pago = textoPago(o)
 
   const publicar = (
@@ -83,16 +87,19 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onA
           </Popconfirm>
         )}
 
-        {o.status === 'closed' && (vencida || llena ? (
-          <Tooltip title={vencida
-            ? 'La fecha límite ya pasó. Edita la oferta y cambia la fecha para reabrirla.'
-            : 'Todos los cupos están ocupados. Edita la oferta y agrega cupos para reabrirla.'}
-          >
+        {o.status === 'closed' && !terminada && (llena ? (
+          <Tooltip title="Todos los cupos están ocupados. Edita la oferta y agrega cupos para reabrirla.">
             {reabrir}
           </Tooltip>
         ) : reabrir)}
 
-        {o.status !== 'suspended' && <Button size="small" onClick={() => onEditar(o)}>Editar</Button>}
+        {o.status !== 'suspended' && !terminada && <Button size="small" onClick={() => onEditar(o)}>Editar</Button>}
+
+        {o.status !== 'suspended' && (
+          <Tooltip title={terminada ? 'Esta convocatoria ya terminó. Duplícala para abrir una nueva con otras fechas.' : 'Crea una oferta nueva con estos datos.'}>
+            <Button size="small" type={terminada ? 'primary' : 'default'} ghost={terminada} onClick={() => onDuplicar(o)}>Duplicar</Button>
+          </Tooltip>
+        )}
 
         {o.status === 'draft' && (
           <Popconfirm
@@ -188,6 +195,7 @@ function OfertasEmpresa() {
             empresa={empresa}
             puedePublicar={puedePublicar}
             onEditar={setEditando}
+            onDuplicar={(oferta) => setEditando({ copiaDe: oferta })}
             onAccion={accion}
             onEliminar={eliminar}
           />

@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-12 (laptop)
+**Última actualización:** 2026-12-14 (PC de escritorio)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -31,13 +31,21 @@
   Cuentas protagonistas y detalle en el docblock de `database/seeders/DemoSeeder.php`
   (sofia.ramirez@ues.demo, diego.hernandez@udb.demo, carlos.mendez@novatech.demo...).
 - Contexto entre sesiones: `CLAUDE.md`, `docs/contexto/`, `/inicio` y `/cierre` (1e7e6f9).
+- **Fase 0 de la revisión del 2026-12-09** (commit del cierre del 2026-12-14):
+  - Barra lateral colapsable en los 3 roles: botón "Ocultar menú", solo iconos centrados con
+    Tooltip, preferencia en `localStorage.sidebarColapsada`. En móvil no aplica.
+  - Fechas de oferta validadas de forma cruzada y con límites (también en el backend); fecha de
+    entrevista en el futuro y a más tardar en 6 meses.
+  - Duplicar oferta; una cerrada y vencida ya no se edita ni se reabre (ver
+    [DECISIONES.md](DECISIONES.md#ofertas)).
+  - `DemoSeederTest` ya no depende de si el `.env` del equipo tiene `DEMO_PASSWORD`.
 
-Verificado el 2026-12-07: 104 tests pasan; `pnpm lint` y `pnpm build` OK; postulaciones, Explorar,
-Candidatos, KPIs y los datos demo probados en el navegador. Todo está subido a GitHub.
+Verificado el 2026-12-12/14: 106 tests pasan; `pnpm lint` y `pnpm build` OK; la fase 0 probada en
+el navegador por Claude (usuario temporal, ya borrado) y revisada completa por el usuario.
 
 ## Hecho, pendiente de commit
 
-Nada (el ajuste del aviso del admin va en el commit de este cierre).
+Nada (la fase 0 va en el commit de este cierre).
 
 ## Sesión 2026-12-09/12 (laptop)
 
@@ -53,22 +61,44 @@ Nada (el ajuste del aviso del admin va en el commit de este cierre).
 
 ## Siguientes pasos (en orden)
 
-1. Proyectos y documentos de horas sociales (lo principal que pidieron los revisores): solo la
-   empresa edita el proyecto, sube adjuntos para el estudiante, modelo de documentos de la
-   plataforma y formato propio del estudiante si la universidad no acepta el modelo. Hoy
-   "Documentos SS" es solo frontend. Requiere preguntas de producto antes.
-2. Seguimiento de candidatos seleccionados (bitácoras y evidencias) para práctica y servicio social.
-3. Mensajes entre empresa y estudiante (hoy la pantalla existe sin backend).
-4. Correo asíncrono con cola (los correos de postulaciones y de revisión de empresas hacen esperar
-   unos segundos; con Mailpit apagado, ~5 s).
-5. Auth con cookies httpOnly en vez de `localStorage`.
-6. Lazy-load del panel admin (el bundle de Ant Design pesa ~1.3 MB).
-7. Pantalla de admin para suspender ofertas (el estado "Suspendida" ya existe en el backend).
-8. Rediseñar los filtros para que ocupen menos espacio (idea de UX de los revisores).
+Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Obsidian
+"Apuntes Darunay/ConectaSV/Revisiones/Revisión 9-12-2026.md").
+
+**Fase 1, cimientos:**
+4. Auth con cookies httpOnly en vez de `localStorage`. **Empezar por aquí.** Preguntas abiertas
+   para el usuario antes de programar: (a) mismo dominio en desarrollo, propuesta: proxy de Vite
+   para `/api` y todo en `localhost:5173`; (b) duración de la sesión sin actividad y si hay
+   "Recordarme"; (c) todos deberán volver a iniciar sesión una vez.
+5. Roles y permisos por empresa + módulo del admin. **Avisar al usuario antes de empezar y no
+   avanzar hasta que entregue el `.md` de especificaciones** (ver [DECISIONES.md](DECISIONES.md#roles-de-empresa)).
+
+**Fase 2, proceso de selección:**
+6. Pestaña "Entrevistas": ordenada por la más próxima; vista del candidato con apuntes del
+   entrevistador guardados en la postulación.
+7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias).
+
+**Fase 3, servicio social:**
+8. Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
+   generados desde plantillas HTML con los datos de la plataforma, avisando qué campo falta;
+   formato propio del estudiante si la universidad no acepta el modelo. Requiere preguntas antes.
+
+**Fase 4, transversal:**
+9. Notificaciones (entrevistas pendientes, cambios de estado), junto con el correo en cola.
+10. Calendario de Ant Design con entrevistas, fechas límite y entregas.
+11. Ordenamiento en todos los CRUDs (p. ej. por % de compatibilidad).
+
+**Continuo:** framer motion + skeletons/loaders en cada pantalla que se toque.
+La migración completa a Ant Design espera a que el usuario la pida.
+
+**Después:** mensajes entre empresa y estudiante, lazy-load del panel admin, pantalla de admin
+para suspender ofertas, filtros más compactos.
 
 ## Trabajo a medias
 
-Nada.
+Nada. Dos detalles de la fase 0 sin respuesta del usuario (no bloquean):
+- Confirmar los límites de fechas elegidos por Claude (1 año, 3 años, 6 meses).
+- Al guardar una copia en "Duplicar oferta", el título del panel cambia a "Nueva oferta" durante
+  la animación de cierre (solo visual). ¿Corregirlo?
 
 ## Referencias
 

@@ -32,8 +32,35 @@ Decididas el 2026-12-06.
   2026-12-07; las postuladas, incluso retiradas, solo se ven en "Mis postulaciones"). Orden: primero los tipos que le interesan al
   estudiante, luego por compatibilidad, luego las más recientes. No se filtra por carrera, solo
   por tags.
+- **2026-12-12, límites de fechas** (revisión del 2026-12-09, "validar fechas y horas"): fecha
+  límite e inicio a más tardar en un año; el periodo dura como máximo 3 años; año de 4 cifras.
+  Valores elegidos por Claude para atajar errores de dedo: se pueden ajustar.
 - **Compatibilidad:** % de los tags de la oferta que tiene el estudiante.
+- **2026-12-12, reabrir vs. duplicar** (revisión del 2026-12-09: reabrir mezclaba candidatos de
+  convocatorias distintas):
+  - **Reabrir** solo mientras no haya vencido la fecha límite: es la misma convocatoria.
+  - Una cerrada y vencida es una convocatoria terminada: **no se edita ni se reabre**.
+  - **Duplicar** abre el formulario de "Nueva oferta" con los datos copiados y las fechas vacías
+    (periodo y fecha límite), con un aviso para revisar la información. La copia se crea al
+    guardarla (borrador o publicada), sin candidatos. Está en cualquier oferta no suspendida,
+    para usarla también como plantilla.
+  - La oferta original no se oculta: queda Cerrada con sus candidatos (y luego su seguimiento y
+    documentos SS), visible en el filtro de cerradas de "Mis Ofertas".
 - **Cupos:** ver Postulaciones.
+
+## Roles de empresa
+
+- **2026-12-12:** el rol global sigue siendo owner o miembro. Dentro de su empresa el owner crea
+  roles propios con permisos y asigna uno al invitar. Cada empresa nueva trae un rol "Reclutador"
+  creado por defecto.
+- **No programar nada de roles** hasta que el usuario entregue un `.md` con las especificaciones.
+  Avisarle antes de llegar a esa fase.
+
+## Frontend
+
+- **2026-12-12:** se sigue igual con Ant Design (solo en pantallas nuevas o que se toquen). La
+  migración completa empieza **solo cuando el usuario lo indique con un mensaje**, aunque los
+  revisores la pidan.
 
 ## Postulaciones
 
@@ -47,7 +74,8 @@ Decididas el 2026-12-07.
 - **Cupos:** seleccionar usa un cupo; al llegar a 0 la oferta se cierra sola y los demás candidatos
   quedan como están. No se selecciona sin cupos libres. Una oferta cerrada o vencida no recibe
   postulaciones nuevas, pero las existentes se siguen gestionando.
-- **Entrevista:** enlace y fecha obligatorios, nota opcional. El estudiante solo la ve.
+- **Entrevista:** enlace y fecha obligatorios, nota opcional. El estudiante solo la ve. La fecha,
+  en el futuro y a más tardar en 6 meses (desde el 2026-12-12).
 - **Visibilidad:** la empresa ve el correo del estudiante solo desde la entrevista. El motivo de
   rechazo es opcional y lo ve el estudiante. Los reclutadores tienen los mismos permisos que el owner.
 - **Correos:** al estudiante en entrevista, seleccionado y rechazado. A la empresa, ninguno.

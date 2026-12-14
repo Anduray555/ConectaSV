@@ -164,6 +164,43 @@ class OfferTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors(['application_deadline']);
     }
 
+    public function test_dates_must_be_well_formed_and_within_a_reasonable_horizon(): void
+    {
+        // Inicio a más de un año.
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([
+            'start_date' => today()->addYear()->addDay()->toDateString(),
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['start_date']);
+
+        // Periodo de más de 3 años.
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([
+            'end_date' => today()->addMonth()->addYears(3)->addDay()->toDateString(),
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['end_date']);
+
+        // Año de 5 cifras (error de dedo).
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([
+            'end_date' => '20271-01-01',
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['end_date']);
+
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([
+            'end_date' => today()->addMonth()->addYears(3)->toDateString(),
+        ]))->assertCreated();
+    }
+
+    public function test_a_finished_call_cannot_be_edited_or_reopened(): void
+    {
+        $id = $this->as($this->owner)->postJson('/api/company/offers', $this->payload(['publish' => true]))->json('data.id');
+        $this->as($this->owner)->patchJson("/api/company/offers/{$id}/status", ['action' => 'close'])->assertOk();
+
+        // Cerrada pero sin vencer: es la misma convocatoria, se edita y se reabre.
+        $this->as($this->owner)->putJson("/api/company/offers/{$id}", $this->payload(['slots' => 3]))->assertOk();
+
+        // Vencida: la convocatoria terminó; se duplica en vez de editarla o reabrirla.
+        Offer::whereKey($id)->update(['application_deadline' => today()->subDay()]);
+        $this->as($this->owner)->putJson("/api/company/offers/{$id}", $this->payload())->assertStatus(409);
+        $this->as($this->owner)->patchJson("/api/company/offers/{$id}/status", ['action' => 'reopen'])
+            ->assertUnprocessable()->assertJsonPath('message', fn ($m) => str_contains($m, 'Duplícala'));
+    }
+
     public function test_lifecycle_publish_close_reopen_and_delete_only_drafts(): void
     {
         $id = $this->as($this->owner)->postJson('/api/company/offers', $this->payload())->json('data.id');

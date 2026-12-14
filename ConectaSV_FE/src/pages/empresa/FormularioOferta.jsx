@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { App, Button, Col, Drawer, Form, Input, InputNumber, Row, Segmented, Select, Space, Tooltip } from 'antd'
+import { Alert, App, Button, Col, Drawer, Form, Input, InputNumber, Row, Segmented, Select, Space, Tooltip } from 'antd'
 import { catalogApi } from '../../api/catalogs'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
-import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso } from '../../utils/ofertas'
+import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../../utils/ofertas'
 
 // Formulario de oferta en un panel lateral.
-//   oferta: null = cerrado, {} = nueva, { id, ... } = editar
+//   oferta: null = cerrado, {} = nueva, { id, ... } = editar,
+//           { copiaDe: oferta } = nueva con los datos de otra (Duplicar) y sin fechas
 //   puedePublicar: la empresa está aprobada (si no, solo se guardan borradores)
 // Los campos cambian según el tipo:
 //   Empleo -> horas por semana y salario mensual; la fecha de fin es opcional.
@@ -15,6 +16,39 @@ import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso } from '../../utils/ofert
 
 const MAX_TAGS = 15
 const requerido = (texto) => ({ required: true, message: texto })
+
+// Reglas de fechas (las mismas que valida el backend en SaveOfferRequest):
+//   hoy <= fecha límite <= inicio <= hoy + 1 año, y inicio < fin <= inicio + 3 años.
+// Las fechas 'YYYY-MM-DD' se pueden comparar como texto.
+const reglaFecha = (comprobar) => ({ getFieldValue }) => ({
+  validator(_, valor) {
+    const error = valor ? comprobar(valor, getFieldValue) : null
+    return error ? Promise.reject(new Error(error)) : Promise.resolve()
+  },
+})
+
+const reglasFechaLimite = [
+  requerido('Elige la fecha límite.'),
+  reglaFecha((v) => (v < hoyIso() ? 'La fecha límite no puede estar en el pasado.' : null)),
+]
+
+const reglasInicio = [
+  requerido('Elige la fecha de inicio.'),
+  reglaFecha((v, campo) => {
+    const limite = campo('application_deadline')
+    if (limite && v < limite) return 'El inicio debe ser el mismo día de la fecha límite o después.'
+    if (v > sumarFecha(hoyIso(), { anios: 1 })) return 'El inicio no puede ser en más de un año.'
+    return null
+  }),
+]
+
+const reglaFin = reglaFecha((v, campo) => {
+  const inicio = campo('start_date')
+  if (!inicio) return null
+  if (v <= inicio) return 'El fin debe ser posterior al inicio.'
+  if (v > sumarFecha(inicio, { anios: 3 })) return 'El periodo no puede durar más de 3 años.'
+  return null
+})
 
 const valoresDe = (o) => ({
   title: o.title,
@@ -42,6 +76,7 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
 
   const abierto = oferta !== null
   const editando = Boolean(oferta?.id)
+  const copiaDe = oferta?.copiaDe
   const esBorrador = !editando || oferta.status === 'draft'
 
   // Catálogos para los selects (una sola vez).
@@ -54,8 +89,11 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
   useEffect(() => {
     if (!abierto) return
     form.resetFields()
-    form.setFieldsValue(editando ? valoresDe(oferta) : { modality: 'presencial', slots: 1 })
-  }, [abierto, editando, oferta, form])
+    if (editando) form.setFieldsValue(valoresDe(oferta))
+    // Al duplicar se copia todo menos las fechas: la empresa debe definir la nueva convocatoria.
+    else if (copiaDe) form.setFieldsValue({ ...valoresDe(copiaDe), start_date: '', end_date: '', application_deadline: '' })
+    else form.setFieldsValue({ modality: 'presencial', slots: 1 })
+  }, [abierto, editando, copiaDe, oferta, form])
 
   const tipoId = Form.useWatch('offer_type_id', form)
   const modalidad = Form.useWatch('modality', form)
@@ -101,6 +139,8 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
   }
 
   const hoy = hoyIso()
+  const fechaLimite = Form.useWatch('application_deadline', form)
+  const inicio = Form.useWatch('start_date', form)
   const botonPublicar = (
     <Button type="primary" loading={guardando === 'publicar'} disabled={!puedePublicar || Boolean(guardando)} onClick={() => guardar('publicar')}>
       {editando ? 'Guardar y publicar' : 'Publicar'}
@@ -109,7 +149,7 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
 
   return (
     <Drawer
-      title={editando ? 'Editar oferta' : 'Nueva oferta'}
+      title={editando ? 'Editar oferta' : copiaDe ? 'Duplicar oferta' : 'Nueva oferta'}
       open={abierto}
       onClose={onCerrar}
       size={620}
@@ -132,6 +172,16 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
         </Space>
       }
     >
+      {copiaDe && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 20 }}
+          title="Revisa la información y define las nuevas fechas"
+          description={`Es una oferta nueva con los datos de "${copiaDe.title}". Empieza sin candidatos; la original no cambia y conserva su historial.`}
+        />
+      )}
+
       <Form form={form} layout="vertical" requiredMark="optional" onFinish={() => guardar(esBorrador ? 'borrador' : 'guardar')}>
         <Form.Item name="title" label="Título del puesto" rules={[requerido('Escribe el título.')]}>
           <Input autoFocus maxLength={150} placeholder="Ej. Desarrollador web junior" />
@@ -208,19 +258,21 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
 
         <Row gutter={16}>
           <Col xs={24} sm={8}>
-            <Form.Item name="application_deadline" label="Postulaciones hasta" rules={[requerido('Elige la fecha límite.')]}
+            <Form.Item name="application_deadline" label="Postulaciones hasta" rules={reglasFechaLimite}
               tooltip="Ese día la oferta se cierra sola.">
-              <Input type="date" min={hoy} />
+              <Input type="date" min={hoy} max={sumarFecha(hoy, { anios: 1 })} />
             </Form.Item>
           </Col>
           <Col xs={24} sm={8}>
-            <Form.Item name="start_date" label="Inicio" rules={[requerido('Elige la fecha de inicio.')]}>
-              <Input type="date" min={hoy} />
+            {/* dependencies: al cambiar la fecha límite se vuelve a validar el inicio, y así. */}
+            <Form.Item name="start_date" label="Inicio" rules={reglasInicio} dependencies={['application_deadline']}>
+              <Input type="date" min={fechaLimite || hoy} max={sumarFecha(hoy, { anios: 1 })} />
             </Form.Item>
           </Col>
           <Col xs={24} sm={8}>
-            <Form.Item name="end_date" label="Fin" rules={tipoId && !empleo ? [requerido('Elige la fecha de fin.')] : []}>
-              <Input type="date" min={hoy} />
+            <Form.Item name="end_date" label="Fin" dependencies={['start_date']}
+              rules={tipoId && !empleo ? [requerido('Elige la fecha de fin.'), reglaFin] : [reglaFin]}>
+              <Input type="date" min={inicio ? sumarFecha(inicio, { dias: 1 }) : hoy} max={inicio ? sumarFecha(inicio, { anios: 3 }) : undefined} />
             </Form.Item>
           </Col>
         </Row>

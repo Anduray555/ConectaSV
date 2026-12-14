@@ -26,7 +26,8 @@ class UpdateApplicationStatusRequest extends FormRequest
         return [
             'state' => ['required', Rule::in(['interview', 'selected', 'rejected'])],
             'interview_url' => [$interview ? 'required' : 'nullable', 'url:http,https', 'max:500'],
-            'interview_at' => [$interview ? 'required' : 'nullable', 'date', 'after:now'],
+            // En el futuro y a más tardar en 6 meses (más lejos casi siempre es un error de dedo).
+            'interview_at' => [$interview ? 'required' : 'nullable', 'date', 'after:now', 'before:'.now()->addMonths(6)->toIso8601String()],
             'interview_notes' => ['nullable', 'string', 'max:1000'],
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ];
@@ -39,6 +40,7 @@ class UpdateApplicationStatusRequest extends FormRequest
             'interview_url.url' => 'El enlace debe empezar con http:// o https://.',
             'interview_at.required' => 'Indica la fecha y hora de la entrevista.',
             'interview_at.after' => 'La entrevista debe ser en el futuro.',
+            'interview_at.before' => 'La entrevista no puede ser en más de 6 meses.',
         ];
     }
 

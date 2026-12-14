@@ -17,15 +17,20 @@ use Illuminate\Validation\Rule;
  * Ofertas de la empresa del usuario (auth:sanctum + role:company). Owner y reclutadores
  * pueden crear y editar cualquier oferta de su empresa; se guarda quién la creó.
  *
- * Ciclo de vida: Borrador -> Publicada -> Cerrada (y se puede reabrir).
+ * Ciclo de vida: Borrador -> Publicada -> Cerrada (y se puede reabrir mientras no venza).
  *   - Una empresa pendiente o rechazada puede preparar borradores, pero no publicar.
  *   - Al pasar la fecha límite, una publicada se cierra sola.
  *   - Solo los borradores se eliminan; una publicada se cierra.
  *   - Al seleccionar al último candidato se cierra sola; no se reabre sin agregar cupos.
+ *   - Una cerrada cuya fecha límite ya pasó es una convocatoria terminada: no se edita ni se
+ *     reabre, para no mezclar candidatos de dos convocatorias (revisión del 2026-12-09).
+ *     Para repetirla, el frontend la duplica en una oferta nueva.
  */
 class OfferController extends Controller
 {
     private const RELATIONS = ['type', 'status', 'tags', 'creator'];
+
+    private const FINISHED_MESSAGE = 'Esta convocatoria ya terminó (pasó su fecha límite). Duplícala para abrir una nueva sin mezclar candidatos.';
 
     /** GET /api/company/offers?status=draft|published|closed */
     public function index(Request $request): AnonymousResourceCollection
@@ -89,6 +94,10 @@ class OfferController extends Controller
             return response()->json(['message' => 'Esta oferta fue suspendida por un administrador y no se puede editar.'], 409);
         }
 
+        if ($this->isFinished($offer)) {
+            return response()->json(['message' => self::FINISHED_MESSAGE], 409);
+        }
+
         $publish = $request->boolean('publish') && $offer->hasStatus(OfferStatus::DRAFT);
         if ($publish && ($denied = $this->denyIfNotApproved($request))) {
             return $denied;
@@ -126,6 +135,9 @@ class OfferController extends Controller
             if ($denied = $this->denyIfNotApproved($request)) {
                 return $denied;
             }
+            if ($this->isFinished($offer)) {
+                return response()->json(['message' => self::FINISHED_MESSAGE], 422);
+            }
             if ($offer->application_deadline->lt(today())) {
                 return response()->json(['message' => 'La fecha límite para postular ya pasó. Edita la oferta y cambia la fecha antes de publicarla.'], 422);
             }
@@ -156,6 +168,12 @@ class OfferController extends Controller
         $offer->delete();
 
         return response()->json(null, 204);
+    }
+
+    /** Cerrada y con la fecha límite vencida: la convocatoria terminó. */
+    private function isFinished(Offer $offer): bool
+    {
+        return $offer->hasStatus(OfferStatus::CLOSED) && $offer->application_deadline->lt(today());
     }
 
     private function withCounts(Offer $offer): Offer

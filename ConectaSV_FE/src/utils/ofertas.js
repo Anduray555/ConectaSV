@@ -56,8 +56,15 @@ export function fechaCorta(iso) {
 
 // Fecha de hoy como 'YYYY-MM-DD' en la hora local (para los mínimos de los campos de fecha).
 export function hoyIso() {
-  const h = new Date()
-  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`
+  return isoLocal(new Date())
+}
+
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// Suma días / años a una fecha 'YYYY-MM-DD' y devuelve otra en el mismo formato.
+export function sumarFecha(iso, { dias = 0, anios = 0 }) {
+  const [a, m, d] = iso.split('-').map(Number)
+  return isoLocal(new Date(a + anios, m - 1, d + dias))
 }
 
 // "Publicada hace 3 días", a partir de un timestamp de la API.

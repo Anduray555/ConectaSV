@@ -33,13 +33,27 @@ class DemoSeederTest extends TestCase
 
     protected function tearDown(): void
     {
-        putenv('DEMO_PASSWORD');
+        $this->demoPassword(null);
         parent::tearDown();
+    }
+
+    // env() lee primero $_SERVER y $_ENV (donde Laravel carga el .env) y después getenv(): con solo
+    // putenv() el test dependería de si el .env de este equipo tiene DEMO_PASSWORD.
+    private function demoPassword(?string $value): void
+    {
+        foreach ([&$_SERVER, &$_ENV] as &$vars) {
+            if ($value === null) {
+                unset($vars['DEMO_PASSWORD']);
+            } else {
+                $vars['DEMO_PASSWORD'] = $value;
+            }
+        }
+        putenv($value === null ? 'DEMO_PASSWORD' : "DEMO_PASSWORD={$value}");
     }
 
     public function test_demo_seeder_creates_the_demo_and_can_run_twice(): void
     {
-        putenv('DEMO_PASSWORD=clave-de-prueba');
+        $this->demoPassword('clave-de-prueba');
 
         $this->seed(DemoSeeder::class);
         $this->seed(DemoSeeder::class);
@@ -56,6 +70,7 @@ class DemoSeederTest extends TestCase
 
     public function test_without_demo_password_it_creates_nothing(): void
     {
+        $this->demoPassword(null);
         $this->seed(DemoSeeder::class);
 
         $this->assertSame(0, User::count());

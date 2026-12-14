@@ -17,6 +17,24 @@ function aLocal(fecha) {
   return d.toISOString().slice(0, 16)
 }
 
+// Igual que el backend: en el futuro y a más tardar en 6 meses.
+const MESES_MAX_ENTREVISTA = 6
+const enSeisMeses = () => {
+  const d = new Date()
+  d.setMonth(d.getMonth() + MESES_MAX_ENTREVISTA)
+  return d
+}
+const reglaFechaEntrevista = {
+  validator(_, valor) {
+    if (!valor) return Promise.resolve()
+    const fecha = new Date(valor)
+    if (Number.isNaN(fecha.getTime())) return Promise.reject(new Error('Usa una fecha y hora válidas.'))
+    if (fecha <= new Date()) return Promise.reject(new Error('La entrevista debe ser en el futuro.'))
+    if (fecha > enSeisMeses()) return Promise.reject(new Error(`La entrevista no puede ser en más de ${MESES_MAX_ENTREVISTA} meses.`))
+    return Promise.resolve()
+  },
+}
+
 function FormEntrevista({ postulacion, enviando, onEnviar, onCancelar }) {
   const [form] = Form.useForm()
   const actual = postulacion.interview
@@ -43,8 +61,8 @@ function FormEntrevista({ postulacion, enviando, onEnviar, onCancelar }) {
       <Form.Item name="interview_url" label="Enlace de la reunión" rules={[{ required: true, message: 'Pon el enlace de la reunión.' }, { type: 'url', message: 'Debe ser un enlace válido (https://...).' }]}>
         <Input autoFocus placeholder="https://meet.google.com/..." maxLength={500} />
       </Form.Item>
-      <Form.Item name="interview_at" label="Fecha y hora" rules={[{ required: true, message: 'Indica la fecha y hora.' }]}>
-        <Input type="datetime-local" min={aLocal(new Date())} />
+      <Form.Item name="interview_at" label="Fecha y hora" rules={[{ required: true, message: 'Indica la fecha y hora.' }, reglaFechaEntrevista]}>
+        <Input type="datetime-local" min={aLocal(new Date())} max={aLocal(enSeisMeses())} />
       </Form.Item>
       <Form.Item name="interview_notes" label="Nota para el estudiante">
         <Input.TextArea rows={3} maxLength={1000} showCount placeholder="Ej. Ten a mano tu portafolio." />

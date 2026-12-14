@@ -92,6 +92,10 @@ en el otro.
   Postgres (p. ej. alias de `count(*)`). Siempre dar alias explícitos y probar el endpoint real.
 - En tests que cambian de usuario: `$this->app['auth']->forgetGuards()` antes de cada `withToken`,
   porque Sanctum recuerda al primer usuario.
+- `env()` lee `$_SERVER`/`$_ENV` (donde se carga el `.env`) antes que `getenv()`: en tests, un
+  `putenv()` solo no pisa lo que tenga el `.env` del equipo (ver `DemoSeederTest`).
+- En la PC de escritorio no está instalado `gh`: un PR se abre desde la web de GitHub. Se trabaja
+  directo en `main` salvo que el usuario pida una rama.
 - Editar `use App\...` de PHP con la herramienta Edit, no con sed/Python (se comen las `\`).
 - Probar en el navegador sin contraseñas: crear usuarios temporales (`tmp-*@prueba.test`), poner un
   token Sanctum en `localStorage.token` y **borrarlos al terminar**. No tocar los datos reales del
