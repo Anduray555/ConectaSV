@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-14 (PC de escritorio)
+**Última actualización:** 2026-12-14 (PC de escritorio, auth con cookies)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -45,7 +45,14 @@ el navegador por Claude (usuario temporal, ya borrado) y revisada completa por e
 
 ## Hecho, pendiente de commit
 
-Nada (la fase 0 va en el commit de este cierre).
+- **Auth con cookie httpOnly** (paso 4, 2026-12-14, PC de escritorio; reglas en
+  [DECISIONES.md](DECISIONES.md#sesión-y-autenticación)): Sanctum en modo SPA, proxy de Vite para
+  `/api` y `/sanctum`, CSRF, sesiones en la tabla `sessions`, sin cierre por inactividad ni
+  "Recordarme". 108 tests, `pnpm lint` y `pnpm build` OK. Probado en el navegador con un usuario
+  temporal (ya borrado): login, guardar intereses, recargar, cerrar sesión y cierre remoto de sesiones.
+- **Al llegar a la laptop:** `git pull`, `php artisan migrate` (crea `sessions` y borra los tokens
+  viejos), poner `SESSION_DRIVER=database` en `ConectaSV_BE/.env` (y quitar `SESSION_LIFETIME` /
+  `SESSION_ENCRYPT` si están), y reiniciar Vite.
 
 ## Sesión 2026-12-09/12 (laptop)
 
@@ -65,12 +72,9 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 "Apuntes Darunay/ConectaSV/Revisiones/Revisión 9-12-2026.md").
 
 **Fase 1, cimientos:**
-4. Auth con cookies httpOnly en vez de `localStorage`. **Empezar por aquí.** Preguntas abiertas
-   para el usuario antes de programar: (a) mismo dominio en desarrollo, propuesta: proxy de Vite
-   para `/api` y todo en `localhost:5173`; (b) duración de la sesión sin actividad y si hay
-   "Recordarme"; (c) todos deberán volver a iniciar sesión una vez.
-5. Roles y permisos por empresa + módulo del admin. **Avisar al usuario antes de empezar y no
-   avanzar hasta que entregue el `.md` de especificaciones** (ver [DECISIONES.md](DECISIONES.md#roles-de-empresa)).
+4. ~~Auth con cookies httpOnly~~ hecho el 2026-12-14 (pendiente de commit).
+5. Roles y permisos por empresa + módulo del admin. **Siguiente.** Especificación entregada y preguntas
+   respondidas el 2026-12-14 (ver [DECISIONES.md](DECISIONES.md#roles-de-empresa)).
 
 **Fase 2, proceso de selección:**
 6. Pestaña "Entrevistas": ordenada por la más próxima; vista del candidato con apuntes del

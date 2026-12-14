@@ -1,36 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { authApi } from '../api/auth';
-import { TOKEN_KEY } from '../api/client';
 import { publicInvitationsApi } from '../api/invitations';
 import { AuthContext } from './AuthContext';
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  // La cookie de sesión es httpOnly: JavaScript no puede saber si existe. La única forma de
+  // saber si hay sesión es preguntarle al backend, así que siempre se empieza "cargando".
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
-
     authApi
       .me()
       .then((data) => setUser(data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    const handleStorage = (event) => {
-      if (event.key === TOKEN_KEY && !event.newValue) {
-        setUser(null);
-      }
-    };
-
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
-
+  // Login, registro y aceptar invitación: el backend ya dejó la cookie; aquí solo el usuario.
   const startSession = useCallback((data) => {
-    localStorage.setItem(TOKEN_KEY, data.token);
     setUser(data.user);
     return data.user;
   }, []);
@@ -40,7 +28,7 @@ export default function AuthProvider({ children }) {
     [startSession],
   );
 
-  // tipo: 'estudiante' | 'empresa'. Al registrarse, el backend ya devuelve la sesión.
+  // tipo: 'estudiante' | 'empresa'. Al registrarse, el backend ya inicia la sesión.
   const register = useCallback(
     async (tipo, data) => {
       const request = tipo === 'empresa' ? authApi.registerCompany : authApi.registerStudent;
@@ -49,17 +37,16 @@ export default function AuthProvider({ children }) {
     [startSession],
   );
 
-  // Aceptar una invitación crea la cuenta y, como el registro, devuelve la sesión.
+  // Aceptar una invitación crea la cuenta y, como el registro, inicia la sesión.
   const acceptInvitation = useCallback(
     async (token, data) => startSession(await publicInvitationsApi.accept(token, data)),
     [startSession],
   );
 
-  // Cierra la sesión SOLO en este navegador, sin llamar al backend. Se usa cuando el
-  // backend ya invalidó los tokens (por ejemplo, tras restablecer la contraseña):
-  // llamar a /auth/logout daría 401 y el interceptor recargaría la página en /login.
+  // Olvida al usuario SOLO en la app, sin llamar al backend. Se usa cuando el backend ya
+  // cerró la sesión (por ejemplo, tras restablecer la contraseña): llamar a /auth/logout
+  // daría 401 y el interceptor recargaría la página en /login.
   const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   }, []);
 
@@ -67,9 +54,8 @@ export default function AuthProvider({ children }) {
     try {
       await authApi.logout();
     } catch {
-      // El token ya no era válido: igual cerramos la sesión local.
+      // La sesión ya no era válida en el backend: igual se olvida aquí.
     } finally {
-      localStorage.removeItem(TOKEN_KEY);
       setUser(null);
     }
   }, []);

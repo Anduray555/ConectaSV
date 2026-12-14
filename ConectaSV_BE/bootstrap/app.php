@@ -12,7 +12,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Autenticación de SPA de Sanctum: las peticiones que vienen del frontend (ver
+        // sanctum.stateful) usan una sesión en cookie httpOnly con protección CSRF, en vez de
+        // un token que JavaScript pueda leer.
+        $middleware->statefulApi();
+
         $middleware->alias([
+            'spa.session' => \App\Http\Middleware\EnsureSpaSession::class,
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'company.owner' => \App\Http\Middleware\EnsureCompanyOwner::class,
             'company.approved' => \App\Http\Middleware\EnsureCompanyApproved::class,

@@ -36,7 +36,8 @@ reportes/       Reportes de avance que entrega el usuario
   Errores con `parseApiError` (`api/errors.js`): 422 → `fieldErrors` para `form.setFields`.
 - `layouts/DashboardLayout.jsx`: layout único de los 3 roles, configurado en `DASHBOARDS`
   (menú, título, datos del `<Outlet>`). Páginas en `pages/estudiante`, `pages/empresa`, `pages/admin`.
-- La sesión viene de `useAuth()` (`user`, `refreshUser`). Token Sanctum en `localStorage.token`.
+- La sesión viene de `useAuth()` (`user`, `refreshUser`). Es una cookie httpOnly de Laravel (Sanctum SPA):
+  el frontend no guarda token. `api/client.js` usa `baseURL: '/api'` y Vite la reenvía al backend.
 - Utilidades compartidas: `utils/ofertas.js` (textos de ofertas), `utils/telefono.js`.
 
 ## Convenciones
@@ -73,7 +74,7 @@ para cuando no lo están).
 Lo que git no trae y hay que hacer en cada equipo:
 
 1. `ConectaSV_BE/.env` a partir de `.env.example`: datos de PostgreSQL, `ADMIN_PASSWORD`, `DEMO_PASSWORD`, Mailpit
-   (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`). Luego `php artisan key:generate` si es un `.env` nuevo.
+   (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`), `SESSION_DRIVER=database`. Luego `php artisan key:generate` si es un `.env` nuevo.
 2. `composer install`, `php artisan migrate --seed` y `php artisan storage:link` en `ConectaSV_BE`.
 3. `pnpm install` en `ConectaSV_FE`.
 4. Datos de demo (opcional): `php artisan db:seed --class=DemoSeeder` en `ConectaSV_BE`. Crea cuentas
@@ -90,15 +91,17 @@ en el otro.
   `->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap()`.
 - Los tests corren en SQLite y desarrollo en PostgreSQL: SQL crudo puede pasar los tests y fallar en
   Postgres (p. ej. alias de `count(*)`). Siempre dar alias explícitos y probar el endpoint real.
-- En tests que cambian de usuario: `$this->app['auth']->forgetGuards()` antes de cada `withToken`,
-  porque Sanctum recuerda al primer usuario.
+- Tests: `TestCase` manda `Referer` del frontend en todas las peticiones (sin él, login y registro
+  responden 400) y su `withToken` olvida guards y sesión al cambiar de usuario. Los tests todavía
+  usan tokens Bearer (`createToken`) para cambiar rápido de usuario, aunque la API ya no los emite.
 - `env()` lee `$_SERVER`/`$_ENV` (donde se carga el `.env`) antes que `getenv()`: en tests, un
   `putenv()` solo no pisa lo que tenga el `.env` del equipo (ver `DemoSeederTest`).
 - En la PC de escritorio no está instalado `gh`: un PR se abre desde la web de GitHub. Se trabaja
   directo en `main` salvo que el usuario pida una rama.
 - Editar `use App\...` de PHP con la herramienta Edit, no con sed/Python (se comen las `\`).
-- Probar en el navegador sin contraseñas: crear usuarios temporales (`tmp-*@prueba.test`), poner un
-  token Sanctum en `localStorage.token` y **borrarlos al terminar**. No tocar los datos reales del
+- Probar en el navegador: crear usuarios temporales (`tmp-*@prueba.test`) con una contraseña al azar
+  generada en el momento (guardada en el scratchpad, nunca en el repo), iniciar sesión en el formulario
+  y **borrarlos al terminar**. No tocar los datos reales del
   usuario (hay empresas, ofertas y usuarios suyos en la base).
 
 ## Reglas de trabajo

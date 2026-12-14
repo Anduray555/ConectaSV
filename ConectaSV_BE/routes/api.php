@@ -34,9 +34,10 @@ Route::get('/offer-types', [CatalogController::class, 'offerTypes']);
 Route::get('/tags', [CatalogController::class, 'tags']);
 
 Route::prefix('auth')->group(function () {
-    Route::post('/register/student', [AuthController::class, 'registerStudent']);
-    Route::post('/register/company', [AuthController::class, 'registerCompany']);
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    // spa.session: estas rutas inician sesión, y la sesión solo existe para el frontend.
+    Route::post('/register/student', [AuthController::class, 'registerStudent'])->middleware('spa.session');
+    Route::post('/register/company', [AuthController::class, 'registerCompany'])->middleware('spa.session');
+    Route::post('/login', [AuthController::class, 'login'])->middleware(['throttle:5,1', 'spa.session']);
 
     // Recuperación de contraseña (públicas). throttle: evita usar el formulario para
     // enviar correos masivos o probar tokens al azar.
@@ -99,7 +100,7 @@ Route::get('/company/summary', CompanySummaryController::class)->middleware(['au
 // throttle: evita que alguien pruebe tokens al azar.
 Route::prefix('invitations')->middleware('throttle:20,1')->group(function () {
     Route::get('/{token}', [InvitationAcceptController::class, 'show']);
-    Route::post('/{token}/accept', [InvitationAcceptController::class, 'accept']);
+    Route::post('/{token}/accept', [InvitationAcceptController::class, 'accept'])->middleware('spa.session');
 });
 
 // Estudiante: requiere sesión y rol student.

@@ -61,14 +61,16 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/auth/register/student', $this->studentPayload());
 
         $response->assertCreated()
-            ->assertJsonStructure(['token', 'user' => ['id', 'role', 'student_profile' => ['interests']]])
+            ->assertJsonStructure(['user' => ['id', 'role', 'student_profile' => ['interests']]])
+            ->assertJsonMissingPath('token')
             ->assertJsonPath('user.role', 'student')
             ->assertJsonPath('user.email', 'andrea@ues.edu.sv')
             ->assertJsonPath('user.student_profile.student_code', 'ML21001')
             ->assertJsonCount(2, 'user.student_profile.interests');
 
-        $this->withToken($response->json('token'))
-            ->getJson('/api/auth/me')
+        // La sesión queda iniciada (en la cookie), sin token.
+        $this->assertAuthenticatedAs(User::first(), 'web');
+        $this->getJson('/api/auth/me')
             ->assertOk()
             ->assertJsonPath('user.email', 'andrea@ues.edu.sv');
     }
@@ -123,21 +125,52 @@ class AuthTest extends TestCase
     public function test_login_and_logout(): void
     {
         $this->postJson('/api/auth/register/student', $this->studentPayload())->assertCreated();
+        $this->forgetSession();
 
         $this->postJson('/api/auth/login', ['email' => 'andrea@ues.edu.sv', 'password' => 'incorrecta'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
+        $this->assertGuest('web');
 
-        $token = $this->postJson('/api/auth/login', ['email' => 'andrea@ues.edu.sv', 'password' => 'secreto123'])
+        $this->postJson('/api/auth/login', ['email' => 'andrea@ues.edu.sv', 'password' => 'secreto123'])
             ->assertOk()
-            ->json('token');
+            ->assertJsonMissingPath('token')
+            ->assertJsonPath('user.email', 'andrea@ues.edu.sv');
 
-        $this->assertSame(2, User::first()->tokens()->count()); // registro + login
+        $this->assertAuthenticatedAs(User::first(), 'web');
+        $this->assertSame(0, User::first()->tokens()->count()); // ya no se emiten tokens
 
-        $this->withToken($token)->postJson('/api/auth/logout')->assertOk();
+        $this->postJson('/api/auth/logout')->assertOk();
 
-        // Solo se borra el token de la sesión que cerró.
-        $this->assertSame(1, User::first()->tokens()->count());
+        $this->assertGuest('web');
+        $this->app['auth']->forgetGuards(); // el guard "sanctum" guarda al usuario en memoria
+        $this->getJson('/api/auth/me')->assertUnauthorized();
+    }
+
+    public function test_session_cookie_is_http_only(): void
+    {
+        $this->postJson('/api/auth/register/student', $this->studentPayload())->assertCreated();
+        $this->forgetSession();
+
+        $response = $this->postJson('/api/auth/login', ['email' => 'andrea@ues.edu.sv', 'password' => 'secreto123'])->assertOk();
+
+        $cookie = $response->getCookie(config('session.cookie'), false);
+        $this->assertNotNull($cookie);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('lax', $cookie->getSameSite());
+    }
+
+    public function test_login_outside_the_frontend_is_rejected(): void
+    {
+        $this->postJson('/api/auth/register/student', $this->studentPayload())->assertCreated();
+        $this->forgetSession();
+
+        // Sin Referer/Origin del frontend (Postman, otro sitio...) Sanctum no abre sesión.
+        $this->withHeader('Referer', 'https://otro-sitio.com/')
+            ->postJson('/api/auth/login', ['email' => 'andrea@ues.edu.sv', 'password' => 'secreto123'])
+            ->assertStatus(400);
+
+        $this->assertGuest('web');
     }
 
     public function test_offer_types_catalog(): void

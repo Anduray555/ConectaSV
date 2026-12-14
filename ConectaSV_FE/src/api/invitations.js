@@ -20,6 +20,6 @@ export const publicInvitationsApi = {
   // { company: { name, sector, logo_url }, email, role, invited_by, expires_at }
   show: (token) => api.get(`/invitations/${token}`).then((r) => r.data),
 
-  // Crea la cuenta del reclutador. Devuelve { token, user } (igual que login).
+  // Crea la cuenta del reclutador. Inicia la sesión y devuelve { user } (igual que login).
   accept: (token, data) => api.post(`/invitations/${token}/accept`, data).then((r) => r.data),
 }

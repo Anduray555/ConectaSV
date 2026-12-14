@@ -8,6 +8,10 @@ import App from './App.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
 import { antdTheme } from './theme/antd'
 
+// Restos del login anterior (token en localStorage). El backend ya no los acepta; se borran
+// para que no quede nada sensible guardado en el navegador.
+localStorage.removeItem('token')
+
 // ConfigProvider: tema y textos en español para los componentes de Ant Design.
 // AntApp: permite usar avisos (message) y modales de Ant Design con ese tema.
 // component={false}: no agrega un div con estilos propios, así las pantallas viejas no cambian.

@@ -96,7 +96,7 @@ class PasswordResetTest extends TestCase
     {
         $user = $this->makeUser();
         $user->createToken('celular');
-        $user->createToken('laptop');
+        $this->openSessionElsewhere($user, 'sesion-de-la-laptop');
 
         $token = $this->requestToken($user);
 
@@ -105,6 +105,7 @@ class PasswordResetTest extends TestCase
         $user->refresh();
         $this->assertTrue(Hash::check('nueva12345', $user->password));
         $this->assertSame(0, $user->tokens()->count());
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
 
         // La contraseña nueva sirve para entrar; la vieja ya no.
         $this->postJson('/api/auth/login', ['email' => 'ana@ues.edu.sv', 'password' => 'nueva12345'])->assertOk();

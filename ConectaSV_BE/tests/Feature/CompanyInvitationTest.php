@@ -190,7 +190,8 @@ class CompanyInvitationTest extends TestCase
 
         $response = $this->postJson("/api/invitations/{$token}/accept", $this->newAccount())
             ->assertCreated()
-            ->assertJsonStructure(['token', 'user'])
+            ->assertJsonStructure(['user'])
+            ->assertJsonMissingPath('token')
             ->assertJsonPath('user.role', UserRole::COMPANY)
             ->assertJsonPath('user.company_member.role', CompanyRole::RECRUITER)
             ->assertJsonPath('user.company_member.is_owner', false)

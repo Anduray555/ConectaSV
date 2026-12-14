@@ -78,6 +78,7 @@ class CompanyMemberTest extends TestCase
     {
         [$company, $owner, $recruiter] = $this->makeCompany();
         $recruiter->createToken('api');
+        $this->openSessionElsewhere($recruiter, 'sesion-del-reclutador');
         $memberId = $company->members()->where('user_id', $recruiter->id)->value('id');
 
         Sanctum::actingAs($owner);
@@ -87,6 +88,7 @@ class CompanyMemberTest extends TestCase
 
         // Se cierran sus sesiones y ya no puede iniciar sesión.
         $this->assertSame(0, $recruiter->tokens()->count());
+        $this->assertDatabaseMissing('sessions', ['user_id' => $recruiter->id]);
         $this->app['auth']->forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $recruiter->email, 'password' => 'secreto123'])
             ->assertForbidden();

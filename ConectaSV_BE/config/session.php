@@ -32,9 +32,12 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // ConectaSV: decisión de producto (2026-12-14), por ahora la sesión NO se cierra por
+    // inactividad. Laravel exige un número: 525600 minutos = 1 año sin usar la cuenta.
+    // No se lee del .env para que los dos equipos (y producción) se comporten igual.
+    'lifetime' => 525600,
 
-    'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
+    'expire_on_close' => false,
 
     /*
     |--------------------------------------------------------------------------
@@ -47,7 +50,9 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    // ConectaSV: el contenido de cada sesión se guarda cifrado en la tabla "sessions", así que
+    // quien lea la base de datos no ve sus datos. (La cookie ya va cifrada siempre.)
+    'encrypt' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -169,6 +174,7 @@ return [
     |
     */
 
+    // En desarrollo (http://localhost) debe quedar vacío; en producción con HTTPS, true.
     'secure' => env('SESSION_SECURE_COOKIE'),
 
     /*

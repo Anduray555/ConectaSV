@@ -14,6 +14,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\AccountCreatedNotification;
+use App\Support\AuthSession;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -174,9 +175,9 @@ class UserController extends Controller
         $user->update(['is_active' => $request->validated('is_active')]);
 
         // Al suspender se cierran todas sus sesiones: el login ya rechaza cuentas inactivas,
-        // pero un token emitido antes seguiría funcionando si no se borra.
+        // pero una sesión abierta antes seguiría funcionando si no se borra.
         if (! $user->is_active) {
-            $user->tokens()->delete();
+            AuthSession::endAll($user);
         }
 
         return new AdminUserResource($user->load(['role', 'studentProfile.university', 'studentProfile.career', 'companyMember.company']));

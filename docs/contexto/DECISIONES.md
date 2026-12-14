@@ -50,11 +50,48 @@ Decididas el 2026-12-06.
 
 ## Roles de empresa
 
-- **2026-12-12:** el rol global sigue siendo owner o miembro. Dentro de su empresa el owner crea
-  roles propios con permisos y asigna uno al invitar. Cada empresa nueva trae un rol "Reclutador"
-  creado por defecto.
-- **No programar nada de roles** hasta que el usuario entregue un `.md` con las especificaciones.
-  Avisarle antes de llegar a esa fase.
+Especificación del usuario: nota de Obsidian "Apuntes Darunay/ConectaSV/Especificaciones de
+funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese día:
+
+- **Rol global** de la cuenta: owner (quien registró la empresa) o miembro. **Roles internos:** cada
+  empresa nace con "Owner" (todo) y "Miembro" (sin rol asignado: solo ver Dashboard y Perfil de
+  empresa, no crea ni modifica nada). Ambos son fijos, no se editan ni se borran.
+- **Permisos por pantalla** (lista aprobada):
+  - Dashboard y Perfil de empresa (ver): todos.
+  - Perfil de empresa: editar datos y logo.
+  - Mis Ofertas: ver · crear y editar borradores · publicar, cerrar y reabrir · eliminar borradores.
+  - Candidatos: ver · cambiar estado (entrevista, seleccionar, rechazar).
+  - Equipo: invitar y desactivar miembros · asignar roles · crear, editar y borrar roles.
+  - Documentos SS y Mensajes se agregan cuando existan esas pantallas.
+- **Borrador → publicar:** solo con permisos separados (el Jr. guarda borradores; quien tenga
+  "publicar" los ve en Mis Ofertas › Borradores y los publica). Sin estado "En revisión".
+- **Alcance:** con permiso de ver, se ve todo lo de la empresa (no solo lo propio).
+- **Equipo delegable:** los permisos de Equipo se pueden dar a otros roles. Regla de seguridad:
+  nadie da permisos que él mismo no tiene, ni toca al owner ni su propio rol.
+- **Invitar:** se puede elegir el rol al invitar (opcional; si no, entra como Miembro).
+- **Miembro sin rol:** aviso al owner (y a quien asigne roles) de que hay miembros sin rol, y aviso
+  al miembro de que espere su rol. Por ahora como avisos en el dashboard; pasan a Notificaciones
+  cuando exista ese módulo.
+- **Borrar un rol** que tiene miembros: no se permite hasta reasignarlos.
+- **Reclutadores existentes** (rol "recruiter" de antes): pasan a Miembro y el owner les asigna rol.
+- **Admin:** página de detalle de empresa (datos a un lado; roles y miembros al otro), CRUD de
+  roles de esa empresa, cambiar el rol de un miembro, transferir el owner a otro miembro y
+  activar/desactivar miembros.
+
+## Sesión y autenticación
+
+- **2026-12-14:** sesión con cookie httpOnly (Sanctum en modo SPA), no token en `localStorage`.
+  El usuario pidió "la opción más segura":
+  - Mismo origen: Vite reenvía `/api` y `/sanctum` al backend (`vite.config.js`). En producción el
+    servidor web debe servir frontend y `/api` en el mismo dominio, con `SESSION_SECURE_COOKIE=true`.
+  - Solo el origen de `FRONTEND_URL` recibe sesión (`sanctum.stateful`). Login, registro y aceptar
+    invitación desde otro origen responden 400 (middleware `spa.session`).
+  - CSRF: cookie `XSRF-TOKEN` + cabecera `X-XSRF-TOKEN` (axios lo hace solo).
+  - Sesiones en la tabla `sessions` (`SESSION_DRIVER=database`), cifradas. Al suspender una cuenta
+    o restablecer la contraseña se borran todas (`AuthSession::endAll`).
+  - Ya no se emiten tokens Bearer; la migración borró los que existían (todos iniciaron sesión de nuevo).
+- **Sin cierre por inactividad** por ahora (`session.lifetime` = 1 año, fijo en `config/session.php`)
+  y **sin "Recordarme"**. Si se cambia, es en ese archivo.
 
 ## Frontend
 

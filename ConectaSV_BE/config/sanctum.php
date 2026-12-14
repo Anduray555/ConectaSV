@@ -3,7 +3,6 @@
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
-use Laravel\Sanctum\Sanctum;
 
 return [
 
@@ -18,12 +17,13 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-        '%s%s',
-        'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
-        Sanctum::currentApplicationUrlWithPort(),
-        // Sanctum::currentRequestHost(),
-    ))),
+    // ConectaSV: solo el frontend propio (host:puerto de FRONTEND_URL) recibe la sesión en
+    // cookie. Cualquier otro origen queda fuera, aunque sea otro puerto de localhost.
+    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', (function () {
+        $url = parse_url(env('FRONTEND_URL', 'http://localhost:5173'));
+
+        return $url['host'].(isset($url['port']) ? ':'.$url['port'] : '');
+    })())),
 
     /*
     |--------------------------------------------------------------------------

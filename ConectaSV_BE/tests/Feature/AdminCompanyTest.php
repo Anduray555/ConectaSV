@@ -39,9 +39,12 @@ class AdminCompanyTest extends TestCase
             'contact_number' => '22901234',
         ])->assertCreated();
 
-        $this->app['auth']->forgetGuards();
+        // El registro deja la sesión en cookie; los tests siguen con un token para cambiar
+        // de usuario fácilmente (ver TestCase::withToken).
+        $this->forgetSession();
+        $token = User::where('email', $response->json('user.email'))->firstOrFail()->createToken('api')->plainTextToken;
 
-        return [$response->json('token'), Company::where('name', $name)->firstOrFail()];
+        return [$token, Company::where('name', $name)->firstOrFail()];
     }
 
     private function adminToken(): string

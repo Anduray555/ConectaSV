@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyMemberResource;
 use App\Models\CompanyMember;
 use App\Models\CompanyRole;
+use App\Support\AuthSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -48,9 +49,9 @@ class MemberController extends Controller
         $user->update(['is_active' => $data['is_active']]);
 
         // Al desactivar se cierran todas sus sesiones: el login ya rechaza cuentas inactivas,
-        // pero un token emitido antes seguiría funcionando si no se borra.
+        // pero una sesión abierta antes seguiría funcionando si no se borra.
         if (! $user->is_active) {
-            $user->tokens()->delete();
+            AuthSession::endAll($user);
         }
 
         return new CompanyMemberResource($member->load(['user', 'companyRole']));

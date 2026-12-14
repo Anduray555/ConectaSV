@@ -132,6 +132,7 @@ class AdminUserTest extends TestCase
         $token = $this->adminToken();
         $student = $this->makeStudent('ana@ues.edu.sv');
         $studentToken = $student->createToken('api')->plainTextToken;
+        $this->openSessionElsewhere($student, 'sesion-del-celular');
 
         $this->withToken($studentToken)->getJson('/api/auth/me')->assertOk();
         $this->app['auth']->forgetGuards(); // En pruebas el guard recuerda al usuario anterior.
@@ -141,6 +142,7 @@ class AdminUserTest extends TestCase
             ->assertJsonPath('data.is_active', false);
 
         $this->assertSame(0, $student->tokens()->count());
+        $this->assertDatabaseMissing('sessions', ['user_id' => $student->id]);
         $this->app['auth']->forgetGuards(); // Que la siguiente petición vuelva a leer el token.
         $this->withToken($studentToken)->getJson('/api/auth/me')->assertUnauthorized();
 

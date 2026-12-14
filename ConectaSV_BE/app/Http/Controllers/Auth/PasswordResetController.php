@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
+use App\Support\AuthSession;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Password;
@@ -54,7 +55,9 @@ class PasswordResetController extends Controller
                 $user->forceFill(['password' => $password])->save();
 
                 // Se cierran TODAS sus sesiones: si alguien más tenía acceso, lo pierde.
-                $user->tokens()->delete();
+                // (Además, Sanctum cierra en la siguiente petición cualquier sesión que guardó
+                // el hash de la contraseña anterior: middleware AuthenticateSession.)
+                AuthSession::endAll($user);
 
                 event(new PasswordReset($user));
             },
