@@ -44,6 +44,10 @@ class OfferResource extends JsonResource
                 // Para el detalle que ve el estudiante.
                 'sector' => $this->company->relationLoaded('sector') ? $this->company->sector?->name : null,
                 'web_site' => $this->company->web_site,
+                // "Sobre la empresa" y su ubicación (opcionales, los edita la empresa en su perfil).
+                'description' => $this->company->description,
+                'department' => $this->company->department,
+                'municipality' => $this->company->municipality,
             ]),
             'match' => $this->when(isset($this->match), fn () => $this->match),
             'matched_tag_ids' => $this->when(isset($this->matched_tag_ids), fn () => $this->matched_tag_ids),

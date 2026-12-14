@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\ApplicationStatusNotification;
+use App\Support\CompanyPermission;
 use Database\Seeders\CareerSeeder;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\StudyAreaSeeder;
@@ -42,7 +43,11 @@ class ApplicationTest extends TestCase
 
         [$company, $this->owner] = $this->makeCompany('ACME');
         $this->recruiter = $this->makeUser(UserRole::COMPANY, 'reclutador@acme.sv');
-        $company->members()->create(['user_id' => $this->recruiter->id, 'company_role_id' => CompanyRole::where('name', CompanyRole::RECRUITER)->firstOrFail()->id]);
+        $company->members()->create([
+            'user_id' => $this->recruiter->id,
+            'company_role_id' => CompanyRole::where('name', CompanyRole::MEMBER)->firstOrFail()->id,
+            'team_role_id' => $company->teamRoles()->create(['name' => 'Reclutador', 'permissions' => [CompanyPermission::APPLICATIONS_VIEW, CompanyPermission::APPLICATIONS_MANAGE]])->id,
+        ]);
     }
 
     private function makeUser(string $role, string $email): User

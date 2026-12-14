@@ -9,6 +9,9 @@ import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../..
 //   oferta: null = cerrado, {} = nueva, { id, ... } = editar,
 //           { copiaDe: oferta } = nueva con los datos de otra (Duplicar) y sin fechas
 //   puedePublicar: la empresa está aprobada (si no, solo se guardan borradores)
+//   permisos: { borradores, publicar } según el rol interno. Sin "publicar" solo se guardan
+//             borradores (para que alguien con ese permiso los publique); sin "borradores",
+//             solo se publica directo.
 // Los campos cambian según el tipo:
 //   Empleo -> horas por semana y salario mensual; la fecha de fin es opcional.
 //   Práctica / Servicio social -> total de horas y fecha de fin; horas por semana opcional.
@@ -67,7 +70,7 @@ const valoresDe = (o) => ({
   tags: (o.tags ?? []).map((t) => t.id),
 })
 
-function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
+function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardada }) {
   const { message } = App.useApp()
   const [form] = Form.useForm()
   const [tipos, setTipos] = useState([])
@@ -159,12 +162,19 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
           <Button onClick={onCerrar}>Cancelar</Button>
           {esBorrador ? (
             <>
-              <Button loading={guardando === 'borrador'} disabled={Boolean(guardando)} onClick={() => guardar('borrador')}>
-                Guardar borrador
-              </Button>
-              {puedePublicar ? botonPublicar : (
-                <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{botonPublicar}</Tooltip>
+              {permisos.borradores && (
+                <Button
+                  type={permisos.publicar ? 'default' : 'primary'}
+                  loading={guardando === 'borrador'}
+                  disabled={Boolean(guardando)}
+                  onClick={() => guardar('borrador')}
+                >
+                  Guardar borrador
+                </Button>
               )}
+              {permisos.publicar && (puedePublicar ? botonPublicar : (
+                <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{botonPublicar}</Tooltip>
+              ))}
             </>
           ) : (
             <Button type="primary" loading={guardando === 'guardar'} onClick={() => guardar('guardar')}>Guardar cambios</Button>
@@ -182,7 +192,22 @@ function FormularioOferta({ oferta, puedePublicar, onCerrar, onGuardada }) {
         />
       )}
 
-      <Form form={form} layout="vertical" requiredMark="optional" onFinish={() => guardar(esBorrador ? 'borrador' : 'guardar')}>
+      {esBorrador && !permisos.publicar && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 20 }}
+          title="Tu rol guarda la oferta como borrador"
+          description="Alguien de tu equipo con permiso para publicar la revisará y la publicará."
+        />
+      )}
+
+      <Form
+        form={form}
+        layout="vertical"
+        requiredMark="optional"
+        onFinish={() => guardar(!esBorrador ? 'guardar' : permisos.borradores ? 'borrador' : 'publicar')}
+      >
         <Form.Item name="title" label="Título del puesto" rules={[requerido('Escribe el título.')]}>
           <Input autoFocus maxLength={150} placeholder="Ej. Desarrollador web junior" />
         </Form.Item>

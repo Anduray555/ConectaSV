@@ -42,7 +42,7 @@ class CompanyMemberTest extends TestCase
         $company = Company::create(['sector_id' => Sector::first()->id, 'name' => ucfirst($slug), 'contact_number' => '22901234']);
 
         // El reclutador se crea ANTES que el owner para comprobar que el owner igual va primero.
-        $recruiter = $this->addMember($company, CompanyRole::RECRUITER, "rita@{$slug}.sv");
+        $recruiter = $this->addMember($company, CompanyRole::MEMBER, "rita@{$slug}.sv");
         $owner = $this->addMember($company, CompanyRole::OWNER, "olga@{$slug}.sv");
 
         return [$company, $owner, $recruiter];
@@ -70,7 +70,7 @@ class CompanyMemberTest extends TestCase
             ->assertJsonPath('data.0.email', 'olga@empresa.sv')
             ->assertJsonPath('data.0.is_owner', true)
             ->assertJsonPath('data.1.email', 'rita@empresa.sv')
-            ->assertJsonPath('data.1.role', CompanyRole::RECRUITER)
+            ->assertJsonPath('data.1.role', CompanyRole::MEMBER)
             ->assertJsonPath('data.1.is_active', true);
     }
 

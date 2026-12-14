@@ -87,7 +87,7 @@ function PanelAdmin() {
           showIcon
           title={`${resumen.empresasPendientes} ${resumen.empresasPendientes === 1 ? 'empresa espera' : 'empresas esperan'} tu aprobación`}
           description="No podrán publicar ofertas hasta que las revises."
-          action={<Link to="/admin/empresas"><Button size="small" type="primary">Revisar</Button></Link>}
+          action={<Link to="/admin/empresas?estado=pending"><Button size="small" type="primary">Revisar</Button></Link>}
         />
       )}
 

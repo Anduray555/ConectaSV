@@ -21,7 +21,7 @@ function PrimerosPasos({ empresa, totalOfertas }) {
       detalle: empresa.status === 'rejected' ? 'Corrige tus datos desde el aviso de arriba.' : 'Un administrador revisa tus datos.',
     },
     { hecho: Boolean(empresa.logo_url), texto: 'Sube el logo de tu empresa', ruta: '/empresa/perfil' },
-    { hecho: (miembros ?? 0) > 1, texto: 'Invita a tu equipo de reclutadores', ruta: '/empresa/reclutadores' },
+    { hecho: (miembros ?? 0) > 1, texto: 'Invita a tu equipo de reclutadores', ruta: '/empresa/equipo' },
     {
       hecho: totalOfertas > 0,
       texto: 'Publica tu primera oferta',

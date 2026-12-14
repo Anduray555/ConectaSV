@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-14 (PC de escritorio, auth con cookies)
+**Última actualización:** 2026-12-14 (PC de escritorio: auth, roles de empresa, perfiles e Inicio del estudiante)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -40,19 +40,38 @@
     [DECISIONES.md](DECISIONES.md#ofertas)).
   - `DemoSeederTest` ya no depende de si el `.env` del equipo tiene `DEMO_PASSWORD`.
 
+- **Auth con cookie httpOnly** (e996e5a, [DECISIONES.md](DECISIONES.md#sesión-y-autenticación)):
+  Sanctum en modo SPA, proxy de Vite para `/api` y `/sanctum`, CSRF, sesiones en la tabla
+  `sessions`, sin cierre por inactividad ni "Recordarme".
+
 Verificado el 2026-12-12/14: 106 tests pasan; `pnpm lint` y `pnpm build` OK; la fase 0 probada en
 el navegador por Claude (usuario temporal, ya borrado) y revisada completa por el usuario.
 
-## Hecho, pendiente de commit
+## Hecho, pendiente de commit (sesión 2026-12-14, PC de escritorio)
 
-- **Auth con cookie httpOnly** (paso 4, 2026-12-14, PC de escritorio; reglas en
-  [DECISIONES.md](DECISIONES.md#sesión-y-autenticación)): Sanctum en modo SPA, proxy de Vite para
-  `/api` y `/sanctum`, CSRF, sesiones en la tabla `sessions`, sin cierre por inactividad ni
-  "Recordarme". 108 tests, `pnpm lint` y `pnpm build` OK. Probado en el navegador con un usuario
-  temporal (ya borrado): login, guardar intereses, recargar, cerrar sesión y cierre remoto de sesiones.
-- **Al llegar a la laptop:** `git pull`, `php artisan migrate` (crea `sessions` y borra los tokens
-  viejos), poner `SESSION_DRIVER=database` en `ConectaSV_BE/.env` (y quitar `SESSION_LIFETIME` /
-  `SESSION_ENCRYPT` si están), y reiniciar Vite.
+Verificado al final: **129 tests** pasan, `pnpm lint` y `pnpm build` OK. Cada parte se probó en el
+navegador con cuentas temporales `tmp-*` (ya borradas). Reglas en [DECISIONES.md](DECISIONES.md).
+
+- **Roles y permisos por empresa** (paso 5, [DECISIONES.md](DECISIONES.md#roles-de-empresa)):
+  - Tabla `team_roles` (nombre, descripción, permisos) y `company_members.team_role_id`
+    (null = Miembro). "recruiter" pasó a "member". Middleware `company.can:<permiso>`.
+  - Permisos en `app/Support/CompanyPermission.php` y `src/utils/permisos.js`, incluidos
+    Documentos SS y Mensajes (los roles existentes los recibieron por migración).
+  - Pantalla "Equipo" (Miembros / Roles / Invitaciones); la de Roles es lista + detalle con matriz
+    de permisos (`components/empresa/GestorRoles.jsx`). Aviso de rol solo en el Dashboard.
+  - Admin: detalle de empresa `/admin/empresas/:id` con pestañas "Información y miembros" / "Roles"
+    (CRUD de roles, cambiar rol, activar/desactivar, transferir propietario). Empresas abre en "Todas".
+- **Edición de perfiles:** `PUT /api/me/profile|email|password` (los tres roles) y
+  `PUT /api/company/profile` (permiso `company.edit`). Estudiante: "Sobre mí", intereses y hasta
+  20 habilidades (editor nuevo con Ant Design). Empresa: descripción y ubicación nuevas.
+- **Inicio del estudiante** (`/dashboard/inicio`, a donde entra al iniciar sesión): entrevistas,
+  recomendadas, las que cierran en 7 días, resumen de postulaciones y "Completa tu perfil".
+  Explorar ya no tiene el banner de saludo.
+- **Reporte semanal #2** (30 nov al 14 dic) en `reportes/`.
+- **Al llegar a la laptop:** `git pull`, `php artisan migrate` (sessions, team_roles y sus dos
+  migraciones de datos, campos de perfil), `SESSION_DRIVER=database` en `ConectaSV_BE/.env` (quitar
+  `SESSION_LIFETIME` / `SESSION_ENCRYPT` si están), reiniciar Vite y volver a correr el
+  `DemoSeeder` si se quieren los roles de demo (Gabriela = "Reclutador", Lucía = sin rol).
 
 ## Sesión 2026-12-09/12 (laptop)
 
@@ -72,13 +91,15 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 "Apuntes Darunay/ConectaSV/Revisiones/Revisión 9-12-2026.md").
 
 **Fase 1, cimientos:**
-4. ~~Auth con cookies httpOnly~~ hecho el 2026-12-14 (pendiente de commit).
-5. Roles y permisos por empresa + módulo del admin. **Siguiente.** Especificación entregada y preguntas
-   respondidas el 2026-12-14 (ver [DECISIONES.md](DECISIONES.md#roles-de-empresa)).
+4. ~~Auth con cookies httpOnly~~ hecho (e996e5a).
+5. ~~Roles y permisos por empresa + módulo del admin~~ hecho el 2026-12-14 (pendiente de commit).
+   Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
 **Fase 2, proceso de selección:**
 6. Pestaña "Entrevistas": ordenada por la más próxima; vista del candidato con apuntes del
-   entrevistador guardados en la postulación.
+   entrevistador guardados en la postulación. **Siguiente.** Antes: preguntas de producto (datos de
+   la entrevista, quién ve los apuntes, qué pasa al terminar) y **sus permisos de rol** (regla de
+   CLAUDE.md: toda función nueva de empresa trae sus permisos).
 7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias).
 
 **Fase 3, servicio social:**
@@ -99,7 +120,12 @@ para suspender ofertas, filtros más compactos.
 
 ## Trabajo a medias
 
-Nada. Dos detalles de la fase 0 sin respuesta del usuario (no bloquean):
+Nada. Detalles sin decidir (no bloquean):
+- La vista Roles del admin ya no cabe completa en 1400×900 tras sumar Documentos SS y Mensajes
+  (el usuario dijo "así está bien").
+- Las pantallas Documentos SS y Mensajes de empresa siguen con datos de ejemplo.
+
+De la fase 0, sin respuesta del usuario:
 - Confirmar los límites de fechas elegidos por Claude (1 año, 3 años, 6 meses).
 - Al guardar una copia en "Duplicar oferta", el título del panel cambia a "Nueva oferta" durante
   la animación de cierre (solo visual). ¿Corregirlo?

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StudentProfile extends Model
 {
-    protected $fillable = ['user_id', 'university_id', 'career_id', 'student_code', 'onboarded_at'];
+    protected $fillable = ['user_id', 'university_id', 'career_id', 'student_code', 'about', 'onboarded_at'];
 
     protected function casts(): array
     {

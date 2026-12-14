@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import '../../styles/tags.css'
+import { MAX_HABILIDADES } from '../../utils/habilidades'
 
 // Selector de tags con filtro por categoría y buscador.
 // Es "controlado": no guarda los elegidos, los recibe en `seleccionados` y avisa con `onChange`.
@@ -23,7 +24,7 @@ const esRecomendada = (categoria) => categoria.matches_career || categoria.is_ge
 const RECOMENDADAS = 'recomendadas'
 const TODAS = 'todas'
 
-export default function SelectorTags({ categorias, seleccionados, onChange, max = 10 }) {
+export default function SelectorTags({ categorias, seleccionados, onChange, max = MAX_HABILIDADES }) {
   // Lo elegido en el combo: RECOMENDADAS, TODAS o el id de una categoría (como texto,
   // porque el value de un <select> siempre es texto).
   const [filtro, setFiltro] = useState(RECOMENDADAS)

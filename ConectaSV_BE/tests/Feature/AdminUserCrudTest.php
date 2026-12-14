@@ -198,7 +198,7 @@ class AdminUserCrudTest extends TestCase
         $recruiter = $this->makeUser(UserRole::COMPANY, 'rh@acme.sv');
         $company->members()->create([
             'user_id' => $recruiter->id,
-            'company_role_id' => CompanyRole::where('name', CompanyRole::RECRUITER)->firstOrFail()->id,
+            'company_role_id' => CompanyRole::where('name', CompanyRole::MEMBER)->firstOrFail()->id,
         ]);
 
         $this->asAdmin()->putJson("/api/admin/users/{$ownerId}", $this->companyPayload(['company_name' => 'ACME SV']))

@@ -1241,29 +1241,34 @@
 .perfil-enlace a { color: var(--azul); font-weight: 600; text-decoration: none; }
 .perfil-enlace a:hover { text-decoration: underline; }
 
-/* ---------- Reclutadores (pages/empresa/ReclutadoresEmpresa.jsx) ----------
-   Reutiliza .admin-tabla, .admin-insignia y .admin-acciones del panel admin. */
-.reclutadores { display: grid; gap: 20px; }
-.reclutadores-columnas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
-.reclutadores-principal { display: grid; gap: 20px; min-width: 0; }
-.reclutadores h3 { margin-bottom: 14px; font-size: 16px; }
-.reclutadores h3 small { color: var(--suave-d); font-weight: 500; }
-.reclutadores-nota { margin: -6px 0 14px; color: var(--suave-d); font-size: 13px; line-height: 1.5; }
-.reclutadores .admin-tabla table { min-width: 560px; }
-.reclutadores-persona { display: flex; align-items: center; gap: 10px; }
-.reclutadores-persona img,
-.reclutadores-persona > b { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 8px; background: var(--azul); color: #fff; font-size: 13px; object-fit: cover; }
-/* El aside de invitar queda fijo al hacer scroll en pantallas grandes. */
-.reclutadores-invitar { position: sticky; top: 0; }
+/* ---------- Equipo (pages/empresa/EquipoEmpresa.jsx, Ant Design) ----------
+   También lo usa el detalle de empresa del admin (pages/admin/DetalleEmpresaAdmin.jsx). */
+.equipo { display: grid; gap: 16px; min-width: 0; }
+.equipo > * { min-width: 0; }
+.equipo .ant-table-wrapper { max-width: 100%; }
+.equipo-columnas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.equipo-columnas > * { min-width: 0; }
+/* Detalle de empresa del admin: datos (angosto) a la izquierda, miembros (ancho) a la derecha. */
+/* Pestañas sin contenido (DetalleEmpresaAdmin): el espacio lo da el gap de .equipo. */
+.equipo-pestanas { margin-top: -10px; }
+.equipo-pestanas .ant-tabs-nav { margin-bottom: 0; }
+.equipo-pestanas .ant-tabs-tab { padding: 8px 0; }
+.equipo-columnas-invertidas { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); }
+.equipo-nota { margin: 0 0 14px; color: var(--suave-d); font-size: 13px; line-height: 1.5; }
+.equipo-persona { display: flex; align-items: center; gap: 10px; }
+.equipo-persona div { display: grid; }
+.equipo-persona small { color: var(--suave-d); overflow-wrap: anywhere; }
 /* InvitarReclutadores usa variables con la paleta de auth.css; aquí se cambian a la del dashboard. */
 .dashboard .invitar { --inv-borde: var(--borde-d); --inv-fondo: #fff; --inv-texto: var(--texto-d); --inv-suave: var(--suave-d); --inv-primario: var(--azul); }
 @media (max-width: 1100px) {
-  .reclutadores-columnas { grid-template-columns: 1fr; }
-  .reclutadores-invitar { position: static; }
+  .equipo-columnas { grid-template-columns: 1fr; }
 }
 
 /* Aviso de empresa en revisión (Ant Design Alert) arriba del contenido del dashboard. */
 .aviso-revision { margin-bottom: 20px; }
+/* Aviso de roles (AvisoRol en DashboardLayout): icono y botón centrados en vertical respecto al texto. */
+.aviso-rol.ant-alert { align-items: center; }
+.aviso-rol .ant-alert-icon, .aviso-rol .ant-alert-actions { margin-block: 0; align-self: center; }
 /* Revisión de empresas (Ant Design): la tabla se desplaza dentro de su caja en pantallas angostas
    en lugar de ensanchar toda la página (los hijos de un grid no encogen por defecto). */
 /* Pantallas admin hechas con Ant Design (Usuarios, Empresas): la tabla no debe ensanchar la página. */
@@ -1381,18 +1386,6 @@
 .paso-marca { display: grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; border: 2px solid #c3cfe2; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; }
 .hecho .paso-marca { background: #059669; border-color: #059669; }
 @media (max-width: 900px) { .primeros-pasos ol { grid-template-columns: 1fr; } }
-
-/* ---------- Explorar: saludo con resumen del perfil ---------- */
-.explorar-hero {
-  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 24px 26px;
-  background: linear-gradient(120deg, #1a5bfa 0%, #3f6ff7 55%, #6d4cf6 100%); color: #fff; border-radius: 16px;
-}
-.explorar-hero h2 { font-size: 22px; letter-spacing: -.4px; }
-.explorar-hero p { margin-top: 6px; opacity: .9; font-size: 14px; }
-.explorar-hero ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.explorar-hero li { padding: 5px 11px; background: #ffffff26; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.explorar-hero a { text-decoration: none; padding: 10px 16px; background: #fff; color: #1a5bfa; border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-.explorar-hero a:hover { background: #edf2ff; }
 
 /* ── Explorar: compatibilidad de la oferta con el estudiante ── */
 .oferta-match { display: flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -1519,3 +1512,93 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 @media (max-width: 700px) {
   .sidebar-alternar { display: none; }
 }
+
+/* ---------- Gestión de roles (components/empresa/GestorRoles.jsx) ----------
+   Dos columnas: lista de roles (izquierda) y detalle editable con su matriz de permisos. */
+.roles-gestor { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+.roles-gestor > * { min-width: 0; }
+.roles-lista .ant-card-body { display: grid; gap: 12px; }
+.roles-lista-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.roles-items { display: grid; gap: 8px; }
+.roles-item { display: grid; gap: 4px; width: 100%; padding: 12px 14px; border: 1px solid var(--borde-d); border-radius: 8px; background: #fff; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
+.roles-item:hover { background: #f5f8ff; }
+.roles-item:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.roles-item-activo { border-color: var(--azul); background: #eff4ff; }
+.roles-item-titulo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.roles-item-titulo .ant-tag { margin: 0; }
+.roles-item-titulo small { margin-left: auto; color: var(--suave-d); font-size: 12px; white-space: nowrap; }
+.roles-item-descripcion { color: var(--suave-d); font-size: 13px; line-height: 1.4; }
+.roles-detalle-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--borde-d); }
+.roles-detalle-titulo { display: grid; gap: 4px; min-width: 0; }
+.roles-detalle-titulo .ant-tag { margin: 0; }
+.roles-detalle-cuerpo { display: grid; gap: 12px; padding: 14px 20px; }
+/* Permisos de una pantalla en dos columnas para que la matriz quepa sin desplazarse. */
+.roles-permisos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+.roles-permisos .ant-checkbox-wrapper { margin-inline-start: 0; align-items: flex-start; line-height: 1.4; }
+.roles-permisos .ant-checkbox { align-self: flex-start; margin-top: 2px; }
+.roles-detalle-cuerpo .ant-form-item { margin-bottom: 0; }
+.roles-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.roles-campos .ant-form-item-label { padding-bottom: 4px; }
+.roles-matriz-cabecera { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.roles-matriz-cabecera > div { display: grid; gap: 2px; }
+.roles-pantalla { display: grid; gap: 2px; }
+.roles-pantalla small { color: var(--suave-d); font-size: 12px; }
+/* Margen derecho amplio: el botón flotante del asistente no tapa Guardar. */
+.roles-detalle-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 84px 10px 20px; border-top: 1px solid var(--borde-d); background: #f7f9fe; border-radius: 0 0 8px 8px; }
+@media (max-width: 1100px) {
+  .roles-gestor { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .roles-campos { grid-template-columns: 1fr; }
+}
+
+/* ---------- Edición de perfiles (components/perfil/FormularioDatosPersonales, SeguridadCuenta,
+   EditarHabilidades y el formulario de PerfilEmpresa) ---------- */
+.perfil-edicion-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.perfil-titulo-con-accion { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.perfil-titulo-con-accion h3 { margin: 0; }
+.perfil-seguridad-form { max-width: 420px; margin-top: 12px; }
+.detalle-oferta-empresa { margin: 0 0 8px; white-space: pre-line; }
+@media (max-width: 640px) {
+  .perfil-edicion-campos { grid-template-columns: 1fr; }
+}
+
+/* Editor de habilidades del estudiante (components/perfil/EditarHabilidades.jsx). */
+.habilidades-editor { display: grid; gap: 10px; }
+.habilidades-editor .ant-progress { margin: -6px 0 0; }
+.habilidades-contador { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.habilidades-sugerencias { display: grid; gap: 6px; }
+.habilidades-sugerencias > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.habilidades-sugerencias .ant-tag-checkable { margin: 0; border: 1px dashed var(--borde-d); background: #f7f9fe; }
+.habilidades-sugerencias .ant-tag-checkable:hover { border-color: var(--azul); color: var(--azul); }
+.habilidades-sugerencia-bloqueada { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Inicio del estudiante (pages/estudiante/InicioEstudiante.jsx) ---------- */
+.inicio { display: grid; gap: 16px; min-width: 0; }
+.inicio-saludo h2 { font-size: 22px; letter-spacing: -.4px; }
+.inicio-saludo p { margin-top: 4px; color: var(--suave-d); font-size: 14px; }
+.inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.inicio-principal, .inicio-lateral { display: grid; gap: 16px; min-width: 0; }
+.inicio ul { margin: 0; padding: 0; list-style: none; }
+.inicio-entrevistas, .inicio-ofertas, .inicio-novedades { display: grid; }
+.inicio-entrevistas li, .inicio-ofertas li, .inicio-novedades li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borde-d); }
+.inicio-entrevistas li:last-child, .inicio-ofertas li:last-child, .inicio-novedades li:last-child { border-bottom: 0; }
+.inicio-entrevistas li > div:first-child, .inicio-novedades li > span:first-child { display: grid; min-width: 0; }
+.inicio small { color: var(--suave-d); font-size: 12px; }
+.inicio-entrevista-fecha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.inicio-entrevista-fecha .ant-tag { margin: 0; }
+.inicio-oferta-titulo { display: grid; flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.inicio-oferta-titulo strong { color: var(--texto-d); }
+.inicio-oferta-titulo:hover strong { color: var(--azul); text-decoration: underline; }
+.inicio-oferta-datos { display: grid; justify-items: end; gap: 2px; }
+.inicio-oferta-datos .ant-tag { margin: 0; }
+.inicio-conteo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.inicio-conteo li { display: grid; padding: 10px 12px; border-radius: 10px; background: #f5f8ff; }
+.inicio-conteo strong { font-size: 22px; color: var(--azul); line-height: 1.1; }
+.inicio-conteo span { color: var(--suave-d); font-size: 12px; }
+.inicio-subtitulo { display: block; margin: 14px 0 2px; font-size: 12px; }
+.inicio-pendientes { display: grid; gap: 10px; margin-top: 8px !important; }
+.inicio-pendientes li { display: grid; }
+.inicio-pendientes a { color: var(--azul); font-weight: 600; text-decoration: none; }
+.inicio-pendientes a:hover { text-decoration: underline; }
+@media (max-width: 1100px) { .inicio-columnas { grid-template-columns: 1fr; } }

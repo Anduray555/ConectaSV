@@ -7,8 +7,11 @@ use Illuminate\Foundation\Http\FormRequest;
 /** Cuerpo de PUT /api/student/tags: { "tag_ids": [1, 5, 9] }. */
 class SyncStudentTagsRequest extends FormRequest
 {
-    /** Máximo de tags por estudiante. Público para que el controlador o los tests lo reutilicen. */
-    public const MAX_TAGS = 10;
+    /**
+     * Máximo de tags por estudiante (subió de 10 a 20 el 2026-12-15). Público para que el
+     * controlador o los tests lo reutilicen. En el frontend: MAX_HABILIDADES (utils/habilidades.js).
+     */
+    public const MAX_TAGS = 20;
 
     public function authorize(): bool
     {

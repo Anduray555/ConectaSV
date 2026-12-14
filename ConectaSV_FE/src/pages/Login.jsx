@@ -47,7 +47,7 @@ function Login() {
           <p className="subtitulo">Inicia sesión para continuar a tu cuenta.</p>
 
           <div className="social-botones">
-            <button type="button" onClick={() => navigate('/dashboard/explorar')}><Google /> Google</button>
+            <button type="button" onClick={() => navigate('/dashboard/inicio')}><Google /> Google</button>
             <button type="button"><Microsoft /> Microsoft</button>
           </div>
 

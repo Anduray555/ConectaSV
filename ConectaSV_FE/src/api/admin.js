@@ -30,4 +30,22 @@ export const adminApi = {
   // Devuelve { data: empresa, email_sent }: email_sent indica si salió el correo al owner.
   reviewCompany: (id, decision, reason) =>
     api.patch(`/admin/companies/${id}/review`, { decision, reason }).then((r) => r.data),
+
+  // Detalle de una empresa: { data: empresa, roles, members, permissions: catálogo }.
+  company: (id, { signal } = {}) => api.get(`/admin/companies/${id}`, { signal }).then((r) => r.data),
+
+  // Roles internos de una empresa. data: { name, permissions: [...] }
+  createCompanyRole: (companyId, data) => api.post(`/admin/companies/${companyId}/roles`, data).then((r) => r.data.data),
+  updateCompanyRole: (companyId, roleId, data) => api.put(`/admin/companies/${companyId}/roles/${roleId}`, data).then((r) => r.data.data),
+  removeCompanyRole: (companyId, roleId) => api.delete(`/admin/companies/${companyId}/roles/${roleId}`),
+
+  // Miembros de una empresa. teamRoleId null = "Miembro" (sin rol).
+  updateCompanyMemberRole: (companyId, memberId, teamRoleId) =>
+    api.patch(`/admin/companies/${companyId}/members/${memberId}/role`, { team_role_id: teamRoleId }).then((r) => r.data.data),
+  updateCompanyMemberStatus: (companyId, memberId, isActive) =>
+    api.patch(`/admin/companies/${companyId}/members/${memberId}/status`, { is_active: isActive }).then((r) => r.data.data),
+
+  // Pasa la propiedad a otro miembro (el anterior queda como Miembro). Devuelve el detalle completo.
+  transferCompanyOwnership: (companyId, memberId) =>
+    api.post(`/admin/companies/${companyId}/owner`, { member_id: memberId }).then((r) => r.data),
 }

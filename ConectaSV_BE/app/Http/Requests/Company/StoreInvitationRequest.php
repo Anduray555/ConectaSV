@@ -2,15 +2,19 @@
 
 namespace App\Http\Requests\Company;
 
+use App\Models\TeamRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Cuerpo de POST /api/company/invitations: { "email": "..." } o {} para un link sin correo. */
+/**
+ * Cuerpo de POST /api/company/invitations: { "email"?: "...", "team_role_id"?: id }.
+ * Sin email = link para compartir; sin team_role_id = entra como Miembro.
+ */
 class StoreInvitationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // Lo decide el middleware company.owner.
+        return true; // Lo decide el middleware company.can:team.invite.
     }
 
     protected function prepareForValidation(): void
@@ -37,6 +41,7 @@ class StoreInvitationRequest extends FormRequest
                     ->whereNull('accepted_at')
                     ->where('expires_at', '>', now())),
             ],
+            'team_role_id' => ['nullable', 'integer', Rule::exists('team_roles', 'id')->where('company_id', $companyId)],
         ];
     }
 
@@ -45,11 +50,19 @@ class StoreInvitationRequest extends FormRequest
         return [
             'email.email' => 'Ingresa un correo válido.',
             'email.unique' => 'Ese correo ya tiene una cuenta o una invitación pendiente.',
+            'team_role_id.exists' => 'Ese rol no existe en tu empresa.',
         ];
     }
 
     public function attributes(): array
     {
-        return ['email' => 'correo electrónico'];
+        return ['email' => 'correo electrónico', 'team_role_id' => 'rol'];
+    }
+
+    public function teamRole(): ?TeamRole
+    {
+        $id = $this->validated('team_role_id');
+
+        return $id ? TeamRole::find($id) : null;
     }
 }

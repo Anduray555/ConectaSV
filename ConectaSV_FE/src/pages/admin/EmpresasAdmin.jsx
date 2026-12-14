@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { App, Avatar, Button, Form, Input, Modal, Popconfirm, Segmented, Space, Table, Tag, Typography } from 'antd'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 
 // Revisión de empresas (Ant Design). Una empresa nueva queda "pendiente" hasta que un admin
 // la aprueba o la rechaza con un motivo; el owner recibe un correo con la decisión.
+// El nombre (o "Ver detalle") abre DetalleEmpresaAdmin: datos, roles y miembros de la empresa.
 
 const ESTADOS = {
   pending: { texto: 'Pendiente', color: 'gold' },
@@ -14,10 +15,10 @@ const ESTADOS = {
 }
 
 const FILTROS = [
+  { label: 'Todas', value: 'todas' },
   { label: 'Pendientes', value: 'pending' },
   { label: 'Aprobadas', value: 'approved' },
   { label: 'Rechazadas', value: 'rejected' },
-  { label: 'Todas', value: 'todas' },
 ]
 
 const POR_PAGINA = 10
@@ -31,7 +32,13 @@ function EmpresasAdmin() {
   const { recargarResumen } = useOutletContext()
   const { message } = App.useApp()
 
-  const [estado, setEstado] = useState('pending')
+  // Por defecto se ven todas. El aviso de pendientes del Dashboard enlaza con ?estado=pending
+  // para abrir directo en las que esperan revisión.
+  const [searchParams] = useSearchParams()
+  const [estado, setEstado] = useState(() => {
+    const inicial = searchParams.get('estado')
+    return FILTROS.some((f) => f.value === inicial) ? inicial : 'todas'
+  })
   const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
   const [recarga, setRecarga] = useState(0)
@@ -104,7 +111,7 @@ function EmpresasAdmin() {
             {siglas(e.name)}
           </Avatar>
           <div>
-            <Typography.Text strong>{e.name}</Typography.Text>
+            <Link to={`/admin/empresas/${e.id}`}><Typography.Text strong>{e.name}</Typography.Text></Link>
             <br />
             <Typography.Text type="secondary">{e.sector}</Typography.Text>
           </div>
@@ -159,7 +166,8 @@ function EmpresasAdmin() {
       title: 'Acciones',
       key: 'acciones',
       render: (_, e) => (
-        <Space>
+        <Space wrap>
+          <Link to={`/admin/empresas/${e.id}`}><Button size="small">Ver detalle</Button></Link>
           {e.status !== 'approved' && (
             <Popconfirm
               title={`¿Aprobar a ${e.name}?`}

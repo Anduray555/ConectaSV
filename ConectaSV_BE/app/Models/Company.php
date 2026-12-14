@@ -24,6 +24,7 @@ class Company extends Model
 
     protected $fillable = [
         'sector_id', 'name', 'web_site', 'contact_number', 'logo_path',
+        'description', 'department', 'municipality',
         'status', 'reviewed_at', 'reviewed_by', 'rejection_reason',
     ];
 
@@ -88,7 +89,34 @@ class Company extends Model
             return;
         }
 
-        $heir->update(['company_role_id' => CompanyRole::where('name', CompanyRole::OWNER)->value('id')]);
+        $heir->update(['company_role_id' => CompanyRole::where('name', CompanyRole::OWNER)->value('id'), 'team_role_id' => null]);
+    }
+
+    /**
+     * Pasa la propiedad a otro miembro (lo hace el admin). El owner anterior queda como Miembro
+     * sin rol interno; el admin o el nuevo owner le asignan uno después.
+     */
+    public function transferOwnershipTo(CompanyMember $heir): void
+    {
+        $this->members()->whereKeyNot($heir->id)
+            ->where('company_role_id', CompanyRole::idOf(CompanyRole::OWNER))
+            ->update(['company_role_id' => CompanyRole::idOf(CompanyRole::MEMBER), 'team_role_id' => null]);
+
+        $heir->update(['company_role_id' => CompanyRole::idOf(CompanyRole::OWNER), 'team_role_id' => null]);
+    }
+
+    /** Miembros activos que esperan rol (para el aviso a quien asigna roles). */
+    public function membersWithoutRole(): HasMany
+    {
+        return $this->members()
+            ->whereNull('team_role_id')
+            ->where('company_role_id', '!=', CompanyRole::idOf(CompanyRole::OWNER))
+            ->whereHas('user', fn ($q) => $q->where('is_active', true));
+    }
+
+    public function teamRoles(): HasMany
+    {
+        return $this->hasMany(TeamRole::class);
     }
 
     /**

@@ -102,6 +102,7 @@ export function perfilEstudianteDesdeUsuario(user) {
     habilidades: (perfil?.tags ?? []).map((tag) => tag.name),
     // Ids de los tipos de oferta que le interesan (para marcar Sí/No en Mi Perfil).
     intereses: (perfil?.interests ?? []).map((interes) => interes.id),
+    acerca: perfil?.about ?? '',
   }
 }
 

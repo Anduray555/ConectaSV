@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import { roleLabel } from '../../utils/roleRoutes'
 import AvatarEditable from '../../components/perfil/AvatarEditable'
 import { avatarApi } from '../../api/images'
+import FormularioDatosPersonales from '../../components/perfil/FormularioDatosPersonales'
+import SeguridadCuenta from '../../components/perfil/SeguridadCuenta'
 
 // Perfil del administrador. Usa el mismo diseño que los perfiles de estudiante y empresa
 // (.perfil / .perfil-principal) para que un cambio estético se aplique a los tres.
@@ -12,6 +15,7 @@ function PerfilAdmin() {
   const { user } = useAuth()
   const { datos } = useOutletContext() ?? {}
   const resumen = datos?.resumen
+  const [editando, setEditando] = useState(false)
 
   const nombreCompleto = [user?.first_name, user?.second_name, user?.first_surname, user?.second_surname]
     .filter(Boolean)
@@ -40,8 +44,9 @@ function PerfilAdmin() {
           <AvatarEditable url={user?.avatar_url} siglas={siglas} api={avatarApi} />
           <h2>{nombre || 'Perfil sin cargar'}</h2>
           <p>{user?.role ? `${roleLabel(user.role)} · ConectaSV` : 'Sin información de la cuenta'}</p>
-          {/* TODO BACKEND: endpoint para editar nombre, correo y contraseña del administrador. */}
-          <button type="button" className="btn-contorno" disabled>Editar perfil</button>
+          {!editando && (
+            <button type="button" className="btn-contorno" onClick={() => setEditando(true)}>Editar perfil</button>
+          )}
         </header>
 
         <ul className="estadisticas">
@@ -53,6 +58,8 @@ function PerfilAdmin() {
           ))}
         </ul>
       </article>
+
+      {editando && <FormularioDatosPersonales onCerrar={() => setEditando(false)} />}
 
       <section className="tarjeta">
         <h3>Información de la cuenta</h3>
@@ -74,6 +81,8 @@ function PerfilAdmin() {
           ))}
         </ul>
       </section>
+
+      <SeguridadCuenta />
     </section>
   )
 }

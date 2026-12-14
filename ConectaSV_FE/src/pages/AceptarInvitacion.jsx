@@ -13,7 +13,7 @@ import '../styles/auth.css'
 
 // Página PÚBLICA que abre el link de invitación (/invitacion/:token).
 // 1. Pide al backend los datos de la invitación (empresa, correo, vencimiento).
-// 2. Si es válida, muestra el formulario; al enviarlo se crea la cuenta del reclutador
+// 2. Si es válida, muestra el formulario; al enviarlo se crea la cuenta del invitado (con el rol de la invitación o como Miembro)
 //    y queda con la sesión iniciada, igual que al registrarse.
 function AceptarInvitacion() {
   const { token } = useParams()
@@ -78,7 +78,7 @@ function AceptarInvitacion() {
       <PanelAuth
         badge="INVITACIÓN"
         titulo={empresa ? `Únete a ${empresa.name}` : 'Únete a tu equipo en ConectaSV'}
-        texto="Como reclutador podrás publicar ofertas, revisar candidatos y conversar con estudiantes de todo El Salvador."
+        texto="Como parte del equipo podrás publicar ofertas, revisar candidatos y conversar con estudiantes de todo El Salvador, según el rol que te asignen."
       />
 
       <section className="login-der">
@@ -121,7 +121,8 @@ function AceptarInvitacion() {
 
               <h1>Crea tu cuenta</h1>
               <p className="subtitulo">
-                {quienInvita ? `${quienInvita} te invitó` : 'Te invitaron'} a unirte como reclutador.
+                {quienInvita ? `${quienInvita} te invitó` : 'Te invitaron'} a unirte al equipo
+                {invitacion.team_role ? ` con el rol "${invitacion.team_role}".` : '. Al entrar, espera a que te asignen un rol.'}
                 {/* Sin punto final: la hora en español ya termina en "p. m." */}
                 La invitación vence el {new Date(invitacion.expires_at).toLocaleString('es-SV', { dateStyle: 'medium', timeStyle: 'short' })}
               </p>

@@ -22,7 +22,7 @@ class InvitationAcceptController extends Controller
     public function show(string $token): JsonResponse
     {
         $invitation = $this->findUsable($token);
-        $invitation->load(['company.sector', 'companyRole', 'inviter.user']);
+        $invitation->load(['company.sector', 'companyRole', 'teamRole', 'inviter.user']);
 
         return response()->json([
             'company' => [
@@ -33,6 +33,7 @@ class InvitationAcceptController extends Controller
             // Si viene, el frontend lo muestra fijo en el formulario.
             'email' => $invitation->email,
             'role' => $invitation->companyRole->name,
+            'team_role' => $invitation->teamRole?->name, // null = entra como Miembro
             'invited_by' => $invitation->inviter?->user?->only(['first_name', 'first_surname']),
             'expires_at' => $invitation->expires_at->toIso8601String(),
         ]);
@@ -64,6 +65,7 @@ class InvitationAcceptController extends Controller
             $invitation->company->members()->create([
                 'user_id' => $user->id,
                 'company_role_id' => $invitation->company_role_id,
+                'team_role_id' => $invitation->team_role_id,
                 'phone' => $data['phone'] ?? null,
                 // La pantalla "Invita a tu equipo" es solo para el owner.
                 'onboarded_at' => now(),

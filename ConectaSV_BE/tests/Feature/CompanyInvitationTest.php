@@ -50,7 +50,7 @@ class CompanyInvitationTest extends TestCase
         return [
             $company,
             $this->makeCompanyUser($company, CompanyRole::OWNER, "owner@{$slug}.sv"),
-            $this->makeCompanyUser($company, CompanyRole::RECRUITER, "recruiter@{$slug}.sv"),
+            $this->makeCompanyUser($company, CompanyRole::MEMBER, "recruiter@{$slug}.sv"),
         ];
     }
 
@@ -97,7 +97,7 @@ class CompanyInvitationTest extends TestCase
 
         $response->assertJsonPath('invitation.status', 'pending')
             ->assertJsonPath('invitation.email', null)
-            ->assertJsonPath('invitation.role', CompanyRole::RECRUITER)
+            ->assertJsonPath('invitation.role', CompanyRole::MEMBER)
             ->assertJsonPath('email_sent', false)
             ->assertJsonMissingPath('invitation.token');
 
@@ -193,7 +193,7 @@ class CompanyInvitationTest extends TestCase
             ->assertJsonStructure(['user'])
             ->assertJsonMissingPath('token')
             ->assertJsonPath('user.role', UserRole::COMPANY)
-            ->assertJsonPath('user.company_member.role', CompanyRole::RECRUITER)
+            ->assertJsonPath('user.company_member.role', CompanyRole::MEMBER)
             ->assertJsonPath('user.company_member.is_owner', false)
             ->assertJsonPath('user.company_member.phone', '77778888')
             ->assertJsonPath('user.company_member.company.id', $company->id);

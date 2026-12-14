@@ -12,7 +12,7 @@ class CompanyInvitation extends Model
     /** Cuánto dura una invitación desde que se crea. */
     public const TTL_HOURS = 24;
 
-    protected $fillable = ['company_id', 'invited_by', 'email', 'token', 'company_role_id', 'expires_at', 'accepted_at'];
+    protected $fillable = ['company_id', 'invited_by', 'email', 'token', 'company_role_id', 'team_role_id', 'expires_at', 'accepted_at'];
 
     // El hash del token nunca sale en las respuestas JSON.
     protected $hidden = ['token'];
@@ -39,6 +39,12 @@ class CompanyInvitation extends Model
     public function companyRole(): BelongsTo
     {
         return $this->belongsTo(CompanyRole::class);
+    }
+
+    /** Rol interno con el que entrará; null = Miembro. */
+    public function teamRole(): BelongsTo
+    {
+        return $this->belongsTo(TeamRole::class);
     }
 
     // ---------- Token ----------

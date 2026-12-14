@@ -8,8 +8,11 @@ import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import useAuth from '../../hooks/useAuth'
 import { ESTADOS_OFERTA, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
 import FormularioOferta from './FormularioOferta'
+import { PERMISO, tienePermiso } from '../../utils/permisos'
 
-// Mis Ofertas: owner y reclutadores crean, editan, publican y cierran las ofertas de la empresa.
+// Mis Ofertas: crear, editar, publicar y cerrar las ofertas de la empresa. Cada botón depende del
+// rol interno (utils/permisos.js): un "Reclutador Jr." solo prepara borradores y alguien con
+// permiso de publicar los publica desde aquí (filtro "Borradores").
 // Ciclo: Borrador -> Publicada -> Cerrada (se puede reabrir). "Suspendida" la pone un admin.
 // Una empresa pendiente de aprobación solo puede guardar borradores.
 // Reabrir es solo para la misma convocatoria (antes de su fecha límite). Una cerrada y vencida ya
@@ -25,7 +28,7 @@ const FILTROS = [
 
 const TIPOS = { Trabajo: 'Empleo', Práctica: 'Práctica', 'Servicio Social': 'Servicio Social' }
 
-function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onDuplicar, onAccion, onEliminar }) {
+function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, permisos, onEditar, onDuplicar, onAccion, onEliminar }) {
   const estado = ESTADOS_OFERTA[o.status]
   const vencida = o.application_deadline < hoyIso()
   // Se cerró sola al seleccionar al último candidato: para reabrirla hay que agregar cupos.
@@ -55,7 +58,7 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onD
         <div className="empresa-oferta-meta">
           <span className="empresa-estado">{TIPOS[o.type.name] ?? o.type.name}</span>
           <small>{o.remaining_slots} de {o.slots} {o.slots === 1 ? 'cupo libre' : 'cupos libres'}</small>
-          {o.status !== 'draft' && (
+          {o.status !== 'draft' && permisos.verCandidatos && (
             <Link to={`/empresa/candidatos?oferta=${o.id}`}>
               {o.applications_count} {o.applications_count === 1 ? 'postulación' : 'postulaciones'} →
             </Link>
@@ -71,11 +74,11 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onD
       <div className="empresa-acciones">
         <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
 
-        {o.status === 'draft' && (puedePublicar ? publicar : (
+        {o.status === 'draft' && permisos.publicar && (puedePublicar ? publicar : (
           <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{publicar}</Tooltip>
         ))}
 
-        {o.status === 'published' && (
+        {o.status === 'published' && permisos.publicar && (
           <Popconfirm
             title="¿Cerrar esta oferta?"
             description="Dejará de verse en Explorar. Podrás reabrirla después."
@@ -87,21 +90,24 @@ function TarjetaOfertaEmpresa({ oferta: o, empresa, puedePublicar, onEditar, onD
           </Popconfirm>
         )}
 
-        {o.status === 'closed' && !terminada && (llena ? (
+        {o.status === 'closed' && !terminada && permisos.publicar && (llena ? (
           <Tooltip title="Todos los cupos están ocupados. Edita la oferta y agrega cupos para reabrirla.">
             {reabrir}
           </Tooltip>
         ) : reabrir)}
 
-        {o.status !== 'suspended' && !terminada && <Button size="small" onClick={() => onEditar(o)}>Editar</Button>}
+        {/* Un borrador lo edita quien hace borradores; una publicada o cerrada, quien publica. */}
+        {o.status !== 'suspended' && !terminada && (o.status === 'draft' ? permisos.borradores : permisos.publicar) && (
+          <Button size="small" onClick={() => onEditar(o)}>Editar</Button>
+        )}
 
-        {o.status !== 'suspended' && (
+        {o.status !== 'suspended' && permisos.borradores && (
           <Tooltip title={terminada ? 'Esta convocatoria ya terminó. Duplícala para abrir una nueva con otras fechas.' : 'Crea una oferta nueva con estos datos.'}>
             <Button size="small" type={terminada ? 'primary' : 'default'} ghost={terminada} onClick={() => onDuplicar(o)}>Duplicar</Button>
           </Tooltip>
         )}
 
-        {o.status === 'draft' && (
+        {o.status === 'draft' && permisos.eliminar && (
           <Popconfirm
             title="¿Eliminar este borrador?"
             description="No se puede deshacer."
@@ -123,6 +129,13 @@ function OfertasEmpresa() {
   const { user } = useAuth()
   const empresa = user?.company_member?.company
   const puedePublicar = empresa?.status === 'approved'
+  const permisos = {
+    borradores: tienePermiso(user, PERMISO.BORRADORES),
+    publicar: tienePermiso(user, PERMISO.PUBLICAR),
+    eliminar: tienePermiso(user, PERMISO.ELIMINAR_BORRADORES),
+    verCandidatos: tienePermiso(user, PERMISO.VER_CANDIDATOS),
+  }
+  const puedeCrear = permisos.borradores || permisos.publicar
 
   const [ofertas, setOfertas] = useState(null) // null = cargando
   const [error, setError] = useState('')
@@ -174,7 +187,7 @@ function OfertasEmpresa() {
           <h2>Gestión de Ofertas</h2>
           <p>Crea, edita y administra las ofertas de empleo, práctica y servicio social de tu empresa.</p>
         </div>
-        <Button type="primary" size="large" onClick={() => setEditando({})}>+ Nueva oferta</Button>
+        {puedeCrear && <Button type="primary" size="large" onClick={() => setEditando({})}>+ Nueva oferta</Button>}
       </header>
 
       {error && <Alert type="error" showIcon title={error} />}
@@ -194,6 +207,7 @@ function OfertasEmpresa() {
             oferta={o}
             empresa={empresa}
             puedePublicar={puedePublicar}
+            permisos={permisos}
             onEditar={setEditando}
             onDuplicar={(oferta) => setEditando({ copiaDe: oferta })}
             onAccion={accion}
@@ -206,10 +220,12 @@ function OfertasEmpresa() {
             <EstadoVacio
               Icono={IconProyecto}
               titulo={lista.length === 0 ? 'Aún no tienes ofertas' : 'No hay ofertas en este estado'}
-              texto={lista.length === 0
-                ? (puedePublicar
-                  ? 'Crea tu primera oferta de empleo, práctica o servicio social.'
-                  : 'Puedes ir preparando tus ofertas como borradores; podrás publicarlas cuando aprueben tu empresa.')
+              texto={lista.length === 0 && puedeCrear
+                ? (!puedePublicar
+                  ? 'Puedes ir preparando tus ofertas como borradores; podrán publicarse cuando aprueben tu empresa.'
+                  : permisos.publicar
+                    ? 'Crea tu primera oferta de empleo, práctica o servicio social.'
+                    : 'Prepara tus ofertas como borradores; alguien de tu equipo con permiso para publicar las publicará.')
                 : undefined}
             />
           </div>
@@ -219,6 +235,7 @@ function OfertasEmpresa() {
       <FormularioOferta
         oferta={editando}
         puedePublicar={puedePublicar}
+        permisos={permisos}
         onCerrar={() => setEditando(null)}
         onGuardada={(oferta) => {
           reemplazar(oferta)

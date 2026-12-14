@@ -52,9 +52,9 @@ class CompanyOwnershipTest extends TestCase
     public function test_the_oldest_active_recruiter_inherits_the_company(): void
     {
         $owner = $this->member('owner@acme.sv', CompanyRole::OWNER);
-        $this->member('suspendido@acme.sv', CompanyRole::RECRUITER, active: false);
-        $heir = $this->member('rh1@acme.sv', CompanyRole::RECRUITER);
-        $this->member('rh2@acme.sv', CompanyRole::RECRUITER);
+        $this->member('suspendido@acme.sv', CompanyRole::MEMBER, active: false);
+        $heir = $this->member('rh1@acme.sv', CompanyRole::MEMBER);
+        $this->member('rh2@acme.sv', CompanyRole::MEMBER);
 
         $owner->delete();
 
@@ -66,7 +66,7 @@ class CompanyOwnershipTest extends TestCase
     public function test_deleting_a_recruiter_does_not_touch_the_company(): void
     {
         $owner = $this->member('owner@acme.sv', CompanyRole::OWNER);
-        $this->member('rh@acme.sv', CompanyRole::RECRUITER)->delete();
+        $this->member('rh@acme.sv', CompanyRole::MEMBER)->delete();
 
         $this->assertSame($owner->id, $this->company->owner()->first()->user_id);
     }

@@ -1,16 +1,23 @@
 import { useRef, useState } from 'react'
+import { Select } from 'antd'
 import { companyInvitationsApi } from '../../api/invitations'
 import { parseApiError } from '../../api/errors'
 import '../../styles/invitaciones.css'
 
-// Formulario para invitar reclutadores: por correo o generando un link para copiar.
-// Lo usan "Invita a tu equipo" (después del registro) y, más adelante, la pantalla de
-// gestión de reclutadores. `onCreada` avisa al padre (por ejemplo, para recargar una lista).
+// Formulario para invitar al equipo: por correo o generando un link para copiar.
+// Lo usan "Invita a tu equipo" (después del registro) y la pantalla "Equipo".
+// `onCreada` avisa al padre (por ejemplo, para recargar una lista).
+// `roles` (opcional): roles que se pueden elegir para quien entra. Sin elegir, entra como
+// Miembro y espera a que le asignen uno.
 //
 // Cada invitación creada se muestra con su link y un botón "Copiar". El link SOLO se
 // conoce aquí: el backend guarda un hash del token y no puede volver a mostrarlo.
-export default function InvitarReclutadores({ onCreada }) {
+// Select de Ant Design no admite null como valor de una opción.
+const SIN_ROL = 'sin-rol'
+
+export default function InvitarReclutadores({ onCreada, roles = [] }) {
   const [email, setEmail] = useState('')
+  const [rolId, setRolId] = useState(SIN_ROL)
   const [creadas, setCreadas] = useState([]) // las de esta visita: [{ invitation, link, email_sent }]
   const [error, setError] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -19,7 +26,7 @@ export default function InvitarReclutadores({ onCreada }) {
     setError(null)
     setEnviando(true)
     try {
-      const resultado = await companyInvitationsApi.create(conCorreo ? email : null)
+      const resultado = await companyInvitationsApi.create(conCorreo ? email : null, rolId === SIN_ROL ? null : rolId)
       setCreadas((actuales) => [resultado, ...actuales]) // la más nueva arriba
       if (conCorreo) setEmail('')
       onCreada?.(resultado.invitation)
@@ -38,6 +45,19 @@ export default function InvitarReclutadores({ onCreada }) {
 
   return (
     <div className="invitar">
+      {roles.length > 0 && (
+        <div className="invitar-form">
+          <label htmlFor="invitar_rol">Rol al entrar</label>
+          <Select
+            id="invitar_rol"
+            value={rolId}
+            onChange={setRolId}
+            options={[{ value: SIN_ROL, label: 'Miembro (sin rol, se asigna después)' }, ...roles.map((r) => ({ value: r.id, label: r.name }))]}
+            style={{ width: '100%' }}
+          />
+        </div>
+      )}
+
       <form className="invitar-form" onSubmit={enviarPorCorreo}>
         <label htmlFor="invitar_email">Invitar por correo</label>
         <div className="invitar-fila">
@@ -45,7 +65,7 @@ export default function InvitarReclutadores({ onCreada }) {
             id="invitar_email"
             type="email"
             required
-            placeholder="reclutador@empresa.com.sv"
+            placeholder="persona@empresa.com.sv"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={error ? true : undefined}
@@ -109,7 +129,7 @@ function InvitacionCreada({ invitation, link, emailSent }) {
 
   return (
     <li className={`invitar-item${invitation.email && !emailSent ? ' con-aviso' : ''}`}>
-      <strong>{invitation.email ?? 'Link sin correo'}</strong>
+      <strong>{invitation.email ?? 'Link sin correo'} · {invitation.team_role?.name ?? 'Miembro'}</strong>
       <small>{estado}</small>
       <div className="invitar-fila">
         {/* readOnly + onFocus select: un clic selecciona todo el link, por si se copia a mano. */}

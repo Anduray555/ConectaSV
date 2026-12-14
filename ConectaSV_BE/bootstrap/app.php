@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'spa.session' => \App\Http\Middleware\EnsureSpaSession::class,
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'company.owner' => \App\Http\Middleware\EnsureCompanyOwner::class,
+            'company.can' => \App\Http\Middleware\EnsureCompanyPermission::class,
             'company.approved' => \App\Http\Middleware\EnsureCompanyApproved::class,
         ]);
     })

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Alert, Button, Tooltip } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
-import { IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
+import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -14,6 +14,7 @@ import {
 import { adminApi } from '../api/admin'
 import { parseApiError } from '../api/errors'
 import useAuth from '../hooks/useAuth'
+import { PERMISO, PERMISOS_EQUIPO, tieneAlguno, tienePermiso } from '../utils/permisos'
 import '../styles/dashboard.css'
 
 // Layout único para los tres roles. La estructura (sidebar, barra y contenido) es la misma;
@@ -32,6 +33,7 @@ const DASHBOARDS = {
     navLabel: 'Navegación de estudiante',
     // "texto" es lo que se ve en la sidebar; "titulo" lo que se ve en la barra superior
     menu: [
+      { to: '/dashboard/inicio', texto: 'Inicio', titulo: 'Inicio', icono: <IconInicio /> },
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
       { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
       { to: '/dashboard/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
@@ -59,16 +61,19 @@ const DASHBOARDS = {
     navLabel: 'Navegación de empresa',
     tituloPorDefecto: 'Empresa',
     menu: [
+      // `mostrar` filtra cada enlace según los permisos del rol interno (utils/permisos.js).
+      // Un Miembro sin rol solo ve Dashboard y Perfil Empresa. Ocultarlo es comodidad: la
+      // protección real es company.can en el backend.
       { to: '/empresa/dashboard', texto: 'Dashboard', titulo: 'Dashboard', icono: <IconExplorar /> },
-      { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto /> },
-      { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil /> },
-      { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos /> },
-      { to: '/empresa/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
+      { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto />, mostrar: (user) => tienePermiso(user, PERMISO.VER_OFERTAS) },
+      { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil />, mostrar: (user) => tienePermiso(user, PERMISO.VER_CANDIDATOS) },
+      // Documentos SS y Mensajes aún son de demostración, pero ya dependen de sus permisos.
+      // Tendrán sus propios permisos cuando existan de verdad.
+      { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos />, mostrar: (user) => tienePermiso(user, PERMISO.VER_DOCUMENTOS) },
+      { to: '/empresa/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true, mostrar: (user) => tienePermiso(user, PERMISO.VER_MENSAJES) },
       // El perfil de la EMPRESA va en la barra lateral (es de todos los miembros)...
       { to: '/empresa/perfil', texto: 'Perfil Empresa', titulo: 'Perfil Empresa', icono: <IconEmpresa /> },
-      // `mostrar` filtra el enlace según el usuario: los reclutadores no lo ven.
-      // (Ocultarlo es solo comodidad: la protección real es company.owner en el backend.)
-      { to: '/empresa/reclutadores', texto: 'Reclutadores', titulo: 'Reclutadores', icono: <IconEquipo />, mostrar: (user) => user?.company_member?.is_owner },
+      { to: '/empresa/equipo', texto: 'Equipo', titulo: 'Equipo', icono: <IconEquipo />, mostrar: (user) => tieneAlguno(user, PERMISOS_EQUIPO) },
     ],
     // ...y el perfil de la PERSONA se abre desde el menú de usuario, como en los otros roles.
     perfilRuta: '/empresa/mi-perfil',
@@ -216,6 +221,39 @@ function AvisoRevisionEmpresa({ empresa, esOwner }) {
   )
 }
 
+// Avisos de roles internos. Por ahora viven aquí; pasarán a Notificaciones cuando exista.
+//   - Al miembro sin rol: que espere a que se lo asignen.
+//   - A quien puede asignar roles: cuántos miembros siguen sin rol.
+function AvisoRol({ miembro }) {
+  if (!miembro) return null
+
+  if (miembro.waiting_for_role) {
+    return (
+      <Alert
+        className="aviso-revision aviso-rol"
+        type="info"
+        showIcon
+        title="Esperando a que te asignen un rol"
+        description="Ya eres parte del equipo, pero todavía no tienes un rol. Mientras tanto solo puedes ver el Dashboard y el perfil de la empresa. Cuando te asignen uno, aparecerán las demás pantallas."
+      />
+    )
+  }
+
+  const pendientes = miembro.members_without_role ?? 0
+  if (pendientes === 0) return null
+
+  return (
+    <Alert
+      className="aviso-revision aviso-rol"
+      type="warning"
+      showIcon
+      title={pendientes === 1 ? 'Hay 1 miembro sin rol' : `Hay ${pendientes} miembros sin rol`}
+      description="No pueden hacer nada en la plataforma hasta que les asignes un rol."
+      action={<Link to="/empresa/equipo"><Button size="small" type="primary">Asignar roles</Button></Link>}
+    />
+  )
+}
+
 // La barra lateral se puede minimizar a solo iconos (pedido de los revisores). La preferencia se
 // guarda en el navegador para que se mantenga al cambiar de página o recargar.
 const CLAVE_SIDEBAR = 'sidebarColapsada'
@@ -236,6 +274,11 @@ function DashboardLayout({ rol }) {
   // Enlaces visibles para este usuario (sin `mostrar` = visible para todos).
   const menu = config.menu.filter((item) => !item.mostrar || item.mostrar(user))
   const actual = menu.find((item) => item.to === pathname)
+  // Una página del menú que este usuario no tiene (escribió la URL o le quitaron el permiso):
+  // vuelve al inicio de su panel.
+  const sinAcceso = !actual && config.menu.some((item) => item.to === pathname)
+  // Subpáginas (p. ej. /admin/empresas/5) llevan el título de su sección.
+  const seccion = menu.find((item) => pathname.startsWith(`${item.to}/`))
   const [colapsada, setColapsada] = useState(() => localStorage.getItem(CLAVE_SIDEBAR) === '1')
 
   function alternarSidebar() {
@@ -285,7 +328,7 @@ function DashboardLayout({ rol }) {
 
       <section className="area">
         <header className="barra">
-          <h1>{actual?.titulo ?? config.otrosTitulos?.[pathname] ?? config.tituloPorDefecto}</h1>
+          <h1>{actual?.titulo ?? config.otrosTitulos?.[pathname] ?? seccion?.titulo ?? config.tituloPorDefecto}</h1>
           <MenuUsuario perfilRuta={config.perfilRuta} />
         </header>
 
@@ -297,9 +340,13 @@ function DashboardLayout({ rol }) {
             </p>
           )}
           {rol === 'company' && (
-            <AvisoRevisionEmpresa empresa={user?.company_member?.company} esOwner={user?.company_member?.is_owner} />
+            <>
+              <AvisoRevisionEmpresa empresa={user?.company_member?.company} esOwner={user?.company_member?.is_owner} />
+              {/* El aviso de rol (esperar uno o asignarlos) solo en el Dashboard, para no repetirlo en cada pantalla. */}
+              {pathname === '/empresa/dashboard' && <AvisoRol miembro={user?.company_member} />}
+            </>
           )}
-          <Outlet context={contexto} />
+          {sinAcceso ? <Navigate to={menu[0].to} replace /> : <Outlet context={contexto} />}
         </section>
       </section>
 

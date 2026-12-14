@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import FormularioDatosPersonales from '../../components/perfil/FormularioDatosPersonales'
+import SeguridadCuenta from '../../components/perfil/SeguridadCuenta'
 import useAuth from '../../hooks/useAuth'
 import AvatarEditable from '../../components/perfil/AvatarEditable'
 import { avatarApi } from '../../api/images'
-import { companyRoleLabel } from '../../utils/roleRoutes'
+import { memberRoleLabel } from '../../utils/roleRoutes'
+import { conMascara } from '../../utils/telefono'
 
 // Perfil de la PERSONA que trabaja en la empresa (owner o reclutador).
 // Lo de la empresa (logo, sectores, contacto) vive en PerfilEmpresa (/empresa/perfil).
@@ -19,7 +23,8 @@ function MiPerfilEmpresa() {
     .join(' ')
   const nombre = [user?.first_name, user?.first_surname].filter(Boolean).join(' ')
   const siglas = `${user?.first_name?.[0] ?? ''}${user?.first_surname?.[0] ?? ''}`.toUpperCase()
-  const rol = miembro ? companyRoleLabel(miembro.role) : null
+  const rol = miembro ? memberRoleLabel(miembro) : null
+  const [editando, setEditando] = useState(false)
 
   // TODO BACKEND: cifras propias del miembro (ofertas que creó, candidatos, conversaciones).
   const estadisticas = [
@@ -31,7 +36,7 @@ function MiPerfilEmpresa() {
   const cuenta = [
     ['Nombre completo', nombreCompleto],
     ['Correo electrónico', user?.email],
-    ['Teléfono', miembro?.phone],
+    ['Teléfono', miembro?.phone ? conMascara(miembro.phone) : null],
     ['Rol en la empresa', rol],
   ]
 
@@ -43,8 +48,9 @@ function MiPerfilEmpresa() {
           <AvatarEditable url={user?.avatar_url} siglas={siglas} api={avatarApi} />
           <h2>{nombre || 'Perfil sin cargar'}</h2>
           <p>{[rol, empresa?.name].filter(Boolean).join(' · ') || 'Sin información de la cuenta'}</p>
-          {/* TODO BACKEND: endpoint para editar nombre y teléfono del miembro. */}
-          <button type="button" className="btn-contorno" disabled>Editar perfil</button>
+          {!editando && (
+            <button type="button" className="btn-contorno" onClick={() => setEditando(true)}>Editar perfil</button>
+          )}
         </header>
 
         <ul className="estadisticas">
@@ -56,6 +62,8 @@ function MiPerfilEmpresa() {
           ))}
         </ul>
       </article>
+
+      {editando && <FormularioDatosPersonales onCerrar={() => setEditando(false)} />}
 
       <section className="tarjeta">
         <h3>Información de la cuenta</h3>
@@ -85,6 +93,8 @@ function MiPerfilEmpresa() {
           <Link to="/empresa/perfil">Ver perfil de la empresa →</Link>
         </p>
       </section>
+
+      <SeguridadCuenta />
     </section>
   )
 }

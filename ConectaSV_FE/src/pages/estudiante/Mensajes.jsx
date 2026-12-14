@@ -25,7 +25,8 @@ function ItemConversacion({ conversacion: c, activa, onSeleccionar }) {
   )
 }
 
-function Mensajes({ className = '' }) {
+// `puedeEnviar` en false deja solo leer (rol de empresa con "Ver conversaciones" sin "Enviar mensajes").
+function Mensajes({ className = '', puedeEnviar = true }) {
   const { conversaciones } = useOutletContext()
   const [activaId, setActivaId] = useState(null)
   const [busqueda, setBusqueda] = useState('')
@@ -102,17 +103,21 @@ function Mensajes({ className = '' }) {
             ))}
           </ol>
 
-          <form onSubmit={enviar}>
-            <input
-              aria-label="Escribe un mensaje"
-              placeholder="Escribe un mensaje..."
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-            />
-            <button type="submit" className="btn-enviar" disabled={!texto.trim()}>
-              <IconEnviar /> Enviar
-            </button>
-          </form>
+          {puedeEnviar ? (
+            <form onSubmit={enviar}>
+              <input
+                aria-label="Escribe un mensaje"
+                placeholder="Escribe un mensaje..."
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+              <button type="submit" className="btn-enviar" disabled={!texto.trim()}>
+                <IconEnviar /> Enviar
+              </button>
+            </form>
+          ) : (
+            <p className="vacio">Tu rol solo puede leer las conversaciones.</p>
+          )}
           <p role="status">{aviso}</p>
         </section>
       ) : (

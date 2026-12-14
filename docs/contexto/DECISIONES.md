@@ -26,8 +26,8 @@ Decididas el 2026-12-06.
 - **Estados:** Borrador → Publicada → Cerrada, y se puede reabrir. "Suspendida" solo la pone un
   admin (todavía no hay pantalla de admin para suspender). Solo se eliminan los borradores.
 - **Empresa pendiente:** puede crear borradores; solo una empresa aprobada publica.
-- **Permisos:** el owner y los reclutadores activos editan cualquier oferta de su empresa. Se guarda
-  quién la creó.
+- **Permisos:** desde el 2026-12-14 dependen del rol interno (ver [Roles de empresa](#roles-de-empresa)):
+  ver, borradores, publicar y eliminar por separado. Se guarda quién creó la oferta.
 - **Explorar:** muestra las ofertas publicadas a las que el estudiante aún no postuló (desde el
   2026-12-07; las postuladas, incluso retiradas, solo se ven en "Mis postulaciones"). Orden: primero los tipos que le interesan al
   estudiante, luego por compatibilidad, luego las más recientes. No se filtra por carrera, solo
@@ -61,8 +61,14 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   - Perfil de empresa: editar datos y logo.
   - Mis Ofertas: ver · crear y editar borradores · publicar, cerrar y reabrir · eliminar borradores.
   - Candidatos: ver · cambiar estado (entrevista, seleccionar, rechazar).
+  - Documentos SS: ver documentos · generar y cargar documentos.
+  - Mensajes: ver conversaciones · enviar mensajes.
   - Equipo: invitar y desactivar miembros · asignar roles · crear, editar y borrar roles.
-  - Documentos SS y Mensajes se agregan cuando existan esas pantallas.
+  - Los roles que ya existían recibieron los permisos de Documentos SS y Mensajes (antes los veía
+    todo miembro con rol), para que nadie perdiera acceso.
+- **Regla (pedida el 2026-12-15):** toda pantalla o función nueva de empresa se agrega con sus
+  permisos para los roles: `CompanyPermission` (constantes, `GROUPS`, `REQUIRES`), la ruta con
+  `company.can`, `utils/permisos.js` (y su `REQUIERE`) y el menú o los botones que dependan de ellos.
 - **Borrador → publicar:** solo con permisos separados (el Jr. guarda borradores; quien tenga
   "publicar" los ve en Mis Ofertas › Borradores y los publica). Sin estado "En revisión".
 - **Alcance:** con permiso de ver, se ve todo lo de la empresa (no solo lo propio).
@@ -74,9 +80,29 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   cuando exista ese módulo.
 - **Borrar un rol** que tiene miembros: no se permite hasta reasignarlos.
 - **Reclutadores existentes** (rol "recruiter" de antes): pasan a Miembro y el owner les asigna rol.
-- **Admin:** página de detalle de empresa (datos a un lado; roles y miembros al otro), CRUD de
-  roles de esa empresa, cambiar el rol de un miembro, transferir el owner a otro miembro y
-  activar/desactivar miembros.
+- **Admin:** página de detalle de empresa con pestañas "Información y miembros" y "Roles" (para que
+  cada vista quepa sin desplazarse), CRUD de roles de esa empresa, cambiar el rol de un miembro,
+  transferir el owner a otro miembro y activar/desactivar miembros. La lista "Revisión de Empresas"
+  abre con el filtro "Todas"; el aviso de pendientes del panel enlaza con el filtro "Pendientes".
+- **Pantalla de roles** (empresa y admin, 2026-12-14): lista de roles a la izquierda (con buscador;
+  Propietario y Miembro aparecen como fijos, solo lectura) y el rol elegido a la derecha, editable en
+  el lugar con una matriz de permisos por pantalla (casilla "Todo" por fila). Sin modales. Rol con
+  descripción opcional, Duplicar, y al crear se puede partir de una plantilla.
+- **Aviso de rol** (esperar rol / hay miembros sin rol): solo en el Dashboard de empresa.
+
+## Edición de perfiles (2026-12-15)
+
+- **Cualquier usuario** (estudiante, miembro de empresa, admin) edita en su perfil: nombres y
+  apellidos, correo y contraseña. El miembro de empresa también su teléfono.
+- **Correo y contraseña** piden la contraseña actual y cierran las sesiones en otros dispositivos
+  (la del navegador actual sigue abierta).
+- **Estudiante:** edita "Sobre mí" (nuevo, opcional, 500 caracteres), intereses (al menos uno) y
+  habilidades (hasta **20**; antes 10). Universidad, carrera y carné **no** se editan desde el perfil.
+- **Empresa** (permiso "Editar datos y logo"): nombre, sector, sitio web, teléfono, "Sobre la
+  empresa" (nuevo, opcional, 1000 caracteres, lo ve el estudiante en el detalle de la oferta) y
+  ubicación (departamento del catálogo de ofertas + municipio). Se quitaron del formulario los
+  campos que no existían (correo RRHH, tamaño, varios sectores).
+- Una empresa aprobada **sigue aprobada** aunque cambie su nombre o sector.
 
 ## Sesión y autenticación
 
@@ -114,7 +140,7 @@ Decididas el 2026-12-07.
 - **Entrevista:** enlace y fecha obligatorios, nota opcional. El estudiante solo la ve. La fecha,
   en el futuro y a más tardar en 6 meses (desde el 2026-12-12).
 - **Visibilidad:** la empresa ve el correo del estudiante solo desde la entrevista. El motivo de
-  rechazo es opcional y lo ve el estudiante. Los reclutadores tienen los mismos permisos que el owner.
+  rechazo es opcional y lo ve el estudiante. Quién puede cambiar el estado lo decide su rol ("Cambiar estado" en Candidatos).
 - **Correos:** al estudiante en entrevista, seleccionado y rechazado. A la empresa, ninguno.
 
 ## Estudiante
@@ -122,6 +148,11 @@ Decididas el 2026-12-07.
 - **2026-12-07:** "Documentos SS" solo aparece en el menú si el estudiante marcó interés en
   Servicio Social (pedido de los revisores).
 - **2026-12-07:** "Mis postulaciones" abre con el filtro "Todas".
+- **Inicio** (2026-12-15): pantalla principal del estudiante y a donde llega al iniciar sesión.
+  Tarjetas: próximas entrevistas, recomendadas (4 de mayor interés/compatibilidad), las compatibles
+  que cierran en 7 días, conteo de postulaciones por estado con últimas novedades, y "Completa tu
+  perfil" (foto, "Sobre mí", 5+ habilidades; desaparece cuando está todo). Explorar ya no tiene el
+  banner de saludo.
 
 ## KPIs de empresa
 

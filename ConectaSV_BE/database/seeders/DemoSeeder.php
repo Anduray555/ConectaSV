@@ -16,6 +16,7 @@ use App\Models\Tag;
 use App\Models\University;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Support\CompanyPermission;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -39,7 +40,9 @@ use RuntimeException;
  *   diego.hernandez@udb.demo   estudiante sin interés en Servicio Social (no ve "Documentos SS");
  *                              fue seleccionado en una oferta que ya se llenó.
  *   carlos.mendez@novatech.demo        owner de NovaTech, con candidatos por revisar.
- *   gabriela.flores@novatech.demo      reclutadora de NovaTech.
+ *   gabriela.flores@novatech.demo      rol "Reclutador" de NovaTech (borradores, candidatos, mensajes; no publica).
+ *   lucia.portillo@educafuturo.demo    Miembro sin rol: ve el aviso de esperar rol (y Mauricio, el
+ *                                      owner, el de asignarlo).
  *   rocio.alvarado@cafemontana.demo    owner de una empresa pendiente de aprobación (para el admin).
  */
 class DemoSeeder extends Seeder
@@ -97,7 +100,7 @@ class DemoSeeder extends Seeder
         $data = [
             ['NovaTech Soluciones', 'Tecnología', 'novatech.demo', '22504100', Company::APPROVED, [
                 ['carlos.mendez', 'Carlos', 'Méndez', CompanyRole::OWNER],
-                ['gabriela.flores', 'Gabriela', 'Flores', CompanyRole::RECRUITER],
+                ['gabriela.flores', 'Gabriela', 'Flores', CompanyRole::MEMBER, 'Reclutador'],
             ]],
             ['Constructora Cuscatlán', 'Industria', 'constructoracuscatlan.demo', '22617788', Company::APPROVED, [
                 ['ernesto.villalta', 'Ernesto', 'Villalta', CompanyRole::OWNER],
@@ -107,7 +110,7 @@ class DemoSeeder extends Seeder
             ]],
             ['Fundación Educa Futuro', 'Gobierno y ONG', 'educafuturo.demo', '22741515', Company::APPROVED, [
                 ['mauricio.cruz', 'Mauricio', 'Cruz', CompanyRole::OWNER],
-                ['lucia.portillo', 'Lucía', 'Portillo', CompanyRole::RECRUITER],
+                ['lucia.portillo', 'Lucía', 'Portillo', CompanyRole::MEMBER],
             ]],
             // Pendiente: aparece en "Revisión de Empresas" del admin para aprobarla en vivo.
             ['Café Montaña Alta', 'Comercio', 'cafemontana.demo', '24401290', Company::PENDING, [
@@ -128,11 +131,26 @@ class DemoSeeder extends Seeder
             ]);
             $company->forceFill(['created_at' => now()->subDays($approved ? 25 : 1)])->save();
 
-            foreach ($members as [$local, $first, $surname, $role]) {
+            // Rol de ejemplo para el recorrido: prepara borradores y atiende candidatos, pero
+            // no publica (eso lo hace el owner).
+            $recruiter = $company->teamRoles()->create([
+                'name' => 'Reclutador',
+                'description' => 'Prepara ofertas como borradores y da seguimiento a los candidatos.',
+                'permissions' => CompanyPermission::normalize([
+                    CompanyPermission::OFFERS_DRAFT,
+                    CompanyPermission::APPLICATIONS_MANAGE,
+                    CompanyPermission::MESSAGES_SEND,
+                ]),
+            ]);
+
+            // Quinto dato opcional: el rol interno. Sin él, un miembro queda como "Miembro".
+            foreach ($members as $member) {
+                [$local, $first, $surname, $role] = $member;
                 $user = $this->user(UserRole::COMPANY, "{$local}@{$domain}", $first, $surname);
                 $company->members()->create([
                     'user_id' => $user->id,
                     'company_role_id' => CompanyRole::where('name', $role)->value('id'),
+                    'team_role_id' => isset($member[4]) ? $recruiter->id : null,
                     'phone' => $phone,
                     'onboarded_at' => now()->subDays(20),
                 ]);

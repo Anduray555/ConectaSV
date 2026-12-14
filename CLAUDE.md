@@ -42,6 +42,9 @@ reportes/       Reportes de avance que entrega el usuario
 
 ## Convenciones
 
+- **Permisos de empresa:** cada pantalla o función nueva de empresa trae sus permisos de rol
+  (`app/Support/CompanyPermission.php`, middleware `company.can` en la ruta, `src/utils/permisos.js`
+  y el menú/botones). Sin eso no se puede dar en los roles. Ver DECISIONES.md › Roles de empresa.
 - **Ant Design solo en pantallas nuevas o que se toquen**; no migrar pantallas viejas por gusto.
   Usar las props de **v6**: Alert `title` (no `message`), Space `orientation` (no `direction`),
   Drawer `size` (no `width`), `destroyOnHidden`, Divider `titlePlacement`.

@@ -49,6 +49,33 @@ class AuthSession
         }
     }
 
+    /**
+     * Cierra las demás sesiones del usuario y deja abierta la de esta petición. Se usa al
+     * cambiar el correo o la contraseña desde el perfil: si alguien más tenía la cuenta abierta
+     * en otro dispositivo, la pierde.
+     */
+    public static function endOthers(User $user): void
+    {
+        $user->tokens()->delete();
+
+        $current = request()->hasSession() ? request()->session()->getId() : null;
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->when($current, fn ($query) => $query->where('id', '!=', $current))
+                ->delete();
+        }
+
+        if (request()->hasSession()) {
+            // Sanctum (AuthenticateSession) guarda el hash de la contraseña en la sesión y la cierra
+            // si cambia: se actualiza para que la sesión actual siga abierta tras el cambio.
+            request()->session()->put('password_hash_'.Auth::getDefaultDriver(), $user->getAuthPassword());
+            request()->session()->regenerate();
+        }
+    }
+
     /** Carga todas las relaciones que UserResource necesita (en pocas consultas). */
     public static function loadProfile(User $user): User
     {
@@ -59,6 +86,7 @@ class AuthSession
             'studentProfile.interests',
             'studentProfile.tags',
             'companyMember.companyRole',
+            'companyMember.teamRole',
             'companyMember.company.sector',
         ]);
     }

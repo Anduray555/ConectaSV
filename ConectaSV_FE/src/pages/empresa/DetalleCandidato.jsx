@@ -4,6 +4,8 @@ import { companyApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
 import { fechaCorta } from '../../utils/ofertas'
 import { ESTADOS_POSTULACION, fechaHora, iniciales } from '../../utils/postulaciones'
+import useAuth from '../../hooks/useAuth'
+import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 // Panel lateral de un candidato. Al abrirlo, una postulación pendiente pasa sola a "En revisión".
 // Acciones mientras siga en proceso: invitar (o reprogramar) a entrevista, seleccionar o rechazar.
@@ -93,6 +95,9 @@ function FormRechazo({ enviando, onEnviar, onCancelar }) {
 }
 
 function DetalleCandidato({ id, onCerrar, onCambio }) {
+  // Entrevistar, seleccionar o rechazar es del permiso "Cambiar estado"; con solo "Ver
+  // candidatos" el panel es de lectura.
+  const puedeGestionar = tienePermiso(useAuth().user, PERMISO.GESTIONAR_CANDIDATOS)
   const { message } = App.useApp()
   const [cargada, setCargada] = useState(null) // { id, postulacion } de la última carga
   const [error, setError] = useState('')
@@ -224,7 +229,7 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
             <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
           )}
 
-          {enProceso && !modo && (
+          {enProceso && !modo && puedeGestionar && (
             <Space wrap className="candidato-acciones">
               <Button onClick={() => setModo('entrevista')}>
                 {p.state === 'interview' ? 'Reprogramar entrevista' : 'Invitar a entrevista'}

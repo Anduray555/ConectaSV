@@ -20,6 +20,7 @@ class InvitationResource extends JsonResource
             'id' => $this->id,
             'email' => $this->email,
             'role' => $this->companyRole->name,
+            'team_role' => $this->teamRole?->only(['id', 'name']), // null = entra como Miembro
             'status' => $this->status(),
             'expires_at' => $this->expires_at->toIso8601String(),
             'created_at' => $this->created_at->toIso8601String(),

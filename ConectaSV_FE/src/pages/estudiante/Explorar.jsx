@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
 import { Alert, Skeleton } from 'antd'
 import { studentOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
@@ -10,11 +9,8 @@ import ModalPostular from '../../components/dashboard/ModalPostular'
 import DetalleOferta from '../../components/dashboard/DetalleOferta'
 import { IconBuscar, IconExplorar } from '../../assets/icons/dashboard/Iconos'
 
-// Ofertas publicadas (GET /student/offers). Ya vienen ordenadas: primero los tipos que le
+// Ofertas publicadas (GET /student/offers). El saludo y el resumen del perfil viven en Inicio. Ya vienen ordenadas: primero los tipos que le
 // interesan al estudiante, luego por compatibilidad y luego las más recientes.
-
-// Con menos habilidades que esto, el saludo invita a completar el perfil.
-const HABILIDADES_SUGERIDAS = 5
 
 const FILTROS = [
   { valor: 'todas', texto: 'Todas' },
@@ -24,11 +20,8 @@ const FILTROS = [
 ]
 
 function Explorar() {
-  const { perfil } = useOutletContext()
   const [ofertas, setOfertas] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  const nombre = perfil?.nombre?.split(' ')[0]
-  const habilidades = perfil?.habilidades ?? []
   const [filtro, setFiltro] = useState('todas')
   const [busqueda, setBusqueda] = useState('')
   const [postulando, setPostulando] = useState(null) // oferta del modal "Postular"
@@ -53,22 +46,6 @@ function Explorar() {
 
   return (
     <section className="explorar">
-      {/* Saludo con un resumen del perfil (datos de la sesión). */}
-      <header className="explorar-hero">
-        <div>
-          <h2>{nombre ? `¡Hola, ${nombre}!` : '¡Hola!'}</h2>
-          <p>Encuentra empleos, prácticas y servicio social que coincidan con tu perfil.</p>
-          <ul>
-            {perfil?.carrera && <li>{perfil.carrera}</li>}
-            {perfil?.universidad && <li>{perfil.universidad}</li>}
-            <li>{habilidades.length} {habilidades.length === 1 ? 'habilidad' : 'habilidades'}</li>
-          </ul>
-        </div>
-        {habilidades.length < HABILIDADES_SUGERIDAS && (
-          <Link to="/dashboard/perfil">Agrega tus habilidades →</Link>
-        )}
-      </header>
-
       <label className="buscador">
         <IconBuscar />
         <input

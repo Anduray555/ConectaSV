@@ -19,6 +19,7 @@ use Database\Seeders\TagCategorySeeder;
 use Database\Seeders\TagSeeder;
 use Database\Seeders\UniversitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Support\CompanyPermission;
 use Tests\TestCase;
 
 /** Ofertas: la empresa las crea y publica; el estudiante las ve en Explorar con su compatibilidad. */
@@ -221,7 +222,11 @@ class OfferTest extends TestCase
     public function test_recruiters_manage_their_company_offers_and_other_companies_get_404(): void
     {
         $recruiter = $this->makeUser(UserRole::COMPANY, 'rh@acme.sv');
-        $this->company->members()->create(['user_id' => $recruiter->id, 'company_role_id' => CompanyRole::where('name', CompanyRole::RECRUITER)->first()->id]);
+        $this->company->members()->create([
+            'user_id' => $recruiter->id,
+            'company_role_id' => CompanyRole::where('name', CompanyRole::MEMBER)->first()->id,
+            'team_role_id' => $this->company->teamRoles()->create(['name' => 'RH', 'permissions' => [CompanyPermission::OFFERS_VIEW, CompanyPermission::OFFERS_DRAFT]])->id,
+        ]);
 
         $id = $this->as($this->owner)->postJson('/api/company/offers', $this->payload())->json('data.id');
 

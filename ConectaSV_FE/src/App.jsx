@@ -13,6 +13,7 @@ import DashboardLayout from './layouts/DashboardLayout'
 import Explorar from './pages/estudiante/Explorar'
 import MisPostulaciones from './pages/estudiante/MisPostulaciones'
 import Mensajes from './pages/estudiante/Mensajes'
+import InicioEstudiante from './pages/estudiante/InicioEstudiante'
 import DocumentosSS from './pages/estudiante/DocumentosSS'
 import MiPerfil from './pages/estudiante/MiPerfil'
 
@@ -20,13 +21,15 @@ import DashboardEmpresa from './pages/empresa/DashboardEmpresa'
 import OfertasEmpresa from './pages/empresa/OfertasEmpresa'
 import CandidatosEmpresa from './pages/empresa/CandidatosEmpresa'
 import DocumentosEmpresa from './pages/empresa/DocumentosEmpresa'
+import MensajesEmpresa from './pages/empresa/MensajesEmpresa'
 import PerfilEmpresa from './pages/empresa/PerfilEmpresa'
 import MiPerfilEmpresa from './pages/empresa/MiPerfilEmpresa'
-import ReclutadoresEmpresa from './pages/empresa/ReclutadoresEmpresa'
+import EquipoEmpresa from './pages/empresa/EquipoEmpresa'
 import PanelAdmin from './pages/admin/PanelAdmin'
 import SoporteAdmin from './pages/admin/SoporteAdmin'
 import UsuariosAdmin from './pages/admin/UsuariosAdmin'
 import EmpresasAdmin from './pages/admin/EmpresasAdmin'
+import DetalleEmpresaAdmin from './pages/admin/DetalleEmpresaAdmin'
 import CatalogosAdmin from './pages/admin/catalogos/CatalogosAdmin'
 import PerfilAdmin from './pages/admin/PerfilAdmin'
 import ProtectedRoute from './components/login_register/ProtectedRoute'
@@ -58,7 +61,8 @@ function App() {
 
         <Route element={<OnboardingGate />}>
           <Route path="/dashboard" element={<DashboardLayout rol="student" />}>
-            <Route index element={<Navigate to="explorar" replace />} />
+            <Route index element={<Navigate to="inicio" replace />} />
+            <Route path="inicio" element={<InicioEstudiante />} />
             <Route path="explorar" element={<Explorar />} />
             <Route path="postulaciones" element={<MisPostulaciones />} />
             <Route path="mensajes" element={<Mensajes />} />
@@ -80,10 +84,12 @@ function App() {
             <Route path="ofertas" element={<OfertasEmpresa />} />
             <Route path="candidatos" element={<CandidatosEmpresa />} />
             <Route path="documentos" element={<DocumentosEmpresa />} />
-            <Route path="mensajes" element={<Mensajes className="empresa-mensajes" />} />
+            <Route path="mensajes" element={<MensajesEmpresa />} />
             <Route path="perfil" element={<PerfilEmpresa />} />
             <Route path="mi-perfil" element={<MiPerfilEmpresa />} />
-            <Route path="reclutadores" element={<ReclutadoresEmpresa />} />
+            <Route path="equipo" element={<EquipoEmpresa />} />
+            {/* Nombre anterior de "Equipo" (por si alguien lo tiene guardado). */}
+            <Route path="reclutadores" element={<Navigate to="/empresa/equipo" replace />} />
           </Route>
         </Route>
       </Route>
@@ -96,6 +102,7 @@ function App() {
           <Route path="soporte" element={<SoporteAdmin />} />
           <Route path="usuarios" element={<UsuariosAdmin />} />
           <Route path="empresas" element={<EmpresasAdmin />} />
+          <Route path="empresas/:id" element={<DetalleEmpresaAdmin />} />
           <Route path="catalogos" element={<CatalogosAdmin />} />
           <Route path="perfil" element={<PerfilAdmin />} />
         </Route>

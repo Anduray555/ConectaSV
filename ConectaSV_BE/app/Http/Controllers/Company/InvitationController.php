@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Invitaciones de la empresa del owner autenticado.
- * Rutas con auth:sanctum + role:company + company.owner.
+ * Invitaciones de la empresa de quien hace la petición.
+ * Rutas con auth:sanctum + role:company + company.can:team.invite.
  */
 class InvitationController extends Controller
 {
@@ -28,7 +28,7 @@ class InvitationController extends Controller
     {
         $invitations = $request->user()->companyMember->company->invitations()
             ->whereNull('accepted_at')
-            ->with(['companyRole', 'inviter.user'])
+            ->with(['companyRole', 'teamRole', 'inviter.user'])
             ->latest()
             ->get();
 
@@ -36,13 +36,19 @@ class InvitationController extends Controller
     }
 
     /**
-     * POST /api/company/invitations — crea una invitación de reclutador.
+     * POST /api/company/invitations — { email?, team_role_id? } crea una invitación.
+     * Sin team_role_id la persona entra como Miembro y espera a que le asignen un rol.
      * Devuelve el link completo SOLO aquí: después el servidor ya no lo conoce (guarda el hash).
      */
     public function store(StoreInvitationRequest $request): JsonResponse
     {
         $member = $request->user()->companyMember;
         $company = $member->company;
+        $teamRole = $request->teamRole();
+
+        if ($teamRole && ! $member->canGrant($teamRole->permissions)) {
+            return response()->json(['message' => TeamRoleController::GRANT_MESSAGE], 403);
+        }
 
         if ($company->invitations()->pending()->count() >= self::MAX_PENDING) {
             return response()->json([
@@ -56,7 +62,8 @@ class InvitationController extends Controller
             'invited_by' => $member->id,
             'email' => $request->validated('email'),
             'token' => $hash,
-            'company_role_id' => CompanyRole::where('name', CompanyRole::RECRUITER)->firstOrFail()->id,
+            'company_role_id' => CompanyRole::idOf(CompanyRole::MEMBER),
+            'team_role_id' => $teamRole?->id,
             'expires_at' => now()->addHours(CompanyInvitation::TTL_HOURS),
         ]);
 
@@ -75,7 +82,7 @@ class InvitationController extends Controller
         }
 
         return response()->json([
-            'invitation' => new InvitationResource($invitation->load(['companyRole', 'inviter.user'])),
+            'invitation' => new InvitationResource($invitation->load(['companyRole', 'teamRole', 'inviter.user'])),
             'link' => $link,
             'email_sent' => $emailSent,
         ], 201);
@@ -90,6 +97,11 @@ class InvitationController extends Controller
 
         if ($invitation->isAccepted()) {
             return response()->json(['message' => 'Esta invitación ya fue aceptada.'], 422);
+        }
+
+        // Tampoco se revoca la invitación a un rol con permisos que uno no tiene.
+        if ($invitation->teamRole && ! $request->user()->companyMember->canGrant($invitation->teamRole->permissions)) {
+            return response()->json(['message' => TeamRoleController::GRANT_MESSAGE], 403);
         }
 
         $invitation->delete();

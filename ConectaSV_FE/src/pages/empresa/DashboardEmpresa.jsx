@@ -11,22 +11,28 @@ import { IconCalendario, IconEquipo, IconPerfil, IconProyecto } from '../../asse
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import useAuth from '../../hooks/useAuth'
 import PrimerosPasos from './PrimerosPasos'
+import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 function DashboardEmpresa() {
   const { empresa } = useOutletContext()
   const { user } = useAuth()
   const miembro = user?.company_member
+  // El Dashboard es de todos los miembros, pero cada sección depende del rol: un Miembro sin
+  // rol solo ve los KPIs (sin enlaces a pantallas que no tiene).
+  const verOfertas = tienePermiso(user, PERMISO.VER_OFERTAS)
+  const verCandidatos = tienePermiso(user, PERMISO.VER_CANDIDATOS)
+  const puedeCrear = tienePermiso(user, PERMISO.BORRADORES) || tienePermiso(user, PERMISO.PUBLICAR)
 
   // Ofertas reales de la empresa (todas; aquí se cuentan y se muestran las publicadas).
   const [ofertas, setOfertas] = useState([])
   const [kpis, setKpis] = useState(null) // null = cargando
   const [recientes, setRecientes] = useState([])
   useEffect(() => {
-    companyOffersApi.list().then(setOfertas).catch(() => {})
+    if (verOfertas) companyOffersApi.list().then(setOfertas).catch(() => {})
     companyApi.summary().then(setKpis).catch(() => {})
     // Ya vienen ordenadas de la más reciente a la más antigua (sin retiradas).
-    companyApplicationsApi.list().then(({ lista }) => setRecientes(lista.slice(0, 4))).catch(() => {})
-  }, [])
+    if (verCandidatos) companyApplicationsApi.list().then(({ lista }) => setRecientes(lista.slice(0, 4))).catch(() => {})
+  }, [verOfertas, verCandidatos])
   const ofertasActivas = ofertas.filter((o) => o.status === 'published')
 
   // KPIs reales (GET /company/summary). Los estudiantes compatibles se ven en la gráfica.
@@ -53,14 +59,21 @@ function DashboardEmpresa() {
       </header>
 
       <div className="empresa-metricas">
-        {metricas.map(({ titulo, numero, detalle, ruta, Icono }) => (
-          <Link className="tarjeta empresa-metrica" to={`/empresa/${ruta}`} key={titulo}>
-            <span className="empresa-metrica-icono" aria-hidden="true"><Icono /></span>
-            <span>{titulo}</span>
-            <strong>{numero ?? '—'}</strong>
-            <small>{detalle}</small>
-          </Link>
-        ))}
+        {metricas.map(({ titulo, numero, detalle, ruta, Icono }) => {
+          const contenido = (
+            <>
+              <span className="empresa-metrica-icono" aria-hidden="true"><Icono /></span>
+              <span>{titulo}</span>
+              <strong>{numero ?? '—'}</strong>
+              <small>{detalle}</small>
+            </>
+          )
+          // Sin permiso para esa pantalla, la tarjeta se muestra pero no es un enlace.
+          const conAcceso = ruta.startsWith('ofertas') ? verOfertas : verCandidatos
+          return conAcceso
+            ? <Link className="tarjeta empresa-metrica" to={`/empresa/${ruta}`} key={titulo}>{contenido}</Link>
+            : <div className="tarjeta empresa-metrica" key={titulo}>{contenido}</div>
+        })}
       </div>
 
       {miembro?.is_owner && miembro.company && (
@@ -78,6 +91,7 @@ function DashboardEmpresa() {
       )}
 
       <div className="empresa-resumen">
+        {verCandidatos && (
         <section className="tarjeta">
           <header className="empresa-seccion-titulo">
             <h3>Aplicantes recientes</h3>
@@ -106,7 +120,9 @@ function DashboardEmpresa() {
             />
           )}
         </section>
+        )}
 
+        {verOfertas && (
         <section className="tarjeta">
           <header className="empresa-seccion-titulo">
             <h3>Mis ofertas</h3>
@@ -116,7 +132,7 @@ function DashboardEmpresa() {
             {ofertasActivas.slice(0, 3).map((o) => (
               <li key={o.id}>
                 <div>
-                  <Link to={`/empresa/candidatos?oferta=${o.id}`}>{o.title}</Link>
+                  {verCandidatos ? <Link to={`/empresa/candidatos?oferta=${o.id}`}>{o.title}</Link> : <strong>{o.title}</strong>}
                   <small>{o.applications_count} {o.applications_count === 1 ? 'aplicante' : 'aplicantes'} · hasta el {fechaCorta(o.application_deadline)}</small>
                 </div>
                 <span className="empresa-estado estado-aceptado">Activa</span>
@@ -130,10 +146,11 @@ function DashboardEmpresa() {
               texto={miembro?.company?.status === 'approved'
                 ? 'Publica tu primera oferta de empleo, práctica o servicio social.'
                 : 'Puedes preparar borradores; podrás publicarlos cuando tu empresa sea aprobada.'}
-              accion={{ texto: miembro?.company?.status === 'approved' ? 'Crear oferta' : 'Preparar un borrador', ruta: '/empresa/ofertas' }}
+              accion={puedeCrear ? { texto: miembro?.company?.status === 'approved' && tienePermiso(user, PERMISO.PUBLICAR) ? 'Crear oferta' : 'Preparar un borrador', ruta: '/empresa/ofertas' } : undefined}
             />
           )}
         </section>
+        )}
       </div>
     </section>
   )

@@ -63,7 +63,7 @@ class ProfileImageTest extends TestCase
     {
         $company = Company::create(['sector_id' => Sector::first()->id, 'name' => 'Empresa S.A.', 'contact_number' => '22901234']);
         $members = [];
-        foreach ([CompanyRole::OWNER, CompanyRole::RECRUITER] as $role) {
+        foreach ([CompanyRole::OWNER, CompanyRole::MEMBER] as $role) {
             $user = $this->makeUser(UserRole::COMPANY, "{$role}@empresa.sv");
             $company->members()->create([
                 'user_id' => $user->id,
@@ -73,7 +73,7 @@ class ProfileImageTest extends TestCase
             $members[$role] = $user;
         }
 
-        return [$company, $members[CompanyRole::OWNER], $members[CompanyRole::RECRUITER]];
+        return [$company, $members[CompanyRole::OWNER], $members[CompanyRole::MEMBER]];
     }
 
     // ---------- Foto de perfil ----------

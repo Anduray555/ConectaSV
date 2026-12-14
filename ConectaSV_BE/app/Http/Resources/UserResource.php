@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\CompanyPermission;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,6 +27,7 @@ class UserResource extends JsonResource
                 'career' => $this->studentProfile->career->only(['id', 'name']),
                 'interests' => $this->studentProfile->interests->map->only(['id', 'name'])->values(),
                 'tags' => TagResource::collection($this->studentProfile->tags),
+                'about' => $this->studentProfile->about,
                 // null = aún no pasa por "Completa tu perfil"; el frontend la muestra.
                 'onboarded_at' => $this->studentProfile->onboarded_at?->toIso8601String(),
             ]),
@@ -34,6 +36,15 @@ class UserResource extends JsonResource
                 'role' => $this->companyMember->companyRole->name,
                 // Atajo para el frontend: muestra u oculta lo que solo puede hacer el owner.
                 'is_owner' => $this->companyMember->isOwner(),
+                // Rol interno (null = Miembro) y sus permisos: el frontend arma el menú y los
+                // botones con esto. La protección real está en la API (company.can).
+                'team_role' => $this->companyMember->teamRole?->only(['id', 'name']),
+                'permissions' => $this->companyMember->permissions(),
+                'waiting_for_role' => $this->companyMember->isWaitingForRole(),
+                // Para el aviso "hay miembros sin rol": solo a quien puede asignar roles.
+                'members_without_role' => $this->companyMember->hasPermission(CompanyPermission::TEAM_ASSIGN)
+                    ? $this->companyMember->company->membersWithoutRole()->count()
+                    : null,
                 // null = el owner aún no pasa por "Invita a tu equipo".
                 'onboarded_at' => $this->companyMember->onboarded_at?->toIso8601String(),
                 'company' => [
@@ -47,6 +58,9 @@ class UserResource extends JsonResource
                     'contact_number' => $this->companyMember->company->contact_number,
                     'sector' => $this->companyMember->company->sector->name,
                     'sector_id' => $this->companyMember->company->sector_id,
+                    'description' => $this->companyMember->company->description,
+                    'department' => $this->companyMember->company->department,
+                    'municipality' => $this->companyMember->company->municipality,
                 ],
             ]),
         ];

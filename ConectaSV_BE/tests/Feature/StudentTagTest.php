@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\Student\SyncStudentTagsRequest;
 use App\Models\Career;
 use App\Models\Tag;
 use App\Models\User;
@@ -156,8 +157,8 @@ class StudentTagTest extends TestCase
 
         // Falta la clave.
         $this->putJson('/api/student/tags', [])->assertUnprocessable()->assertJsonValidationErrors('tag_ids');
-        // Más de 10.
-        $this->putJson('/api/student/tags', ['tag_ids' => $this->tagIds(11)])
+        // Más del máximo (20).
+        $this->putJson('/api/student/tags', ['tag_ids' => $this->tagIds(SyncStudentTagsRequest::MAX_TAGS + 1)])
             ->assertUnprocessable()->assertJsonValidationErrors('tag_ids');
         // Id inexistente.
         $this->putJson('/api/student/tags', ['tag_ids' => [999999]])

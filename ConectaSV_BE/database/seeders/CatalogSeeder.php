@@ -24,7 +24,7 @@ class CatalogSeeder extends Seeder
     {
         $catalogs=[
             [UserRole::class, ['student', 'company', 'admin']],
-            [CompanyRole::class, ['owner', 'recruiter']],
+            [CompanyRole::class, ['owner', 'member']],
             [OfferType::class, ['Trabajo', 'Práctica', 'Servicio Social']],
             [OfferStatus::class, ['Borrador', 'Publicada', 'Cerrada', 'Suspendida']],
             [ApplicationState::class, [

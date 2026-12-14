@@ -1,13 +1,14 @@
 import api from './client'
 
-// Invitaciones de la empresa (solo owner; el backend responde 403 a los reclutadores).
+// Invitaciones de la empresa (permiso "Invitar y desactivar miembros"; si no, 403).
 export const companyInvitationsApi = {
-  // [{ id, email, role, status: 'pending'|'expired', expires_at, created_at, invited_by }]
+  // [{ id, email, role, team_role: { id, name } | null, status: 'pending'|'expired', expires_at, created_at, invited_by }]
   list: () => api.get('/company/invitations').then((r) => r.data.data),
 
-  // email opcional. Devuelve { invitation, link, email_sent }.
+  // email y teamRoleId opcionales (sin rol, entra como Miembro). Devuelve { invitation, link, email_sent }.
   // OJO: `link` solo llega aquí; después el servidor ya no lo conoce (guarda un hash).
-  create: (email) => api.post('/company/invitations', email ? { email } : {}).then((r) => r.data),
+  create: (email, teamRoleId = null) =>
+    api.post('/company/invitations', { ...(email ? { email } : {}), ...(teamRoleId ? { team_role_id: teamRoleId } : {}) }).then((r) => r.data),
 
   revoke: (id) => api.delete(`/company/invitations/${id}`).then((r) => r.data),
 
@@ -17,9 +18,9 @@ export const companyInvitationsApi = {
 
 // Rutas públicas: quien abre el link todavía no tiene cuenta.
 export const publicInvitationsApi = {
-  // { company: { name, sector, logo_url }, email, role, invited_by, expires_at }
+  // { company: { name, sector, logo_url }, email, role, team_role (nombre o null), invited_by, expires_at }
   show: (token) => api.get(`/invitations/${token}`).then((r) => r.data),
 
-  // Crea la cuenta del reclutador. Inicia la sesión y devuelve { user } (igual que login).
+  // Crea la cuenta del invitado. Inicia la sesión y devuelve { user } (igual que login).
   accept: (token, data) => api.post(`/invitations/${token}/accept`, data).then((r) => r.data),
 }

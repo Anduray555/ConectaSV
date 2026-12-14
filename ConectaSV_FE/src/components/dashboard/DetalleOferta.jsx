@@ -73,9 +73,13 @@ function DetalleOferta({ oferta: o, onCerrar, onPostular }) {
 
           <section>
             <h4>Sobre la empresa</h4>
+            {o.company?.description && <p className="detalle-oferta-empresa">{o.company.description}</p>}
             <Descriptions column={1} size="small">
               <Descriptions.Item label="Nombre">{o.company?.name}</Descriptions.Item>
               {o.company?.sector && <Descriptions.Item label="Sector">{o.company.sector}</Descriptions.Item>}
+              {o.company?.department && (
+                <Descriptions.Item label="Ubicación">{[o.company.municipality, o.company.department].filter(Boolean).join(', ')}</Descriptions.Item>
+              )}
               {web && (
                 <Descriptions.Item label="Sitio web">
                   <a href={enlaceWeb} target="_blank" rel="noopener noreferrer">{web}</a>

@@ -2,19 +2,23 @@
 
 use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
+use App\Http\Controllers\Admin\CompanyTeamController as AdminCompanyTeamController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Account\AvatarController;
+use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\InvitationAcceptController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Company\ApplicationController as CompanyApplicationController;
 use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
+use App\Http\Controllers\Company\CompanyProfileController;
 use App\Http\Controllers\Company\InvitationController;
 use App\Http\Controllers\Company\MemberController;
 use App\Http\Controllers\Company\OfferController as CompanyOfferController;
 use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
+use App\Http\Controllers\Company\TeamRoleController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
@@ -52,49 +56,78 @@ Route::prefix('auth')->group(function () {
 
 // Cuenta propia (cualquier rol): foto de perfil.
 Route::prefix('me')->middleware('auth:sanctum')->group(function () {
+    // Perfil propio (cualquier rol). Correo y contraseña piden la contraseña actual.
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/email', [ProfileController::class, 'email'])->middleware('throttle:6,1');
+    Route::put('/password', [ProfileController::class, 'password'])->middleware('throttle:6,1');
+
     Route::post('/avatar', [AvatarController::class, 'store']);
     Route::delete('/avatar', [AvatarController::class, 'destroy']);
 });
 
-// Empresa, solo owner: logo, invitaciones y la pantalla "Invita a tu equipo".
+// ---------- Empresa ----------
+// Lo que puede hacer cada miembro lo decide su rol interno: company.can:<permiso> (ver
+// App\Support\CompanyPermission). El owner tiene todos; un Miembro sin rol, ninguno.
+
+// Solo owner: "Invita a tu equipo" tras el registro y pedir otra revisión si la rechazaron.
 Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.owner'])->group(function () {
-    Route::post('/logo', [CompanyLogoController::class, 'store']);
-    Route::delete('/logo', [CompanyLogoController::class, 'destroy']);
-
-    Route::get('/invitations', [InvitationController::class, 'index']);
-    // throttle: máximo 20 invitaciones por minuto (cada una puede enviar un correo).
-    Route::post('/invitations', [InvitationController::class, 'store'])->middleware('throttle:20,1');
-    Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy']);
-
     Route::post('/onboarding', CompanyOnboardingController::class);
 
     // Empresa rechazada: corrige sus datos y vuelve a quedar pendiente.
     Route::post('/review-request', ReviewRequestController::class);
-
-    Route::get('/members', [MemberController::class, 'index']);
-    Route::patch('/members/{member}/status', [MemberController::class, 'updateStatus']);
 });
 
-// Ofertas de la empresa: owner y reclutadores. Publicar exige empresa aprobada
-// (lo revisa el controlador, porque los borradores sí se permiten a empresas pendientes).
+Route::prefix('company')->middleware(['auth:sanctum', 'role:company'])->group(function () {
+    // Perfil de empresa: sus datos y el logo.
+    Route::put('/profile', [CompanyProfileController::class, 'update'])->middleware('company.can:company.edit');
+    Route::post('/logo', [CompanyLogoController::class, 'store'])->middleware('company.can:company.edit');
+    Route::delete('/logo', [CompanyLogoController::class, 'destroy'])->middleware('company.can:company.edit');
+
+    // Equipo. Ver miembros y roles: cualquier permiso de Equipo (hay que elegir rol al invitar).
+    Route::middleware('company.can:team.invite,team.assign,team.roles')->group(function () {
+        Route::get('/members', [MemberController::class, 'index']);
+        Route::get('/roles', [TeamRoleController::class, 'index']);
+    });
+
+    Route::middleware('company.can:team.invite')->group(function () {
+        Route::patch('/members/{member}/status', [MemberController::class, 'updateStatus']);
+
+        Route::get('/invitations', [InvitationController::class, 'index']);
+        // throttle: máximo 20 invitaciones por minuto (cada una puede enviar un correo).
+        Route::post('/invitations', [InvitationController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy']);
+    });
+
+    Route::patch('/members/{member}/role', [MemberController::class, 'updateRole'])->middleware('company.can:team.assign');
+
+    Route::middleware('company.can:team.roles')->group(function () {
+        Route::post('/roles', [TeamRoleController::class, 'store']);
+        Route::put('/roles/{role}', [TeamRoleController::class, 'update']);
+        Route::delete('/roles/{role}', [TeamRoleController::class, 'destroy']);
+    });
+
+    // KPIs del dashboard: todo miembro, incluso sin rol (el Dashboard es de todos).
+    Route::get('/summary', CompanySummaryController::class);
+});
+
+// Ofertas. Publicar exige empresa aprobada (lo revisa el controlador, porque los borradores sí
+// se permiten a empresas pendientes). Crear y editar se revisan en el controlador: depende de si
+// es borrador o se publica.
 Route::prefix('company/offers')->middleware(['auth:sanctum', 'role:company'])->controller(CompanyOfferController::class)->group(function () {
-    Route::get('/', 'index');
-    Route::post('/', 'store');
-    Route::get('/{offer}', 'show');
-    Route::put('/{offer}', 'update');
-    Route::patch('/{offer}/status', 'updateStatus');
-    Route::delete('/{offer}', 'destroy');
+    Route::get('/', 'index')->middleware('company.can:offers.view');
+    Route::post('/', 'store')->middleware('company.can:offers.draft,offers.publish');
+    Route::get('/{offer}', 'show')->middleware('company.can:offers.view');
+    Route::put('/{offer}', 'update')->middleware('company.can:offers.draft,offers.publish');
+    Route::patch('/{offer}/status', 'updateStatus')->middleware('company.can:offers.publish');
+    Route::delete('/{offer}', 'destroy')->middleware('company.can:offers.delete');
 });
 
-// Candidatos (postulaciones) de la empresa: owner y reclutadores.
+// Candidatos (postulaciones) de la empresa.
 Route::prefix('company/applications')->middleware(['auth:sanctum', 'role:company'])->controller(CompanyApplicationController::class)->group(function () {
-    Route::get('/', 'index');
-    Route::get('/{application}', 'show');
-    Route::patch('/{application}/status', 'updateStatus');
+    Route::get('/', 'index')->middleware('company.can:applications.view');
+    Route::get('/{application}', 'show')->middleware('company.can:applications.view');
+    Route::patch('/{application}/status', 'updateStatus')->middleware('company.can:applications.manage');
 });
-
-// KPIs del dashboard de la empresa (owner y reclutadores).
-Route::get('/company/summary', CompanySummaryController::class)->middleware(['auth:sanctum', 'role:company']);
 
 // Invitaciones, PÚBLICAS: quien abre el link aún no tiene cuenta.
 // throttle: evita que alguien pruebe tokens al azar.
@@ -130,6 +163,17 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     // Revisión de empresas: una empresa nueva queda pendiente hasta que se aprueba.
     Route::get('/companies', [AdminCompanyController::class, 'index']);
     Route::patch('/companies/{company}/review', [AdminCompanyController::class, 'review']);
+
+    // Detalle de empresa: datos, roles internos y miembros.
+    Route::prefix('companies/{company}')->controller(AdminCompanyTeamController::class)->group(function () {
+        Route::get('/', 'show');
+        Route::post('/roles', 'storeRole');
+        Route::put('/roles/{role}', 'updateRole');
+        Route::delete('/roles/{role}', 'destroyRole');
+        Route::patch('/members/{member}/role', 'updateMemberRole');
+        Route::patch('/members/{member}/status', 'updateMemberStatus');
+        Route::post('/owner', 'transferOwnership');
+    });
 
     // Catálogos: universidades -> carreras, sectores y tags.
     Route::prefix('catalogs')->controller(AdminCatalogController::class)->group(function () {

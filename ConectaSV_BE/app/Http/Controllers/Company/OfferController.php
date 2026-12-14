@@ -7,6 +7,7 @@ use App\Http\Requests\Company\SaveOfferRequest;
 use App\Http\Resources\OfferResource;
 use App\Models\Offer;
 use App\Models\OfferStatus;
+use App\Support\CompanyPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -14,8 +15,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Ofertas de la empresa del usuario (auth:sanctum + role:company). Owner y reclutadores
- * pueden crear y editar cualquier oferta de su empresa; se guarda quién la creó.
+ * Ofertas de la empresa del usuario (auth:sanctum + role:company). Se guarda quién la creó.
+ *
+ * Permisos del rol (App\Support\CompanyPermission), revisados en las rutas y aquí:
+ *   - offers.view: ver la lista y el detalle (todas las de la empresa).
+ *   - offers.draft: crear y editar borradores (también duplicar).
+ *   - offers.publish: publicar, cerrar, reabrir y editar las que ya no son borrador.
+ *   - offers.delete: eliminar borradores.
+ * Así un "Reclutador Jr." prepara borradores y otro rol con offers.publish los publica.
  *
  * Ciclo de vida: Borrador -> Publicada -> Cerrada (y se puede reabrir mientras no venza).
  *   - Una empresa pendiente o rechazada puede preparar borradores, pero no publicar.
@@ -57,6 +64,10 @@ class OfferController extends Controller
     public function store(SaveOfferRequest $request): JsonResponse
     {
         $publish = $request->boolean('publish');
+        // Guardar como borrador pide offers.draft; publicar directo, offers.publish.
+        if ($denied = $this->denyWithout($request, $publish ? CompanyPermission::OFFERS_PUBLISH : CompanyPermission::OFFERS_DRAFT)) {
+            return $denied;
+        }
         if ($publish && ($denied = $this->denyIfNotApproved($request))) {
             return $denied;
         }
@@ -98,7 +109,13 @@ class OfferController extends Controller
             return response()->json(['message' => self::FINISHED_MESSAGE], 409);
         }
 
+        // Un borrador se guarda con offers.draft (o se publica con offers.publish). Una oferta ya
+        // publicada o cerrada la ven los estudiantes: solo la edita quien puede publicar.
         $publish = $request->boolean('publish') && $offer->hasStatus(OfferStatus::DRAFT);
+        $needed = $offer->hasStatus(OfferStatus::DRAFT) && ! $publish ? CompanyPermission::OFFERS_DRAFT : CompanyPermission::OFFERS_PUBLISH;
+        if ($denied = $this->denyWithout($request, $needed)) {
+            return $denied;
+        }
         if ($publish && ($denied = $this->denyIfNotApproved($request))) {
             return $denied;
         }
@@ -193,6 +210,19 @@ class OfferController extends Controller
     private function ensureOwnOffer(Request $request, Offer $offer): void
     {
         abort_unless($offer->company_id === $this->companyId($request), 404);
+    }
+
+    private function denyWithout(Request $request, string $permission): ?JsonResponse
+    {
+        if ($request->user()->companyMember->hasPermission($permission)) {
+            return null;
+        }
+
+        return response()->json([
+            'message' => $permission === CompanyPermission::OFFERS_PUBLISH
+                ? 'Tu rol no puede publicar ni modificar ofertas publicadas. Guárdala como borrador para que alguien con ese permiso la publique.'
+                : 'Tu rol no tiene permiso para esta acción.',
+        ], 403);
     }
 
     private function denyIfNotApproved(Request $request): ?JsonResponse

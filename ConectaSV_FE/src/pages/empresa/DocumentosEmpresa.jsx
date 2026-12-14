@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { tiposDocumento } from '../../data/dashboard'
 import { IconDocumentos } from '../../assets/icons/dashboard/Iconos'
+import useAuth from '../../hooks/useAuth'
+import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 const TAMANO_MAXIMO = 10 * 1024 * 1024 // 10 MB
 
@@ -22,7 +24,8 @@ function ItemEstudiante({ expediente, estudiante, activo, onSeleccionar }) {
   )
 }
 
-function TarjetaDocumento({ tipo, doc, habilitado, onVer, onGenerar, onCargar }) {
+// `puedeGestionar` en false (rol con solo "Ver documentos"): se ven los listos, sin generar ni cargar.
+function TarjetaDocumento({ tipo, doc, habilitado, puedeGestionar, onVer, onGenerar, onCargar }) {
   const listo = Boolean(doc?.url)
 
   return (
@@ -41,21 +44,22 @@ function TarjetaDocumento({ tipo, doc, habilitado, onVer, onGenerar, onCargar })
       </div>
 
       <div className="empresa-acciones">
-        {listo ? (
-          <button className="empresa-btn-secundario" onClick={onVer}>Ver</button>
-        ) : (
+        {listo && <button className="empresa-btn-secundario" onClick={onVer}>Ver</button>}
+        {!listo && puedeGestionar && (
           <button disabled={!habilitado} className="empresa-btn-secundario" onClick={onGenerar}>Generar</button>
         )}
-        <label className="empresa-btn-secundario empresa-cargar">
-          {doc ? 'Reemplazar' : 'Cargar PDF'}
-          <input
-            type="file"
-            disabled={!habilitado}
-            accept="application/pdf"
-            aria-label={`Cargar ${tipo.titulo}`}
-            onChange={onCargar}
-          />
-        </label>
+        {puedeGestionar && (
+          <label className="empresa-btn-secundario empresa-cargar">
+            {doc ? 'Reemplazar' : 'Cargar PDF'}
+            <input
+              type="file"
+              disabled={!habilitado}
+              accept="application/pdf"
+              aria-label={`Cargar ${tipo.titulo}`}
+              onChange={onCargar}
+            />
+          </label>
+        )}
       </div>
     </article>
   )
@@ -63,6 +67,7 @@ function TarjetaDocumento({ tipo, doc, habilitado, onVer, onGenerar, onCargar })
 
 function DocumentosEmpresa() {
   const { candidatos, expedientes } = useOutletContext()
+  const puedeGestionar = tienePermiso(useAuth().user, PERMISO.GESTIONAR_DOCUMENTOS)
   const [seleccionado, setSeleccionado] = useState(null)
   const [vista, setVista] = useState(null)
   const [aviso, setAviso] = useState('')
@@ -144,6 +149,7 @@ function DocumentosEmpresa() {
               tipo={tipo}
               doc={documentos[tipo.id]}
               habilitado={Boolean(expediente)}
+              puedeGestionar={puedeGestionar}
               onVer={() => setVista(tipo.id)}
               onGenerar={() => setAviso('La generación de documentos aún no está conectada.')}
               onCargar={cargar}
