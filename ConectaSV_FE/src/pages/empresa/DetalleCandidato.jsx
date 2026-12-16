@@ -1,81 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert, App, Avatar, Button, Descriptions, Drawer, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
 import { companyApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
+import DatosEntrevista from '../../components/dashboard/DatosEntrevista'
+import FormEntrevista from '../../components/empresa/FormEntrevista'
 import { fechaCorta } from '../../utils/ofertas'
-import { ESTADOS_POSTULACION, fechaHora, iniciales } from '../../utils/postulaciones'
+import { ESTADOS_POSTULACION, EN_PROCESO, ETAPA_ENTREVISTAS, iniciales } from '../../utils/postulaciones'
 import useAuth from '../../hooks/useAuth'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 // Panel lateral de un candidato. Al abrirlo, una postulación pendiente pasa sola a "En revisión".
-// Acciones mientras siga en proceso: invitar (o reprogramar) a entrevista, seleccionar o rechazar.
+// Acciones mientras siga en proceso: invitar a la PRIMERA entrevista, seleccionar o rechazar.
+// Las entrevistas siguientes, reprogramar y cancelar se hacen en la pestaña Entrevistas.
 // Seleccionado y Rechazado son definitivos; seleccionar usa un cupo de la oferta.
-
-const EN_PROCESO = ['pending', 'reviewing', 'interview']
-
-// <input type="datetime-local"> usa 'YYYY-MM-DDTHH:mm' en la hora del navegador.
-function aLocal(fecha) {
-  const d = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000)
-  return d.toISOString().slice(0, 16)
-}
-
-// Igual que el backend: en el futuro y a más tardar en 6 meses.
-const MESES_MAX_ENTREVISTA = 6
-const enSeisMeses = () => {
-  const d = new Date()
-  d.setMonth(d.getMonth() + MESES_MAX_ENTREVISTA)
-  return d
-}
-const reglaFechaEntrevista = {
-  validator(_, valor) {
-    if (!valor) return Promise.resolve()
-    const fecha = new Date(valor)
-    if (Number.isNaN(fecha.getTime())) return Promise.reject(new Error('Usa una fecha y hora válidas.'))
-    if (fecha <= new Date()) return Promise.reject(new Error('La entrevista debe ser en el futuro.'))
-    if (fecha > enSeisMeses()) return Promise.reject(new Error(`La entrevista no puede ser en más de ${MESES_MAX_ENTREVISTA} meses.`))
-    return Promise.resolve()
-  },
-}
-
-function FormEntrevista({ postulacion, enviando, onEnviar, onCancelar }) {
-  const [form] = Form.useForm()
-  const actual = postulacion.interview
-
-  return (
-    <Form
-      form={form}
-      layout="vertical"
-      requiredMark="optional"
-      className="candidato-form"
-      initialValues={{
-        interview_url: actual?.url,
-        interview_at: actual ? aLocal(new Date(actual.at)) : undefined,
-        interview_notes: actual?.notes,
-      }}
-      onFinish={(v) => onEnviar(form, {
-        state: 'interview',
-        interview_url: v.interview_url,
-        // Se envía con zona horaria para que el backend guarde la hora correcta.
-        interview_at: new Date(v.interview_at).toISOString(),
-        interview_notes: v.interview_notes,
-      })}
-    >
-      <Form.Item name="interview_url" label="Enlace de la reunión" rules={[{ required: true, message: 'Pon el enlace de la reunión.' }, { type: 'url', message: 'Debe ser un enlace válido (https://...).' }]}>
-        <Input autoFocus placeholder="https://meet.google.com/..." maxLength={500} />
-      </Form.Item>
-      <Form.Item name="interview_at" label="Fecha y hora" rules={[{ required: true, message: 'Indica la fecha y hora.' }, reglaFechaEntrevista]}>
-        <Input type="datetime-local" min={aLocal(new Date())} max={aLocal(enSeisMeses())} />
-      </Form.Item>
-      <Form.Item name="interview_notes" label="Nota para el estudiante">
-        <Input.TextArea rows={3} maxLength={1000} showCount placeholder="Ej. Ten a mano tu portafolio." />
-      </Form.Item>
-      <Space>
-        <Button type="primary" htmlType="submit" loading={enviando}>{actual ? 'Guardar cambios' : 'Enviar invitación'}</Button>
-        <Button onClick={onCancelar}>Cancelar</Button>
-      </Space>
-    </Form>
-  )
-}
 
 function FormRechazo({ enviando, onEnviar, onCancelar }) {
   const [form] = Form.useForm()
@@ -97,7 +35,9 @@ function FormRechazo({ enviando, onEnviar, onCancelar }) {
 function DetalleCandidato({ id, onCerrar, onCambio }) {
   // Entrevistar, seleccionar o rechazar es del permiso "Cambiar estado"; con solo "Ver
   // candidatos" el panel es de lectura.
-  const puedeGestionar = tienePermiso(useAuth().user, PERMISO.GESTIONAR_CANDIDATOS)
+  const { user } = useAuth()
+  const puedeGestionar = tienePermiso(user, PERMISO.GESTIONAR_CANDIDATOS)
+  const veEntrevistas = tienePermiso(user, PERMISO.VER_ENTREVISTAS)
   const { message } = App.useApp()
   const [cargada, setCargada] = useState(null) // { id, postulacion } de la última carga
   const [error, setError] = useState('')
@@ -205,13 +145,19 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
             <p className="candidato-mensaje">{p.cover_letter ?? 'No escribió un mensaje.'}</p>
           </section>
 
-          {p.interview && (
-            <section className="postulacion-entrevista">
-              <div>
-                <strong>Entrevista: {fechaHora(p.interview.at)}</strong>
-                <a href={p.interview.url} target="_blank" rel="noopener noreferrer">{p.interview.url}</a>
-                {p.interview.notes && <p>{p.interview.notes}</p>}
+          {p.interviews.length > 0 && (
+            <section>
+              <h4>Entrevistas ({p.interviews.length})</h4>
+              <div className="entrevista-lista">
+                {[...p.interviews].reverse().map((e, i) => (
+                  <DatosEntrevista key={e.id} entrevista={e} titulo={`Entrevista ${p.interviews.length - i}`} />
+                ))}
               </div>
+              {veEntrevistas && ETAPA_ENTREVISTAS.includes(p.state) && (
+                <p className="candidato-oculto">
+                  Agenda otra, reprograma o deja apuntes desde <Link to="/empresa/entrevistas">Entrevistas</Link>.
+                </p>
+              )}
             </section>
           )}
 
@@ -223,7 +169,12 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
           )}
 
           {enProceso && modo === 'entrevista' && (
-            <FormEntrevista postulacion={p} enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
+            <FormEntrevista
+              textoEnviar="Enviar invitación"
+              enviando={enviando}
+              onEnviar={(form, datos) => cambiar(form, { state: 'interview', ...datos })}
+              onCancelar={() => setModo(null)}
+            />
           )}
           {enProceso && modo === 'rechazo' && (
             <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
@@ -231,9 +182,10 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
 
           {enProceso && !modo && puedeGestionar && (
             <Space wrap className="candidato-acciones">
-              <Button onClick={() => setModo('entrevista')}>
-                {p.state === 'interview' ? 'Reprogramar entrevista' : 'Invitar a entrevista'}
-              </Button>
+              {/* Fuera de la etapa de entrevistas (sin ninguna o con todas canceladas) se invita desde aquí. */}
+              {!ETAPA_ENTREVISTAS.includes(p.state) && (
+                <Button onClick={() => setModo('entrevista')}>{p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista'}</Button>
+              )}
               {sinCupos ? (
                 <Tooltip title="Ya no quedan cupos en esta oferta. Edítala para agregar más.">{botonSeleccionar}</Tooltip>
               ) : (

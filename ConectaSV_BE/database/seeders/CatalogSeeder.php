@@ -29,7 +29,9 @@ class CatalogSeeder extends Seeder
             [OfferStatus::class, ['Borrador', 'Publicada', 'Cerrada', 'Suspendida']],
             [ApplicationState::class, [
                 'Pendiente', 'En revisión', 'Entrevista',
-                'Seleccionado', 'Rechazado', 'Retirado'
+                'Seleccionado', 'Rechazado', 'Retirado',
+                // Al final para que los ids coincidan con las bases que lo recibieron por migración.
+                'En proceso',
             ]],
             [Sector::class, [
                 'Tecnología', 'Salud', 'Educación', 'Comercio',

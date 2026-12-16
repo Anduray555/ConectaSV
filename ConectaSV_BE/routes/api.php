@@ -10,6 +10,8 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\InvitationAcceptController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Company\ApplicationController as CompanyApplicationController;
+use App\Http\Controllers\Company\CandidateNoteController;
+use App\Http\Controllers\Company\InterviewController;
 use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
 use App\Http\Controllers\Company\CompanyProfileController;
@@ -127,6 +129,26 @@ Route::prefix('company/applications')->middleware(['auth:sanctum', 'role:company
     Route::get('/', 'index')->middleware('company.can:applications.view');
     Route::get('/{application}', 'show')->middleware('company.can:applications.view');
     Route::patch('/{application}/status', 'updateStatus')->middleware('company.can:applications.manage');
+});
+
+// Pestaña Entrevistas: entrevistas agendadas (la primera se da desde Candidatos) y apuntes de
+// los entrevistadores, cada acción con su permiso.
+Route::middleware(['auth:sanctum', 'role:company'])->prefix('company')->group(function () {
+    Route::controller(InterviewController::class)->prefix('interviews')->group(function () {
+        Route::get('/', 'index')->middleware('company.can:interviews.view');
+        Route::get('/applications/{application}', 'show')->middleware('company.can:interviews.view');
+        Route::post('/applications/{application}', 'store')->middleware('company.can:interviews.manage');
+        Route::patch('/applications/{application}/status', 'decide')->middleware('company.can:interviews.manage');
+        Route::put('/{interview}', 'update')->middleware('company.can:interviews.manage');
+        Route::patch('/{interview}/cancel', 'cancel')->middleware('company.can:interviews.manage');
+    });
+
+    Route::controller(CandidateNoteController::class)->group(function () {
+        Route::get('/interviews/applications/{application}/notes', 'index')->middleware('company.can:notes.view');
+        Route::post('/interviews/applications/{application}/notes', 'store')->middleware('company.can:notes.create');
+        Route::put('/notes/{note}', 'update')->middleware('company.can:notes.update');
+        Route::delete('/notes/{note}', 'destroy')->middleware('company.can:notes.delete');
+    });
 });
 
 // Invitaciones, PÚBLICAS: quien abre el link aún no tiene cuenta.

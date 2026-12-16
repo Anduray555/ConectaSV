@@ -7,35 +7,35 @@ use App\Http\Requests\Company\UpdateApplicationStatusRequest;
 use App\Http\Resources\CompanyApplicationResource;
 use App\Models\Application;
 use App\Models\ApplicationState;
-use App\Models\Offer;
-use App\Models\OfferStatus;
 use App\Notifications\ApplicationStatusNotification;
+use App\Notifications\InterviewNotification;
+use App\Support\ApplicationFlow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Throwable;
 
 /**
- * Candidatos de la empresa (auth:sanctum + role:company). Owner y reclutadores los
- * gestionan igual, como las ofertas.
+ * Candidatos de la empresa (auth:sanctum + role:company + company.can).
  *
- * Reglas:
+ * Reglas (las de seleccionar y rechazar, en App\Support\ApplicationFlow):
  *   - Abrir una postulación pendiente la pasa sola a "En revisión".
  *   - Se puede saltar pasos, pero Seleccionado y Rechazado son definitivos.
- *   - Seleccionar usa un cupo; sin cupos libres no se puede. Al usar el último, la oferta
- *     se cierra sola y los demás candidatos quedan como estaban (la empresa decide).
  *   - Las postulaciones de ofertas cerradas o vencidas se siguen gestionando.
  */
 class ApplicationController extends Controller
 {
-    /** GET /api/company/applications?offer=&state= — sin `state` no incluye las retiradas. */
+    /**
+     * GET /api/company/applications?offer=&state= — sin `state` no incluye las retiradas;
+     * `state=all` trae todas (Candidatos filtra en el navegador por varios estados a la vez).
+     * Orden: de mayor a menor compatibilidad (pedido del usuario el 2026-12-15).
+     */
     public function index(Request $request): AnonymousResourceCollection
     {
+        Application::markInProcess();
         $request->validate([
             'offer' => ['nullable', 'integer'],
-            'state' => ['nullable', Rule::in(array_values(Application::STATE_KEYS))],
+            'state' => ['nullable', Rule::in([...array_values(Application::STATE_KEYS), 'all'])],
         ]);
         $companyId = $this->companyId($request);
         $stateName = array_search($request->input('state'), Application::STATE_KEYS, true);
@@ -56,16 +56,18 @@ class ApplicationController extends Controller
             });
 
         $applications = $base
-            ->when(
+            ->when($request->input('state') !== 'all', fn ($q) => $q->when(
                 $stateName,
                 fn ($q) => $q->where('application_state_id', ApplicationState::idOf($stateName)),
                 fn ($q) => $q->where('application_state_id', '!=', ApplicationState::idOf(ApplicationState::WITHDRAWN)),
-            )
-            ->with($this->relations())
-            ->latest()
-            ->orderByDesc('id')
+            ))
+            ->with(self::relations())
             ->get()
-            ->each(fn (Application $a) => $this->addMatch($a));
+            ->each->addMatch()
+            // Los más compatibles primero (la compatibilidad se calcula aquí, no en SQL); a igual
+            // compatibilidad, el que postuló más recientemente.
+            ->sortBy([['match', 'desc'], ['created_at', 'desc'], ['id', 'desc']])
+            ->values();
 
         return CompanyApplicationResource::collection($applications)->additional(['meta' => ['counts' => $counts]]);
     }
@@ -74,100 +76,58 @@ class ApplicationController extends Controller
     public function show(Request $request, Application $application): CompanyApplicationResource
     {
         $this->ensureOwn($request, $application);
+        Application::markInProcess();
 
         if ($application->hasState(ApplicationState::PENDING)) {
             $application->update(['application_state_id' => ApplicationState::idOf(ApplicationState::REVIEWING)]);
         }
 
-        return new CompanyApplicationResource($this->addMatch($application->fresh()->load($this->relations())));
+        return new CompanyApplicationResource($application->fresh()->load(self::relations())->addMatch());
     }
 
-    /** PATCH /api/company/applications/{application}/status — state: interview | selected | rejected */
+    /**
+     * PATCH /api/company/applications/{application}/status — state: interview | selected | rejected
+     * "interview" es solo la PRIMERA entrevista: las siguientes, reprogramar y cancelar se hacen en
+     * la pestaña Entrevistas, con sus propios permisos.
+     */
     public function updateStatus(UpdateApplicationStatusRequest $request, Application $application): CompanyApplicationResource|JsonResponse
     {
         $this->ensureOwn($request, $application);
         $target = array_search($request->validated('state'), Application::STATE_KEYS, true);
+        $user = $request->user();
 
-        $error = DB::transaction(function () use ($request, $application, $target) {
-            // Bloquea la oferta: dos personas seleccionando a la vez no pueden pasarse del cupo.
-            $offer = Offer::whereKey($application->offer_id)->lockForUpdate()->first();
-            $application->refresh()->load('state');
-
-            if (! $application->isInProgress()) {
-                return 'Esta postulación ya tiene una decisión final y no se puede cambiar.';
+        if ($target === ApplicationState::INTERVIEW) {
+            // Con una entrevista activa (realizada o pendiente) la siguiente va por Entrevistas. Si
+            // todas se cancelaron, la postulación volvió a "En revisión" y se invita de nuevo aquí.
+            if ($application->interviews()->active()->exists()) {
+                return response()->json(['message' => 'Este candidato ya tiene entrevistas: agenda la siguiente desde la pestaña Entrevistas.'], 409);
             }
-
-            if ($target === ApplicationState::SELECTED && $offer->remainingSlots() === 0) {
-                return 'Ya no quedan cupos en esta oferta.';
+            $result = ApplicationFlow::scheduleInterview($application, $request->interviewData(), $user);
+            if (is_string($result)) {
+                return response()->json(['message' => $result], 409);
             }
-
-            $application->update([
-                'application_state_id' => ApplicationState::idOf($target),
-                'decided_by' => $request->user()->id,
-                'decided_at' => now(),
-                ...match ($target) {
-                    ApplicationState::INTERVIEW => [
-                        'interview_url' => $request->validated('interview_url'),
-                        'interview_at' => $request->date('interview_at'),
-                        'interview_notes' => $request->validated('interview_notes'),
-                    ],
-                    ApplicationState::REJECTED => ['rejection_reason' => $request->validated('rejection_reason')],
-                    default => [],
-                },
-            ]);
-
-            // Con el último cupo usado, la oferta deja de recibir postulaciones.
-            if ($target === ApplicationState::SELECTED && $offer->hasStatus(OfferStatus::PUBLISHED) && $offer->remainingSlots() === 0) {
-                $offer->update(['offer_status_id' => OfferStatus::idOf(OfferStatus::CLOSED), 'closed_at' => now()]);
+            $result->load('application.offer.company');
+            ApplicationFlow::notifyLater($application->studentProfile->user, new InterviewNotification($result, InterviewNotification::SCHEDULED));
+        } else {
+            $error = ApplicationFlow::decide($application, $target, $user, $request->validated('rejection_reason'));
+            if ($error) {
+                return response()->json(['message' => $error], 409);
             }
-
-            return null;
-        });
-
-        if ($error) {
-            return response()->json(['message' => $error], 409);
+            $application = $application->fresh()->load(['state', 'offer.company']);
+            ApplicationFlow::notifyLater($application->studentProfile->user, new ApplicationStatusNotification($application));
         }
 
-        $application = $application->fresh()->load([...$this->relations(), 'offer.company']);
-        $this->notifyStudent($application);
-
-        return new CompanyApplicationResource($this->addMatch($application));
+        return new CompanyApplicationResource($application->fresh()->load(self::relations())->addMatch());
     }
 
-    /**
-     * El correo se envía después de responder: así la empresa no espera los segundos que
-     * tarda el servidor de correo. Si falla, el cambio de estado igual queda guardado.
-     */
-    private function notifyStudent(Application $application): void
-    {
-        $user = $application->studentProfile->user;
-
-        dispatch(function () use ($user, $application) {
-            try {
-                $user->notify(new ApplicationStatusNotification($application));
-            } catch (Throwable $e) {
-                report($e);
-            }
-        })->afterResponse();
-    }
-
-    private function relations(): array
+    /** Lo que necesita CompanyApplicationResource (también lo usa la pestaña Entrevistas). */
+    public static function relations(): array
     {
         return [
-            'state', 'decider',
+            'state', 'decider', 'interviews',
             'offer' => fn ($q) => $q->withApplicationCounts()->with(['type', 'tags:id']),
             'studentProfile' => fn ($q) => $q->with(['user', 'university', 'career', 'tags']),
         ];
-    }
-
-    /** Compatibilidad del estudiante con la oferta (el mismo cálculo que ve en Explorar). */
-    private function addMatch(Application $application): Application
-    {
-        $studentTagIds = $application->studentProfile->tags->pluck('id');
-        $application->match = $application->offer->matchFor($studentTagIds);
-        $application->matched_tag_ids = $application->offer->tags->pluck('id')->intersect($studentTagIds)->values();
-
-        return $application;
     }
 
     private function companyId(Request $request): int

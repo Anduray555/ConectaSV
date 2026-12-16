@@ -4,6 +4,10 @@ import { studentOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
 import { claveTipo } from '../../utils/ofertas'
 import TarjetaOferta from '../../components/dashboard/TarjetaOferta'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
+import Paginacion from '../../components/dashboard/Paginacion'
+import usePaginacion from '../../hooks/usePaginacion'
+import usePorPagina from '../../hooks/usePorPagina'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import ModalPostular from '../../components/dashboard/ModalPostular'
 import DetalleOferta from '../../components/dashboard/DetalleOferta'
@@ -12,17 +16,17 @@ import { IconBuscar, IconExplorar } from '../../assets/icons/dashboard/Iconos'
 // Ofertas publicadas (GET /student/offers). El saludo y el resumen del perfil viven en Inicio. Ya vienen ordenadas: primero los tipos que le
 // interesan al estudiante, luego por compatibilidad y luego las más recientes.
 
-const FILTROS = [
-  { valor: 'todas', texto: 'Todas' },
-  { valor: 'empleo', texto: 'Empleos' },
-  { valor: 'practica', texto: 'Prácticas' },
-  { valor: 'servicio', texto: 'Servicio Social' },
+// Filtros con la barra compartida (BarraFiltros): buscador y tipo de oferta (varios).
+const TIPOS = [
+  { value: 'empleo', label: 'Empleos' },
+  { value: 'practica', label: 'Prácticas' },
+  { value: 'servicio', label: 'Servicio Social' },
 ]
 
 function Explorar() {
   const [ofertas, setOfertas] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  const [filtro, setFiltro] = useState('todas')
+  const [tipos, setTipos] = useState([])
   const [busqueda, setBusqueda] = useState('')
   const [postulando, setPostulando] = useState(null) // oferta del modal "Postular"
   const [detalleId, setDetalleId] = useState(null) // oferta abierta en el panel lateral
@@ -38,44 +42,35 @@ function Explorar() {
 
   // La lista visible se calcula a partir del estado; no se guarda aparte.
   const lista = ofertas ?? []
-  const visibles = lista.filter((o) => {
-    const coincideTipo = filtro === 'todas' || claveTipo(o.type.name) === filtro
-    const textoOferta = [o.title, o.company?.name, o.department, o.municipality, ...o.tags.map((t) => t.name)].join(' ').toLowerCase()
-    return coincideTipo && textoOferta.includes(busqueda.trim().toLowerCase())
-  })
+  const texto = busqueda.trim().toLowerCase()
+  const porTexto = lista.filter((o) =>
+    [o.title, o.company?.name, o.department, o.municipality, ...o.tags.map((t) => t.name)].join(' ').toLowerCase().includes(texto))
+  const visibles = porTexto.filter((o) => !tipos.length || tipos.includes(claveTipo(o.type.name)))
+  // Paginación del tamaño de la pantalla (regla de todas las listas).
+  const [refLista, porPagina] = usePorPagina({ selector: '.oferta' })
+  const paginacion = usePaginacion(visibles, porPagina, `${texto}|${tipos}`)
+
+  const facetas = [{
+    clave: 'tipo', etiqueta: 'Tipo de oferta', multiple: true, valor: tipos, onChange: setTipos,
+    opciones: TIPOS.map((t) => ({ ...t, conteo: porTexto.filter((o) => claveTipo(o.type.name) === t.value).length })),
+  }]
 
   return (
     <section className="explorar">
-      <label className="buscador">
-        <IconBuscar />
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar roles, empresas, habilidades..."
-        />
-      </label>
-
-      <menu className="filtros">
-        {FILTROS.map((f) => (
-          <li key={f.valor}>
-            <button
-              type="button"
-              className={filtro === f.valor ? 'activo' : ''}
-              onClick={() => setFiltro(f.valor)}
-            >
-              {f.texto}
-            </button>
-          </li>
-        ))}
-      </menu>
+      <BarraFiltros
+        busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar roles, empresas, habilidades...' }}
+        facetas={facetas}
+      />
 
       {error && <Alert type="error" showIcon title={error} />}
       {ofertas === null && <div className="tarjeta"><Skeleton avatar active /></div>}
 
-      {visibles.map((o) => (
-        <TarjetaOferta key={o.id} oferta={o} onAbrir={(x) => setDetalleId(x.id)} onPostular={setPostulando} />
-      ))}
+      <div ref={refLista} className="lista-paginada">
+        {paginacion.visibles.map((o) => (
+          <TarjetaOferta key={o.id} oferta={o} onAbrir={(x) => setDetalleId(x.id)} onPostular={setPostulando} />
+        ))}
+      </div>
+      <Paginacion paginacion={paginacion} unidad={['oferta', 'ofertas']} />
 
       {/* Se busca por id en la lista: al postular desde el panel, la oferta sale de la lista y el panel se cierra. */}
       <DetalleOferta

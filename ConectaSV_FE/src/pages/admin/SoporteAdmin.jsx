@@ -1,36 +1,15 @@
 import { useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { IconEnviar, IconMensajes } from '../../assets/icons/dashboard/Iconos'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
 
 const ESTADOS = { abierto: 'Abierto', proceso: 'En proceso', resuelto: 'Resuelto' }
 
-const FILTROS_ESTADO = [['todos', 'Todos'], ...Object.entries(ESTADOS)]
-
-const FILTROS_TIPO = [
-  ['todos', 'Todos los usuarios'],
-  ['estudiante', 'Estudiantes'],
-  ['empresa', 'Empresas'],
+// Filtros con la barra compartida (BarraFiltros): buscador, estado y tipo de usuario.
+const TIPOS = [
+  { value: 'estudiante', label: 'Estudiantes' },
+  { value: 'empresa', label: 'Empresas' },
 ]
-
-// Fila de botones de filtro; `opciones` es una lista de [valor, texto].
-function Filtros({ opciones, valor, onCambiar }) {
-  return (
-    <menu className="filtros">
-      {opciones.map(([opcion, texto]) => (
-        <li key={opcion}>
-          <button
-            type="button"
-            aria-pressed={valor === opcion}
-            className={valor === opcion ? 'activo' : ''}
-            onClick={() => onCambiar(opcion)}
-          >
-            {texto}
-          </button>
-        </li>
-      ))}
-    </menu>
-  )
-}
 
 function TarjetaTicket({ ticket, seleccionado, onSeleccionar }) {
   return (
@@ -91,15 +70,25 @@ function SoporteAdmin() {
   const [params] = useSearchParams()
 
   const [seleccionado, setSeleccionado] = useState(params.get('ticket'))
-  const [estado, setEstado] = useState('todos')
-  const [tipo, setTipo] = useState('todos')
+  const [estado, setEstado] = useState('')
+  const [tipo, setTipo] = useState('')
+  const [busqueda, setBusqueda] = useState('')
   const [borradores, setBorradores] = useState({})
 
   // TODO BACKEND: consultar tickets filtrados y paginados; cargar mensajes del ticket
   // seleccionado, marcarlo como leído y actualizar por polling/WebSocket autorizado.
+  const texto = busqueda.trim().toLowerCase()
   const visibles = datos.tickets.filter((t) =>
-    (estado === 'todos' || t.estado === estado) && (tipo === 'todos' || t.tipo === tipo),
+    (!estado || t.estado === estado) && (!tipo || t.tipo === tipo)
+    && (!texto || `${t.nombre} ${t.asunto}`.toLowerCase().includes(texto)),
   )
+  const facetas = [
+    {
+      clave: 'estado', etiqueta: 'Estado', valor: estado, onChange: setEstado, todas: 'Todos',
+      opciones: Object.entries(ESTADOS).map(([value, label]) => ({ value, label })),
+    },
+    { clave: 'tipo', etiqueta: 'Usuario', valor: tipo, onChange: setTipo, todas: 'Todos', opciones: TIPOS },
+  ]
   const ticket = visibles.find((t) => String(t.id) === String(seleccionado))
   const ticketId = ticket?.id
   const borrador = ticketId == null ? '' : borradores[ticketId] || ''
@@ -124,8 +113,10 @@ function SoporteAdmin() {
   return (
     <section className="admin-soporte" aria-label="Soporte">
       <aside className="admin-tickets">
-        <Filtros opciones={FILTROS_ESTADO} valor={estado} onCambiar={setEstado} />
-        <Filtros opciones={FILTROS_TIPO} valor={tipo} onCambiar={setTipo} />
+        <BarraFiltros
+          busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar por nombre o asunto...' }}
+          facetas={facetas}
+        />
 
         <div className="admin-ticket-lista">
           {visibles.map((t) => (

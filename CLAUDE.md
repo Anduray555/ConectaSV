@@ -51,6 +51,9 @@ reportes/       Reportes de avance que entrega el usuario
 - Modales/Drawers con formulario: `<button type="submit" hidden />` para que Enter envíe, y
   `autoFocus` en el primer campo.
 - Fechas en formularios: `<Input type="date">` con strings `YYYY-MM-DD` (dayjs no está instalado).
+- **Listas:** filtros con `components/dashboard/BarraFiltros` (buscador + facetas + "Filtros activos")
+  y paginación adaptada al alto de la pantalla: `usePorPagina` + `usePaginacion` + `Paginacion`, o
+  `TablaPaginada` en vez de `Table`. Toda lista nueva va así (DECISIONES.md › Frontend).
 - Comentarios del código en español, explicando el porqué de las reglas de negocio.
 - Lint: `react-hooks/set-state-in-effect` (derivar en vez de copiar estado en efectos) y
   `react-refresh/only-export-components` (hooks en su propio archivo).

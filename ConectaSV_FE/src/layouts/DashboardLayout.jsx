@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Alert, Button, Tooltip } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
-import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo } from '../assets/icons/dashboard/Iconos'
+import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo, IconCalendario } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -67,6 +67,7 @@ const DASHBOARDS = {
       { to: '/empresa/dashboard', texto: 'Dashboard', titulo: 'Dashboard', icono: <IconExplorar /> },
       { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto />, mostrar: (user) => tienePermiso(user, PERMISO.VER_OFERTAS) },
       { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil />, mostrar: (user) => tienePermiso(user, PERMISO.VER_CANDIDATOS) },
+      { to: '/empresa/entrevistas', texto: 'Entrevistas', titulo: 'Entrevistas', icono: <IconCalendario />, mostrar: (user) => tienePermiso(user, PERMISO.VER_ENTREVISTAS) },
       // Documentos SS y Mensajes aún son de demostración, pero ya dependen de sus permisos.
       // Tendrán sus propios permisos cuando existan de verdad.
       { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos />, mostrar: (user) => tienePermiso(user, PERMISO.VER_DOCUMENTOS) },

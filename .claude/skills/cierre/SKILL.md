@@ -1,6 +1,6 @@
 ---
 name: cierre
-description: Cierre de sesión de ConectaSV. Actualiza docs/contexto (estado y decisiones), verifica, y ofrece commit y push para que el otro equipo tenga todo. Úsalo cuando el usuario escriba /cierre o diga que termina la sesión.
+description: Cierre de sesión de ConectaSV. Actualiza docs/contexto (estado y decisiones), verifica, ofrece commit y push para que el otro equipo tenga todo, y apaga backend y frontend. Úsalo cuando el usuario escriba /cierre o diga que termina la sesión.
 ---
 
 # Cierre de sesión
@@ -48,7 +48,17 @@ Si el usuario mostró una preferencia nueva sobre **cómo** trabajar, guardarla 
   código ni el contexto actualizado hasta que lo suba.
 - No subir `.env` ni archivos con secretos.
 
-## 6. Responder
+## 6. Apagar los servidores
 
-Un resumen corto: qué se hizo y cómo se verificó, qué quedó subido y qué no, y con qué conviene
-empezar la próxima sesión. Recordar que en el otro equipo basta con escribir `/inicio`.
+El usuario quiere que se apaguen al cerrar (después del commit y push, o de que diga que no).
+
+1. `preview_list`: detener con `preview_stop` el backend y el frontend que aparezcan ahí (los
+   levantó `/inicio` o Claude durante la sesión).
+2. Si `curl` a `http://127.0.0.1:8000/api/ping` o `http://localhost:5173/` todavía responde, es un
+   servidor que el usuario abrió por su cuenta (p. ej. en su terminal): no matar procesos ajenos,
+   solo avisarle que sigue corriendo.
+
+## 7. Responder
+
+Un resumen corto: qué se hizo y cómo se verificó, qué quedó subido y qué no, que los servidores
+quedaron apagados (o cuál sigue corriendo), y con qué conviene empezar la próxima sesión. Recordar que en el otro equipo basta con escribir `/inicio`.

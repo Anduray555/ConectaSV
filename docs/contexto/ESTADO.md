@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-14 (PC de escritorio: auth, roles de empresa, perfiles e Inicio del estudiante)
+**Última actualización:** 2026-12-15 (PC de escritorio: pestaña Entrevistas, **sin commit todavía**)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -73,6 +73,24 @@ navegador con cuentas temporales `tmp-*` (ya borradas). Reglas en [DECISIONES.md
   `SESSION_LIFETIME` / `SESSION_ENCRYPT` si están), reiniciar Vite y volver a correr el
   `DemoSeeder` si se quieren los roles de demo (Gabriela = "Reclutador", Lucía = sin rol).
 
+## Sesión 2026-12-15, PC de escritorio (sin commit)
+
+Pestaña **Entrevistas** (paso 6), reglas en [DECISIONES.md](DECISIONES.md#entrevistas). Verificado:
+**140 tests** pasan, `pnpm lint` y `pnpm build` OK, probado en el navegador con cuentas `tmp-*` (ya
+borradas): lista y filtros, panel con apuntes, agendar otra (presencial), reprogramar, cancelar
+(pasa a En proceso), Candidatos, matriz de roles, vista del estudiante y miembro de solo lectura.
+
+- Backend: tablas `interviews` y `candidate_notes`, estado "En proceso", `App\Support\ApplicationFlow`
+  (seleccionar/rechazar/agendar, compartido por Candidatos y Entrevistas), `InterviewController`,
+  `CandidateNoteController`, `InterviewNotification`, comando `interviews:mark-in-process`.
+  `InterviewTest` (11 tests). DemoSeeder: Sofía con una entrevista hecha y otra presencial por
+  venir (con apuntes); Kevin "En proceso" en Soporte; el rol "Reclutador" tiene los permisos nuevos.
+- Frontend: `/empresa/entrevistas` (`EntrevistasEmpresa`, `PanelEntrevista`), componentes
+  `FormEntrevista`, `ApuntesCandidato` y `DatosEntrevista`; Candidatos solo da la primera entrevista;
+  Mis postulaciones e Inicio muestran todas las entrevistas. KPI "Entrevistas próximas" enlaza aquí.
+- **En la laptop:** `git pull`, `php artisan migrate` (3 migraciones nuevas; mueven las entrevistas
+  existentes a la tabla nueva) y volver a correr el `DemoSeeder` si se quieren los datos de demo nuevos.
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -96,11 +114,9 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
 **Fase 2, proceso de selección:**
-6. Pestaña "Entrevistas": ordenada por la más próxima; vista del candidato con apuntes del
-   entrevistador guardados en la postulación. **Siguiente.** Antes: preguntas de producto (datos de
-   la entrevista, quién ve los apuntes, qué pasa al terminar) y **sus permisos de rol** (regla de
-   CLAUDE.md: toda función nueva de empresa trae sus permisos).
-7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias).
+6. ~~Pestaña "Entrevistas"~~ hecho el 2026-12-15 (falta commit).
+7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias). **Siguiente.**
+   Antes: preguntas de producto y sus permisos de rol.
 
 **Fase 3, servicio social:**
 8. Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
@@ -109,6 +125,8 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 
 **Fase 4, transversal:**
 9. Notificaciones (entrevistas pendientes, cambios de estado), junto con el correo en cola.
+   Incluir la notificación en la app al **reprogramar una entrevista** (pedida el 2026-12-15; ver
+   el comentario PENDIENTE en `app/Notifications/InterviewNotification.php`).
 10. Calendario de Ant Design con entrevistas, fechas límite y entregas.
 11. Ordenamiento en todos los CRUDs (p. ej. por % de compatibilidad).
 

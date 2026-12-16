@@ -1,10 +1,12 @@
 import api from './client'
 
-// Postulaciones. Estados (state): 'pending' | 'reviewing' | 'interview' | 'selected' | 'rejected' | 'withdrawn'.
+// Postulaciones. Estados (state): 'pending' | 'reviewing' | 'interview' | 'in_process' | 'selected' |
+// 'rejected' | 'withdrawn'. 'in_process' se pone solo cuando pasa la hora de su última entrevista.
+// `interviews`: todas sus entrevistas, de la más antigua a la más reciente (formato en api/interviews.js).
 
 // Estudiante. Cada postulación llega así:
 //   { id, state, cover_letter, created_at, decided_at, withdrawn_at, can_withdraw,
-//     interview: { url, at, notes } | null (solo en entrevista), rejection_reason, offer: {...oferta con company} }
+//     interviews: [...], rejection_reason, offer: {...oferta con company} }
 export const studentApplicationsApi = {
   list: () => api.get('/student/applications').then((r) => r.data.data),
 
@@ -12,12 +14,12 @@ export const studentApplicationsApi = {
   apply: (offerId, coverLetter) =>
     api.post('/student/applications', { offer_id: offerId, cover_letter: coverLetter }).then((r) => r.data.data),
 
-  // Solo mientras siga en proceso (pendiente, en revisión o entrevista).
+  // Solo mientras siga en proceso (pendiente, en revisión, entrevista o en proceso).
   withdraw: (id) => api.patch(`/student/applications/${id}/withdraw`).then((r) => r.data.data),
 }
 
 // Empresa (owner y reclutadores). Cada postulación llega así:
-//   { id, state, cover_letter, created_at, decided_at, decided_by, interview, rejection_reason,
+//   { id, state, cover_letter, created_at, decided_at, decided_by, interviews, rejection_reason,
 //     match, matched_tag_ids, student: { name, avatar_url, email (null antes de la entrevista),
 //     university, career, tags }, offer: { id, title, type, slots, remaining_slots } }
 export const companyApplicationsApi = {
@@ -30,7 +32,7 @@ export const companyApplicationsApi = {
   // Abrir una pendiente la pasa sola a "En revisión".
   get: (id) => api.get(`/company/applications/${id}`).then((r) => r.data.data),
 
-  // data: { state: 'interview', interview_url, interview_at, interview_notes }
+  // data: { state: 'interview', modality, scheduled_at, meeting_url | location, notes } (solo la primera)
   //     | { state: 'selected' } | { state: 'rejected', rejection_reason }
   changeState: (id, data) => api.patch(`/company/applications/${id}/status`, data).then((r) => r.data.data),
 }

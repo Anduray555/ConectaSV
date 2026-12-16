@@ -125,23 +125,85 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   migración completa empieza **solo cuando el usuario lo indique con un mensaje**, aunque los
   revisores la pidan.
 
+- **Filtros de empresa** (2026-12-15, inspirados en la "opción 2" de `ideas_de_context_filters_conectasv.html`):
+  componente `components/empresa/BarraFiltros.jsx` en Candidatos, Entrevistas, Mis Ofertas y
+  Documentos SS. Buscador + un botón por faceta que abre su lista con conteos + fila "Filtros
+  activos" con ✕ y "Limpiar todo". Facetas en la URL (`useFiltrosUrl`); el buscador no.
+  - Candidatos: buscador (nombre o carrera), oferta, estado (varios; sin elegir = todos menos
+    retirados), universidad (varias; salen todas las registradas, con 0 si no hay candidatos) y
+    compatibilidad mínima (50/70/80/100 %).
+  - Entrevistas: buscador, oferta y situación (varias). Mis Ofertas: buscador por título, estado,
+    tipo y modalidad (varios). Documentos SS: buscador y avance del expediente.
+  - Los conteos de cada faceta aplican los demás filtros, no el suyo. Se filtra en el navegador.
+  - El componente vive en `components/dashboard/BarraFiltros.jsx` y también se usa en estudiante
+    (Explorar: buscador + tipo; Mis postulaciones: buscador + situación + estado) y admin
+    (Usuarios: buscador + rol + estado; Empresas: buscador + estado; Soporte: buscador + estado +
+    usuario). En admin el buscador consulta al servidor tras 350 ms sin escribir.
+  - Sin barra: Mensajes (solo un buscador dentro de la lista de chats) y Catálogos del admin.
+- **Paginación de todas las listas** (2026-12-15): se adapta al alto de la pantalla (las filas que
+  caben sin scroll, contando la paginación), va solo abajo y se oculta si todo cabe en una página.
+  Se recalcula al cambiar el tamaño de la ventana; vuelve a la página 1 al cambiar un filtro.
+  Aplica a Candidatos, Entrevistas, Mis Ofertas, Documentos SS, Equipo (miembros, invitaciones y
+  roles), Explorar, Mis postulaciones, Usuarios y Empresas del admin (el servidor pagina, máx. 50),
+  detalle de empresa y Catálogos. Sin paginar: Inicio (resúmenes con tope), Mensajes y Soporte
+  (listas con su propio scroll).
 ## Postulaciones
 
 Decididas el 2026-12-07.
 
 - **Postular:** con el perfil más un mensaje opcional (máx. 1000 caracteres). Cualquier tipo de
   oferta, sin compatibilidad mínima. Una postulación por oferta; quien se retira no vuelve a postular.
-- **Flujo:** Pendiente → En revisión (automático al abrirla la empresa) → Entrevista →
-  Seleccionado / Rechazado. Se pueden saltar pasos. Seleccionado y Rechazado son definitivos.
+- **Flujo:** Pendiente → En revisión (automático al abrirla la empresa) → Entrevista → En proceso
+  (automático, ver [Entrevistas](#entrevistas)) → Seleccionado / Rechazado. Se pueden saltar pasos.
+  Seleccionado y Rechazado son definitivos.
   Retirado lo pone el estudiante mientras siga en proceso. En la UI se dice "Seleccionado".
 - **Cupos:** seleccionar usa un cupo; al llegar a 0 la oferta se cierra sola y los demás candidatos
   quedan como están. No se selecciona sin cupos libres. Una oferta cerrada o vencida no recibe
   postulaciones nuevas, pero las existentes se siguen gestionando.
-- **Entrevista:** enlace y fecha obligatorios, nota opcional. El estudiante solo la ve. La fecha,
-  en el futuro y a más tardar en 6 meses (desde el 2026-12-12).
+- **Entrevista:** ver [Entrevistas](#entrevistas) (desde el 2026-12-15 tiene su propia pestaña).
 - **Visibilidad:** la empresa ve el correo del estudiante solo desde la entrevista. El motivo de
   rechazo es opcional y lo ve el estudiante. Quién puede cambiar el estado lo decide su rol ("Cambiar estado" en Candidatos).
 - **Correos:** al estudiante en entrevista, seleccionado y rechazado. A la empresa, ninguno.
+- **Orden en Candidatos:** de mayor a menor compatibilidad; a igual compatibilidad, la más reciente
+  (2026-12-15). En el filtro de oferta solo salen las publicadas (y la de la URL si viene de Mis Ofertas).
+
+## Entrevistas
+
+Especificación del usuario: nota de Obsidian "Apuntes Darunay/ConectaSV/Especificaciones de
+funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mismo día:
+
+- **Varias entrevistas por postulación** (RR. HH., especialista, jefe...), en la tabla `interviews`.
+  Cada una: modalidad **virtual** (enlace obligatorio) o **presencial** (ubicación obligatoria, texto),
+  fecha en el futuro y a más tardar en 6 meses, nota opcional para el estudiante. Las que existían
+  pasaron como virtuales.
+- **Primera entrevista:** solo desde Candidatos, con "Cambiar estado" de Candidatos. Las siguientes,
+  desde la pestaña Entrevistas.
+- **Pestaña Entrevistas:** por defecto todas, primero las por realizar (la más próxima arriba) y
+  después las anteriores; filtros Todas / Por realizar / Realizadas / Canceladas y por oferta.
+  Sin modal y con dos vistas: al entrar, la lista (con buscador por nombre); al elegir una
+  entrevista, la pantalla cambia al detalle del candidato a todo el ancho (sin la lista ni los
+  filtros), con "Volver a la lista" (pedido el 2026-12-15).
+- **En proceso:** cuando llega la hora de la última entrevista pendiente, la postulación pasa sola a
+  "En proceso" y ahí se queda hasta que la empresa decida. Si se agenda otra entrevista, vuelve a
+  "Entrevista". El estudiante también ve "En proceso" (sin correo). Lo hace `interviews:mark-in-process`
+  cada minuto y también cada pantalla al cargar.
+- **Reprogramar y cancelar:** solo una entrevista que todavía no pasa. Cancelar lleva motivo opcional
+  (lo ve el estudiante). Si no le queda ninguna otra entrevista (ni realizada ni pendiente), la
+  postulación vuelve a **En revisión** y la siguiente se invita otra vez desde Candidatos (cambio del
+  2026-12-15); si ya tuvo una realizada, queda En proceso. Una realizada no se toca: para otra, se
+  agenda una nueva.
+- **Correo al estudiante** al agendar, reprogramar y cancelar. **Pendiente:** al reprogramar, también
+  una notificación dentro de la app (pedida por el usuario; va con el módulo de Notificaciones).
+- **Apuntes** (`candidate_notes`): varios por candidato, con autor, fecha y puntuación opcional de 1 a 5
+  estrellas. Son del estudiante dentro de la empresa (se ven en todas sus postulaciones a ella, con
+  la oferta de origen). El estudiante nunca los ve. Cada quien edita y borra solo los suyos; el owner
+  puede borrar cualquiera. Se muestran en un Collapse (acordeón) a un lado del panel del candidato.
+- **No se asigna entrevistador:** el autor de cada apunte ya dice quién entrevistó.
+- **Permisos** (pantalla "Entrevistas" en la matriz de roles): Ver entrevistas · Agendar otra
+  entrevista, reprogramar, cancelar y cambiar estado · Ver apuntes · Crear apuntes · Editar sus
+  apuntes · Borrar sus apuntes. Los de apuntes requieren "Ver apuntes", y este "Ver entrevistas".
+  Roles que ya existían: con "Ver candidatos" recibieron "Ver entrevistas"; con "Cambiar estado",
+  todos los de Entrevistas.
 
 ## Estudiante
 

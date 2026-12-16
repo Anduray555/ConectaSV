@@ -26,6 +26,13 @@ final class CompanyPermission
     public const APPLICATIONS_VIEW = 'applications.view';
     public const APPLICATIONS_MANAGE = 'applications.manage';
 
+    public const INTERVIEWS_VIEW = 'interviews.view';
+    public const INTERVIEWS_MANAGE = 'interviews.manage';
+    public const NOTES_VIEW = 'notes.view';
+    public const NOTES_CREATE = 'notes.create';
+    public const NOTES_UPDATE = 'notes.update';
+    public const NOTES_DELETE = 'notes.delete';
+
     public const DOCUMENTS_VIEW = 'documents.view';
     public const DOCUMENTS_MANAGE = 'documents.manage';
 
@@ -52,7 +59,16 @@ final class CompanyPermission
         ]],
         ['screen' => 'Candidatos', 'description' => 'Postulaciones de estudiantes a las ofertas', 'permissions' => [
             self::APPLICATIONS_VIEW => 'Ver candidatos',
-            self::APPLICATIONS_MANAGE => 'Cambiar estado (entrevista, seleccionar, rechazar)',
+            self::APPLICATIONS_MANAGE => 'Cambiar estado (primera entrevista, seleccionar, rechazar)',
+        ]],
+        // La primera entrevista se da desde Candidatos; aquí se gestionan las siguientes.
+        ['screen' => 'Entrevistas', 'description' => 'Entrevistas agendadas y apuntes de los entrevistadores', 'permissions' => [
+            self::INTERVIEWS_VIEW => 'Ver entrevistas',
+            self::INTERVIEWS_MANAGE => 'Agendar otra entrevista, reprogramar, cancelar y cambiar estado',
+            self::NOTES_VIEW => 'Ver apuntes',
+            self::NOTES_CREATE => 'Crear apuntes',
+            self::NOTES_UPDATE => 'Editar sus apuntes',
+            self::NOTES_DELETE => 'Borrar sus apuntes',
         ]],
         ['screen' => 'Documentos SS', 'description' => 'Expedientes de servicio social de los estudiantes', 'permissions' => [
             self::DOCUMENTS_VIEW => 'Ver documentos',
@@ -78,6 +94,12 @@ final class CompanyPermission
         self::OFFERS_PUBLISH => self::OFFERS_VIEW,
         self::OFFERS_DELETE => self::OFFERS_VIEW,
         self::APPLICATIONS_MANAGE => self::APPLICATIONS_VIEW,
+        self::INTERVIEWS_MANAGE => self::INTERVIEWS_VIEW,
+        // Los apuntes se ven dentro de la pestaña Entrevistas.
+        self::NOTES_VIEW => self::INTERVIEWS_VIEW,
+        self::NOTES_CREATE => self::NOTES_VIEW,
+        self::NOTES_UPDATE => self::NOTES_VIEW,
+        self::NOTES_DELETE => self::NOTES_VIEW,
         self::DOCUMENTS_MANAGE => self::DOCUMENTS_VIEW,
         self::MESSAGES_SEND => self::MESSAGES_VIEW,
     ];
@@ -110,9 +132,12 @@ final class CompanyPermission
      */
     public static function normalize(array $permissions): array
     {
-        foreach ($permissions as $permission) {
-            if (isset(self::REQUIRES[$permission])) {
-                $permissions[] = self::REQUIRES[$permission];
+        // Las dependencias pueden encadenarse (crear apunte -> ver apuntes -> ver entrevistas).
+        $permissions = array_values($permissions);
+        for ($i = 0; $i < count($permissions); $i++) {
+            $required = self::REQUIRES[$permissions[$i]] ?? null;
+            if ($required && ! in_array($required, $permissions, true)) {
+                $permissions[] = $required;
             }
         }
 

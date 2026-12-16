@@ -1,6 +1,6 @@
 ---
 name: inicio
-description: Inicio de sesión de ConectaSV. Trae lo último de GitHub, lee el estado del proyecto (docs/contexto) y propone con qué seguir. Úsalo cuando el usuario escriba /inicio o abra un chat nuevo preguntando en qué íbamos.
+description: Inicio de sesión de ConectaSV. Trae lo último de GitHub, lee el estado del proyecto (docs/contexto), levanta backend y frontend, y propone con qué seguir. Úsalo cuando el usuario escriba /inicio o abra un chat nuevo preguntando en qué íbamos.
 ---
 
 # Inicio de sesión
@@ -32,12 +32,25 @@ Desde la raíz del repo:
 - Si el pull trajo migraciones nuevas (`ConectaSV_BE/database/migrations`) o cambios en
   `composer.json` / `package.json`, avisar que hay que correr `php artisan migrate`,
   `composer install` o `pnpm install`, y ofrecer hacerlo.
-- No levantar servidores todavía; el usuario suele tenerlos corriendo.
+- Si hacía falta `composer install`, `pnpm install` o `php artisan migrate`, correrlo (con el sí del
+  usuario) **antes** de levantar los servidores.
 
-## 4. Responder
+## 4. Levantar los servidores
+
+El usuario quiere backend y frontend corriendo al empezar.
+
+1. Revisar si ya están arriba: `preview_list`, y `curl` a `http://127.0.0.1:8000/api/ping` y
+   `http://localhost:5173/`. Si responden, usarlos y no levantar otros (el puerto quedaría ocupado).
+2. Si no, `preview_start` con `name: "backend"` y luego `name: "frontend"` (`.claude/launch.json`).
+   Nunca levantarlos con Bash.
+3. Confirmar que ambos responden; si alguno falla, revisar `preview_logs` y decirle al usuario
+   qué pasó.
+
+## 5. Responder
 
 En pocas líneas:
 - Dónde quedamos: lo último hecho y en qué equipo.
+- Que los servidores están corriendo (o qué falló).
 - Qué sigue según `ESTADO.md`, con la recomendación primero.
 - Si `ESTADO.md` tiene "Trabajo a medias", empezar por ahí.
 - Si lo siguiente es un bloque nuevo, hacer las preguntas de producto antes de programar.

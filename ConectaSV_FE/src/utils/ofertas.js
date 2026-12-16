@@ -76,3 +76,15 @@ export function haceCuanto(iso) {
   if (dias < 30) return `hace ${dias} días`
   return `el ${fechaCorta(iso)}`
 }
+
+// Opciones del filtro "oferta" (Candidatos y Entrevistas): solo las publicadas, para no repetir
+// títulos de ofertas cerradas o duplicadas. Si la URL trae otra (p. ej. desde Mis Ofertas, en una
+// cerrada), se agrega esa sola con su estado para que el selector no muestre un número.
+export function opcionesOferta(ofertas, seleccionada = '') {
+  const opciones = ofertas
+    .filter((o) => o.status === 'published')
+    .map((o) => ({ value: String(o.id), label: o.title }))
+  const extra = ofertas.find((o) => String(o.id) === seleccionada && o.status !== 'published')
+  if (extra) opciones.push({ value: String(extra.id), label: `${extra.title} (${ESTADOS_OFERTA[extra.status]?.texto ?? extra.status})` })
+  return opciones
+}

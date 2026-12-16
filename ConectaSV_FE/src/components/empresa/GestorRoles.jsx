@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Alert, App, Badge, Button, Card, Checkbox, Empty, Form, Input, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { parseApiError } from '../../api/errors'
 import { ajustarPermisos } from '../../utils/permisos'
+import Paginacion from '../dashboard/Paginacion'
+import usePaginacion from '../../hooks/usePaginacion'
+import usePorPagina from '../../hooks/usePorPagina'
 
 // Gestión de roles de una empresa en dos columnas (sin modales): a la izquierda la lista de
 // roles con buscador; a la derecha el rol elegido, editable en el lugar, con su matriz de
@@ -46,6 +49,7 @@ export default function GestorRoles({ roles, catalogo, miembrosPorRol, puedeGest
   const [busqueda, setBusqueda] = useState('')
   const [sucio, setSucio] = useState(false)
   const [reinicio, setReinicio] = useState(0) // cambia para volver a cargar el detalle desde lo guardado
+  const [refLista, porPagina] = usePorPagina({ selector: '.roles-item', reserva: 90 })
 
   const puedeDar = (permiso) => !permitidos || permitidos.includes(permiso)
 
@@ -143,6 +147,9 @@ export default function GestorRoles({ roles, catalogo, miembrosPorRol, puedeGest
     ...roles.map((r) => ({ value: `rol-${r.id}`, label: `Igual que "${r.name}"`, permisos: r.permissions })),
   ].map((p) => ({ ...p, permisos: p.permisos.filter(puedeDar) }))
 
+  // Paginación del tamaño de la pantalla (regla de todas las listas).
+  const paginacion = usePaginacion(visibles, porPagina, busqueda)
+
   return (
     <div className="roles-gestor">
       <Card className="roles-lista" size="small">
@@ -158,8 +165,8 @@ export default function GestorRoles({ roles, catalogo, miembrosPorRol, puedeGest
 
         <Input.Search allowClear placeholder="Buscar rol por nombre" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
 
-        <div className="roles-items" role="listbox" aria-label="Roles de la empresa">
-          {visibles.map((e) => (
+        <div ref={refLista} className="roles-items" role="listbox" aria-label="Roles de la empresa">
+          {paginacion.visibles.map((e) => (
             <button
               key={e.id}
               type="button"
@@ -181,6 +188,7 @@ export default function GestorRoles({ roles, catalogo, miembrosPorRol, puedeGest
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No se encontraron roles. Prueba con otro nombre." />
           )}
         </div>
+        <Paginacion paginacion={paginacion} unidad={['rol', 'roles']} />
       </Card>
 
       {detalle && (

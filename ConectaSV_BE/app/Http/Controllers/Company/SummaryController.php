@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Company;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\ApplicationState;
+use App\Models\Interview;
 use App\Models\Offer;
 use App\Models\OfferStatus;
 use Illuminate\Http\JsonResponse;
@@ -83,7 +84,10 @@ class SummaryController extends Controller
         return [
             'active' => $base()->where('application_state_id', '!=', ApplicationState::idOf(ApplicationState::WITHDRAWN))->count(),
             'to_review' => $base()->inStates([ApplicationState::PENDING, ApplicationState::REVIEWING])->count(),
-            'upcoming_interviews' => $base()->inStates([ApplicationState::INTERVIEW])->where('interview_at', '>=', now())->count(),
+            // Entrevistas por realizar (una postulación puede tener varias).
+            'upcoming_interviews' => Interview::active()->where('scheduled_at', '>', now())
+                ->whereHas('application', fn ($q) => $q->inStates(Application::IN_PROGRESS)->whereHas('offer', fn ($o) => $o->where('company_id', $companyId)))
+                ->count(),
             'selected' => $base()->inStates([ApplicationState::SELECTED])->count(),
         ];
     }

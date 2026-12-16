@@ -21,12 +21,8 @@ class StudentApplicationResource extends JsonResource
             'decided_at' => $this->decided_at?->toIso8601String(),
             'withdrawn_at' => $this->withdrawn_at?->toIso8601String(),
             'can_withdraw' => $this->isInProgress(),
-            // Los datos de la entrevista solo importan mientras está en esa etapa.
-            'interview' => $state === ApplicationState::INTERVIEW ? [
-                'url' => $this->interview_url,
-                'at' => $this->interview_at?->toIso8601String(),
-                'notes' => $this->interview_notes,
-            ] : null,
+            // Todas sus entrevistas, incluidas las pasadas y las canceladas (el estudiante solo las ve).
+            'interviews' => $this->interviews->map->toPublicArray()->values(),
             'rejection_reason' => $state === ApplicationState::REJECTED ? $this->rejection_reason : null,
             'offer' => new OfferResource($this->offer),
         ];

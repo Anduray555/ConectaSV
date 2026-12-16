@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Application;
 use App\Models\ApplicationState;
+use App\Models\CandidateNote;
 use App\Models\Career;
 use App\Models\Company;
 use App\Models\CompanyRole;
@@ -35,12 +36,14 @@ use RuntimeException;
  * - No envía correos: crea los registros directamente.
  *
  * Cuentas para el recorrido en vivo:
- *   sofia.ramirez@ues.demo     estudiante con postulaciones en varios estados (una en entrevista)
+ *   sofia.ramirez@ues.demo     estudiante con postulaciones en varios estados (en NovaTech, una
+ *                              entrevista ya hecha y otra presencial por venir, con apuntes)
  *                              e interés en Servicio Social (ve "Documentos SS").
  *   diego.hernandez@udb.demo   estudiante sin interés en Servicio Social (no ve "Documentos SS");
  *                              fue seleccionado en una oferta que ya se llenó.
  *   carlos.mendez@novatech.demo        owner de NovaTech, con candidatos por revisar.
- *   gabriela.flores@novatech.demo      rol "Reclutador" de NovaTech (borradores, candidatos, mensajes; no publica).
+ *   gabriela.flores@novatech.demo      rol "Reclutador" de NovaTech (borradores, candidatos, entrevistas,
+ *                                      apuntes, mensajes; no publica). Kevin está "En proceso" en Soporte.
  *   lucia.portillo@educafuturo.demo    Miembro sin rol: ve el aviso de esperar rol (y Mauricio, el
  *                                      owner, el de asignarlo).
  *   rocio.alvarado@cafemontana.demo    owner de una empresa pendiente de aprobación (para el admin).
@@ -139,6 +142,10 @@ class DemoSeeder extends Seeder
                 'permissions' => CompanyPermission::normalize([
                     CompanyPermission::OFFERS_DRAFT,
                     CompanyPermission::APPLICATIONS_MANAGE,
+                    CompanyPermission::INTERVIEWS_MANAGE,
+                    CompanyPermission::NOTES_CREATE,
+                    CompanyPermission::NOTES_UPDATE,
+                    CompanyPermission::NOTES_DELETE,
                     CompanyPermission::MESSAGES_SEND,
                 ]),
             ]);
@@ -336,16 +343,31 @@ class DemoSeeder extends Seeder
     private function applications(): void
     {
         $interviewAt = fn (int $days, int $hour) => now('America/El_Salvador')->addDays($days)->setTime($hour, 0)->utc();
+        $virtual = fn (int $days, int $hour, string $url, ?string $notes = null) => [
+            'modality' => 'virtual', 'scheduled_at' => $interviewAt($days, $hour), 'meeting_url' => $url, 'notes' => $notes,
+        ];
+
+        // Extras opcionales: 'interviews' => [[datos, creador]] y 'notes' => [[autor, apunte, estrellas]].
 
         // [oferta, estudiante, estado, hace cuántos días postuló, extras]
         $data = [
             // NovaTech · Desarrollador Web Junior: el embudo completo para la demo de la empresa.
             ['web_junior', 'sofia.ramirez@ues.demo', ApplicationState::INTERVIEW, 6, [
                 'cover_letter' => 'Hola, me encanta el desarrollo web y he trabajado con React y Laravel en proyectos de la universidad. Me gustaría aportar y aprender con su equipo.',
-                'interview_url' => 'https://meet.google.com/abc-defg-hij',
-                'interview_at' => $interviewAt(2, 10),
-                'interview_notes' => 'Ten a mano tu portafolio o repositorio de GitHub. La entrevista dura unos 30 minutos.',
                 'decided_by' => 'gabriela.flores@novatech.demo',
+                // Ya pasó la de RR. HH. y tiene otra, presencial, con el jefe del área.
+                'interviews' => [
+                    [$virtual(-3, 10, 'https://meet.google.com/abc-defg-hij', 'Ten a mano tu portafolio o repositorio de GitHub. La entrevista dura unos 30 minutos.'), 'gabriela.flores@novatech.demo'],
+                    [[
+                        'modality' => 'presencial', 'scheduled_at' => $interviewAt(2, 10),
+                        'location' => 'Oficinas de NovaTech, Torre Futura nivel 8, Colonia Escalón, San Salvador',
+                        'notes' => 'Pregunta por Carlos Méndez en recepción. Trae tu DUI.',
+                    ], 'carlos.mendez@novatech.demo'],
+                ],
+                'notes' => [
+                    ['gabriela.flores@novatech.demo', 'Buena comunicación y muy puntual. Mostró un proyecto en React con Laravel bien organizado; le falta experiencia con pruebas automatizadas.', 4],
+                    ['carlos.mendez@novatech.demo', 'Revisé su GitHub antes de la segunda entrevista: commits constantes y buen manejo de ramas. Preguntarle por despliegues.', null],
+                ],
             ]],
             ['web_junior', 'valeria.campos@uca.demo', ApplicationState::REVIEWING, 4, [
                 'cover_letter' => 'Tengo experiencia con React y TypeScript en mi práctica anterior y busco mi primer empleo formal.',
@@ -364,10 +386,13 @@ class DemoSeeder extends Seeder
             ['soporte', 'diego.hernandez@udb.demo', ApplicationState::PENDING, 2, [
                 'cover_letter' => 'Tengo experiencia dando soporte en el laboratorio de computación de mi universidad.',
             ]],
-            ['soporte', 'kevin.martinez@utec.demo', ApplicationState::INTERVIEW, 3, [
-                'interview_url' => 'https://meet.google.com/xyz-uvwt-qrs',
-                'interview_at' => $interviewAt(3, 14),
+            ['soporte', 'kevin.martinez@utec.demo', ApplicationState::IN_PROCESS, 3, [
                 'decided_by' => 'gabriela.flores@novatech.demo',
+                // Su entrevista fue ayer y nadie ha decidido: aparece "En proceso".
+                'interviews' => [[$virtual(-1, 14, 'https://meet.google.com/xyz-uvwt-qrs'), 'gabriela.flores@novatech.demo']],
+                'notes' => [
+                    ['gabriela.flores@novatech.demo', 'Resolvió bien los casos prácticos de soporte (impresora en red, cuenta bloqueada). Disponible por las tardes.', 5],
+                ],
             ]],
             ['digitalizacion', 'sofia.ramirez@ues.demo', ApplicationState::REVIEWING, 3, []],
             ['digitalizacion', 'mariana.chavez@ues.demo', ApplicationState::PENDING, 1, []],
@@ -381,8 +406,7 @@ class DemoSeeder extends Seeder
 
             // Otras empresas.
             ['obras', 'andrea.lopez@ues.demo', ApplicationState::INTERVIEW, 5, [
-                'interview_url' => 'https://meet.google.com/obr-asup-crv',
-                'interview_at' => $interviewAt(1, 9),
+                'interviews' => [[$virtual(1, 9, 'https://meet.google.com/obr-asup-crv'), 'ernesto.villalta@constructoracuscatlan.demo']],
                 'decided_by' => 'ernesto.villalta@constructoracuscatlan.demo',
             ]],
             ['obras', 'jose.guevara@ujmd.demo', ApplicationState::PENDING, 2, []],
@@ -398,8 +422,7 @@ class DemoSeeder extends Seeder
             ]],
             ['biomedico', 'daniel.orellana@udb.demo', ApplicationState::REVIEWING, 3, []],
             ['tutorias', 'mariana.chavez@ues.demo', ApplicationState::INTERVIEW, 4, [
-                'interview_url' => 'https://meet.google.com/tut-orias-sa',
-                'interview_at' => $interviewAt(4, 11),
+                'interviews' => [[$virtual(4, 11, 'https://meet.google.com/tut-orias-sa'), 'lucia.portillo@educafuturo.demo']],
                 'decided_by' => 'lucia.portillo@educafuturo.demo',
             ]],
             ['tutorias', 'sofia.ramirez@ues.demo', ApplicationState::PENDING, 1, []],
@@ -412,8 +435,10 @@ class DemoSeeder extends Seeder
         foreach ($data as [$offerKey, $email, $state, $daysAgo, $extra]) {
             $appliedAt = now()->subDays($daysAgo)->subHours(($daysAgo * 3) % 7 + 1);
             $decider = isset($extra['decided_by']) ? $this->users[$extra['decided_by']]->id : null;
-            unset($extra['decided_by']);
-            $decided = in_array($state, [ApplicationState::SELECTED, ApplicationState::REJECTED, ApplicationState::INTERVIEW], true);
+            $interviews = $extra['interviews'] ?? [];
+            $notes = $extra['notes'] ?? [];
+            unset($extra['decided_by'], $extra['interviews'], $extra['notes']);
+            $decided = in_array($state, [ApplicationState::SELECTED, ApplicationState::REJECTED, ...Application::INTERVIEW_STAGE], true);
 
             $application = Application::create([
                 ...$extra,
@@ -425,6 +450,20 @@ class DemoSeeder extends Seeder
                 'withdrawn_at' => $state === ApplicationState::WITHDRAWN ? $appliedAt->copy()->addDays(2) : null,
             ]);
             $application->forceFill(['created_at' => $appliedAt, 'updated_at' => $appliedAt])->save();
+
+            foreach ($interviews as [$interview, $creator]) {
+                $application->interviews()->create([...$interview, 'created_by' => $this->users[$creator]->id]);
+            }
+            foreach ($notes as [$author, $body, $rating]) {
+                CandidateNote::create([
+                    'company_id' => $this->offers[$offerKey]->company_id,
+                    'student_profile_id' => $application->student_profile_id,
+                    'application_id' => $application->id,
+                    'author_id' => $this->users[$author]->id,
+                    'body' => $body,
+                    'rating' => $rating,
+                ]);
+            }
         }
     }
 

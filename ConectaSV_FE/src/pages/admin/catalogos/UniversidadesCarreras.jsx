@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, Row, Select, Table, Tag, Typography } from 'antd'
+import { Button, Card, Col, Empty, Form, Input, Row, Select, Tag, Typography } from 'antd'
+import TablaPaginada from '../../../components/dashboard/TablaPaginada'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { estudiantes, requerido, useListaCatalogo } from './useListaCatalogo'
@@ -96,13 +97,13 @@ function UniversidadesCarreras() {
           title="Universidades"
           extra={<Button type="primary" size="small" onClick={() => setEditandoUniversidad({})}>+ Agregar</Button>}
         >
-          <Table
+          <TablaPaginada
             rowKey="id"
             size="middle"
+            unidad={['universidad', 'universidades']}
             columns={columnasUniversidades}
             dataSource={universidades.lista}
             loading={universidades.cargando}
-            pagination={false}
             scroll={{ x: 520 }}
             rowClassName={(u) => (u.id === elegidaId ? 'catalogo-fila-elegida' : 'catalogo-fila')}
             onRow={(u) => ({ onClick: () => setElegidaId(u.id) })}
@@ -116,13 +117,13 @@ function UniversidadesCarreras() {
           extra={elegida && <Button type="primary" size="small" onClick={() => setEditandoCarrera({})}>+ Agregar carrera</Button>}
         >
           {elegida ? (
-            <Table
+            <TablaPaginada
               rowKey="id"
               size="middle"
+              unidad={['carrera', 'carreras']}
               columns={columnasCarreras}
               dataSource={carreras.lista}
               loading={carreras.cargando}
-              pagination={{ pageSize: 10, hideOnSinglePage: true }}
               locale={{ emptyText: 'Esta universidad todavía no tiene carreras.' }}
               scroll={{ x: 520 }}
             />

@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { tiposDocumento } from '../../data/dashboard'
 import { IconDocumentos } from '../../assets/icons/dashboard/Iconos'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
+import Paginacion from '../../components/dashboard/Paginacion'
+import usePaginacion from '../../hooks/usePaginacion'
+import usePorPagina from '../../hooks/usePorPagina'
 import useAuth from '../../hooks/useAuth'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
@@ -71,10 +75,29 @@ function DocumentosEmpresa() {
   const [seleccionado, setSeleccionado] = useState(null)
   const [vista, setVista] = useState(null)
   const [aviso, setAviso] = useState('')
+  // Filtros (BarraFiltros): buscador por nombre y faceta del avance del expediente. Todavía con
+  // datos de ejemplo, como el resto de la pantalla.
+  const [busqueda, setBusqueda] = useState('')
+  const [avance, setAvance] = useState([]) // 'completo' | 'pendiente'
 
   const estudianteDe = (exp) => exp?.estudiante ?? candidatos.find((c) => c.id === exp?.estudianteId)
+  const avanceDe = (exp) => (contarListos(exp.documentos) === tiposDocumento.length ? 'completo' : 'pendiente')
+  const texto = busqueda.trim().toLowerCase()
+  const porTexto = expedientes.filter((e) => !texto || (estudianteDe(e)?.nombre ?? '').toLowerCase().includes(texto))
+  const visibles = porTexto.filter((e) => !avance.length || avance.includes(avanceDe(e)))
+  const facetas = [{
+    clave: 'avance', etiqueta: 'Expediente', multiple: true, valor: avance, onChange: setAvance,
+    opciones: [
+      { value: 'completo', label: 'Completo', conteo: porTexto.filter((e) => avanceDe(e) === 'completo').length },
+      { value: 'pendiente', label: 'Con documentos pendientes', conteo: porTexto.filter((e) => avanceDe(e) === 'pendiente').length },
+    ],
+  }]
 
-  const expediente = expedientes.find((e) => e.estudianteId === seleccionado) ?? expedientes[0]
+  // Paginación del tamaño de la pantalla (regla de todas las listas).
+  const [refLista, porPagina] = usePorPagina({ selector: 'li', reserva: 90 })
+  const paginacion = usePaginacion(visibles, porPagina, `${texto}|${avance}`)
+
+  const expediente = visibles.find((e) => e.estudianteId === seleccionado) ?? visibles[0]
   const estudiante = estudianteDe(expediente)
   const documentos = expediente?.documentos ?? {}
   const completos = contarListos(documentos)
@@ -110,14 +133,19 @@ function DocumentosEmpresa() {
         <span className="empresa-estado">{tiposDocumento.length} tipos de documento obligatorios</span>
       </header>
 
+      <BarraFiltros
+        busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar estudiante...' }}
+        facetas={facetas}
+      />
+
       <div className="empresa-expedientes">
         <aside className="tarjeta empresa-estudiantes">
           <header>
             <h3>Estudiantes seleccionados</h3>
-            <p>{expedientes.length} expedientes</p>
+            <p>{visibles.length === expedientes.length ? `${expedientes.length} expedientes` : `${visibles.length} de ${expedientes.length} expedientes`}</p>
           </header>
-          <ul>
-            {expedientes.map((e) => (
+          <ul ref={refLista}>
+            {paginacion.visibles.map((e) => (
               <ItemEstudiante
                 key={e.estudianteId}
                 expediente={e}
@@ -128,6 +156,8 @@ function DocumentosEmpresa() {
             ))}
           </ul>
           {expedientes.length === 0 && <p className="vacio">No hay expedientes asignados.</p>}
+          {expedientes.length > 0 && visibles.length === 0 && <p className="vacio">Ningún expediente con estos filtros.</p>}
+          <Paginacion paginacion={paginacion} unidad={['expediente', 'expedientes']} />
         </aside>
 
         <div className="empresa-vista">

@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\ApplicationStatusNotification;
+use App\Notifications\InterviewNotification;
 use App\Support\CompanyPermission;
 use Database\Seeders\CareerSeeder;
 use Database\Seeders\CatalogSeeder;
@@ -114,7 +115,7 @@ class ApplicationTest extends TestCase
 
     private function interview(): array
     {
-        return ['state' => 'interview', 'interview_url' => 'https://meet.example.com/abc', 'interview_at' => now()->addDays(3)->toIso8601String()];
+        return ['state' => 'interview', 'modality' => 'virtual', 'meeting_url' => 'https://meet.example.com/abc', 'scheduled_at' => now()->addDays(3)->toIso8601String()];
     }
 
     // ── Estudiante ───────────────────────────────────────────────
@@ -185,6 +186,20 @@ class ApplicationTest extends TestCase
 
     // ── Empresa ──────────────────────────────────────────────────
 
+    public function test_candidates_are_sorted_by_match_descending(): void
+    {
+        $offerId = $this->offer(); // pide 4 habilidades
+        $this->apply($this->student('poca@ues.edu.sv', 1), $offerId);   // 25 %
+        $this->apply($this->student('mucha@ues.edu.sv', 4), $offerId);  // 100 %
+        $this->apply($this->student('media@ues.edu.sv', 2), $offerId);  // 50 %
+
+        $this->as($this->owner)->getJson('/api/company/applications')
+            ->assertOk()
+            ->assertJsonPath('data.0.match', 100)
+            ->assertJsonPath('data.1.match', 50)
+            ->assertJsonPath('data.2.match', 25);
+    }
+
     public function test_opening_a_pending_application_marks_it_as_reviewing_and_hides_contact(): void
     {
         $offerId = $this->offer();
@@ -212,23 +227,33 @@ class ApplicationTest extends TestCase
         $id = $this->apply($ana, $this->offer());
 
         $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", ['state' => 'interview'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['interview_url', 'interview_at']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['modality', 'scheduled_at']);
+
+        // Virtual pide enlace; presencial, ubicación.
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'meeting_url' => ''])
+            ->assertUnprocessable()->assertJsonValidationErrors(['meeting_url']);
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'modality' => 'presencial'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['location']);
 
         // A más tardar en 6 meses.
-        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'interview_at' => now()->addMonths(7)->toIso8601String()])
-            ->assertUnprocessable()->assertJsonValidationErrors(['interview_at']);
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'scheduled_at' => now()->addMonths(7)->toIso8601String()])
+            ->assertUnprocessable()->assertJsonValidationErrors(['scheduled_at']);
 
-        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'interview_notes' => 'Trae tu portafolio'])
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [...$this->interview(), 'notes' => 'Trae tu portafolio'])
             ->assertOk()
             ->assertJsonPath('data.state', 'interview')
             ->assertJsonPath('data.student.email', 'ana@ues.edu.sv')
             ->assertJsonPath('data.decided_by', 'Persona Prueba');
 
-        Notification::assertSentTo($ana, ApplicationStatusNotification::class);
+        Notification::assertSentTo($ana, InterviewNotification::class, fn ($n) => $n->event === InterviewNotification::SCHEDULED);
 
         $this->as($ana)->getJson('/api/student/applications')
-            ->assertJsonPath('data.0.interview.url', 'https://meet.example.com/abc')
-            ->assertJsonPath('data.0.interview.notes', 'Trae tu portafolio');
+            ->assertJsonPath('data.0.interviews.0.meeting_url', 'https://meet.example.com/abc')
+            ->assertJsonPath('data.0.interviews.0.status', 'upcoming')
+            ->assertJsonPath('data.0.interviews.0.notes', 'Trae tu portafolio');
+
+        // La segunda entrevista ya no se da desde Candidatos, sino desde la pestaña Entrevistas.
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", $this->interview())->assertConflict();
     }
 
     public function test_rejection_is_final_and_its_reason_is_visible_to_the_student(): void
@@ -299,6 +324,8 @@ class ApplicationTest extends TestCase
 
         // Las retiradas no salen en la lista por defecto, sí con su filtro.
         $this->as($this->owner)->getJson('/api/company/applications')->assertJsonCount(3, 'data')->assertJsonPath('meta.counts.withdrawn', 1);
+        // state=all incluye las retiradas (Candidatos filtra por varios estados en el navegador).
+        $this->as($this->owner)->getJson('/api/company/applications?state=all')->assertJsonCount(4, 'data');
         $this->as($this->owner)->getJson('/api/company/applications?state=withdrawn')->assertJsonCount(1, 'data');
     }
 }

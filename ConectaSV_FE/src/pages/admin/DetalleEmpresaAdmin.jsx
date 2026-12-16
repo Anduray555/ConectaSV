@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, App, Avatar, Button, Card, Descriptions, Popconfirm, Select, Skeleton, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Avatar, Button, Card, Descriptions, Popconfirm, Select, Skeleton, Space, Tabs, Tag, Typography } from 'antd'
+import TablaPaginada from '../../components/dashboard/TablaPaginada'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 import GestorRoles from '../../components/empresa/GestorRoles'
@@ -220,7 +221,7 @@ function DetalleEmpresaAdmin() {
           </Card>
 
           <Card title={`Miembros (${miembros.length})`}>
-            <Table rowKey="id" columns={columnas} dataSource={miembros} pagination={false} scroll={{ x: 600 }} />
+            <TablaPaginada rowKey="id" columns={columnas} dataSource={miembros} scroll={{ x: 600 }} unidad={['miembro', 'miembros']} />
           </Card>
         </div>
       )}

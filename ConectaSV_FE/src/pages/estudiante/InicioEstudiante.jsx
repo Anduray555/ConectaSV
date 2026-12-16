@@ -6,7 +6,7 @@ import { studentOffersApi } from '../../api/offers'
 import { studentApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
 import { colorMatch, fechaCorta, hoyIso, sumarFecha } from '../../utils/ofertas'
-import { ESTADOS_POSTULACION, fechaHora } from '../../utils/postulaciones'
+import { ESTADOS_POSTULACION, EN_PROCESO, MODALIDAD_ENTREVISTA, fechaHora } from '../../utils/postulaciones'
 import DetalleOferta from '../../components/dashboard/DetalleOferta'
 import ModalPostular from '../../components/dashboard/ModalPostular'
 
@@ -21,7 +21,7 @@ import ModalPostular from '../../components/dashboard/ModalPostular'
 const RECOMENDADAS = 4
 const CIERRAN_EN_DIAS = 7
 const MIN_HABILIDADES = 5
-const ESTADOS_RESUMEN = ['pending', 'reviewing', 'interview', 'selected']
+const ESTADOS_RESUMEN = ['pending', 'reviewing', 'interview', 'in_process', 'selected']
 const COLOR_MATCH = { alto: 'green', medio: 'gold', bajo: 'default' }
 
 // Fila compacta de una oferta: abre el detalle y permite postular desde aquí.
@@ -60,10 +60,13 @@ function InicioEstudiante() {
   const perfil = user?.student_profile
   const nombre = user?.first_name
 
-  // ---------- Entrevistas: las que siguen en estado "Entrevista", la más próxima primero ----------
+  // ---------- Entrevistas: las no canceladas de postulaciones abiertas, desde una hora antes ----------
+  // (así la que está por empezar o acaba de empezar no desaparece), la más próxima primero.
   const entrevistas = (postulaciones ?? [])
-    .filter((p) => p.state === 'interview' && (!p.interview?.at || new Date(p.interview.at).getTime() >= ahora - 60 * 60 * 1000))
-    .sort((a, b) => (a.interview?.at ?? '9999').localeCompare(b.interview?.at ?? '9999'))
+    .filter((p) => EN_PROCESO.includes(p.state))
+    .flatMap((p) => p.interviews.map((e) => ({ ...e, postulacion: p })))
+    .filter((e) => e.status !== 'cancelled' && new Date(e.at).getTime() >= ahora - 60 * 60 * 1000)
+    .sort((a, b) => a.at.localeCompare(b.at))
 
   // ---------- Ofertas (ya vienen sin las postuladas y ordenadas por interés y compatibilidad) ----------
   const lista = ofertas ?? []
@@ -112,16 +115,19 @@ function InicioEstudiante() {
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tienes entrevistas agendadas." />
             ) : (
               <ul className="inicio-entrevistas">
-                {entrevistas.map((p) => (
-                  <li key={p.id}>
+                {entrevistas.map((e) => (
+                  <li key={e.id}>
                     <div>
-                      <strong>{p.offer.title}</strong>
-                      <small>{p.offer.company?.name}</small>
+                      <strong>{e.postulacion.offer.title}</strong>
+                      <small>
+                        {e.postulacion.offer.company?.name} · {MODALIDAD_ENTREVISTA[e.modality]}
+                        {e.modality === 'presencial' && e.location ? ` · ${e.location}` : ''}
+                      </small>
                     </div>
                     <div className="inicio-entrevista-fecha">
-                      <Tag color="purple">{p.interview?.at ? fechaHora(p.interview.at) : 'Fecha por confirmar'}</Tag>
-                      {p.interview?.url && (
-                        <Button size="small" type="primary" href={p.interview.url} target="_blank" rel="noopener noreferrer">Unirme</Button>
+                      <Tag color="purple">{fechaHora(e.at)}</Tag>
+                      {e.modality === 'virtual' && e.meeting_url && (
+                        <Button size="small" type="primary" href={e.meeting_url} target="_blank" rel="noopener noreferrer">Unirme</Button>
                       )}
                     </div>
                   </li>

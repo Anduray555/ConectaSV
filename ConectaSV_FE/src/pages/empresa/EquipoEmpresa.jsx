@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Avatar, Button, Card, Popconfirm, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Avatar, Button, Card, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd'
 import useAuth from '../../hooks/useAuth'
 import InvitarReclutadores from '../../components/empresa/InvitarReclutadores'
 import GestorRoles from '../../components/empresa/GestorRoles'
+import TablaPaginada from '../../components/dashboard/TablaPaginada'
 import { companyMembersApi, companyRolesApi } from '../../api/members'
 import { companyInvitationsApi } from '../../api/invitations'
 import { parseApiError } from '../../api/errors'
@@ -217,7 +218,7 @@ function EquipoEmpresa() {
               description="Elígelo en la columna Rol. Si todavía no existe el rol que necesitas, créalo en la pestaña Roles."
             />
           )}
-          <Table rowKey="id" columns={columnasMiembros} dataSource={miembros ?? []} loading={miembros === null} pagination={false} scroll={{ x: 760 }} />
+          <TablaPaginada rowKey="id" columns={columnasMiembros} dataSource={miembros ?? []} loading={miembros === null} scroll={{ x: 760 }} unidad={['miembro', 'miembros']} />
         </Card>
       ),
     },
@@ -243,12 +244,12 @@ function EquipoEmpresa() {
         <div className="equipo-columnas">
           <Card title="Invitaciones sin aceptar">
             <p className="equipo-nota">Por seguridad, el link de una invitación solo se muestra al crearla. Si se perdió, revócala y genera otra.</p>
-            <Table
+            <TablaPaginada
               rowKey="id"
               columns={columnasInvitaciones}
               dataSource={invitaciones ?? []}
               loading={invitaciones === null}
-              pagination={false}
+              unidad={['invitación', 'invitaciones']}
               scroll={{ x: 620 }}
               locale={{ emptyText: 'No hay invitaciones pendientes.' }}
             />

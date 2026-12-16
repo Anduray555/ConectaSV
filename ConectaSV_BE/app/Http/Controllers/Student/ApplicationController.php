@@ -21,11 +21,12 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  */
 class ApplicationController extends Controller
 {
-    private const RELATIONS = ['state', 'offer.type', 'offer.status', 'offer.tags', 'offer.company'];
+    private const RELATIONS = ['state', 'interviews', 'offer.type', 'offer.status', 'offer.tags', 'offer.company'];
 
     /** GET /api/student/applications — las más recientes primero. */
     public function index(Request $request): AnonymousResourceCollection
     {
+        Application::markInProcess(); // por si no corre schedule:work
         $applications = $this->profile($request)->applications()
             ->with(self::RELATIONS)
             ->latest()

@@ -20,6 +20,7 @@ import MiPerfil from './pages/estudiante/MiPerfil'
 import DashboardEmpresa from './pages/empresa/DashboardEmpresa'
 import OfertasEmpresa from './pages/empresa/OfertasEmpresa'
 import CandidatosEmpresa from './pages/empresa/CandidatosEmpresa'
+import EntrevistasEmpresa from './pages/empresa/EntrevistasEmpresa'
 import DocumentosEmpresa from './pages/empresa/DocumentosEmpresa'
 import MensajesEmpresa from './pages/empresa/MensajesEmpresa'
 import PerfilEmpresa from './pages/empresa/PerfilEmpresa'
@@ -83,6 +84,7 @@ function App() {
             <Route path="dashboard" element={<DashboardEmpresa />} />
             <Route path="ofertas" element={<OfertasEmpresa />} />
             <Route path="candidatos" element={<CandidatosEmpresa />} />
+            <Route path="entrevistas" element={<EntrevistasEmpresa />} />
             <Route path="documentos" element={<DocumentosEmpresa />} />
             <Route path="mensajes" element={<MensajesEmpresa />} />
             <Route path="perfil" element={<PerfilEmpresa />} />

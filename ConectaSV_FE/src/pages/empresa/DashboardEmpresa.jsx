@@ -46,7 +46,7 @@ function DashboardEmpresa() {
       titulo: 'Aplicantes', numero: kpis?.applications.active, ruta: 'candidatos', Icono: IconPerfil,
       detalle: kpis ? `${kpis.applications.to_review} por revisar · ${kpis.applications.selected} ${kpis.applications.selected === 1 ? 'seleccionado' : 'seleccionados'}` : 'Postulaciones a tus ofertas',
     },
-    { titulo: 'Entrevistas próximas', numero: kpis?.applications.upcoming_interviews, detalle: 'Candidatos con entrevista agendada', ruta: 'candidatos?estado=interview', Icono: IconCalendario },
+    { titulo: 'Entrevistas próximas', numero: kpis?.applications.upcoming_interviews, detalle: 'Entrevistas por realizar', ruta: 'entrevistas?situacion=upcoming', Icono: IconCalendario },
   ]
 
   return (
@@ -69,7 +69,9 @@ function DashboardEmpresa() {
             </>
           )
           // Sin permiso para esa pantalla, la tarjeta se muestra pero no es un enlace.
-          const conAcceso = ruta.startsWith('ofertas') ? verOfertas : verCandidatos
+          const conAcceso = ruta.startsWith('ofertas') ? verOfertas
+            : ruta.startsWith('entrevistas') ? tienePermiso(user, PERMISO.VER_ENTREVISTAS)
+              : verCandidatos
           return conAcceso
             ? <Link className="tarjeta empresa-metrica" to={`/empresa/${ruta}`} key={titulo}>{contenido}</Link>
             : <div className="tarjeta empresa-metrica" key={titulo}>{contenido}</div>

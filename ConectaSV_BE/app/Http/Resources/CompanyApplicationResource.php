@@ -6,8 +6,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una postulación vista por la empresa (Candidatos). El correo del estudiante solo
+ * Una postulación vista por la empresa (Candidatos y Entrevistas). El correo del estudiante solo
  * aparece desde que se le invita a entrevista; el controlador agrega `match`.
+ * Necesita cargadas las relaciones state, decider, interviews, offer y studentProfile.
  */
 class CompanyApplicationResource extends JsonResource
 {
@@ -24,11 +25,8 @@ class CompanyApplicationResource extends JsonResource
             'decided_at' => $this->decided_at?->toIso8601String(),
             'decided_by' => $this->decider ? trim("{$this->decider->first_name} {$this->decider->first_surname}") : null,
             'withdrawn_at' => $this->withdrawn_at?->toIso8601String(),
-            'interview' => $this->interview_at ? [
-                'url' => $this->interview_url,
-                'at' => $this->interview_at->toIso8601String(),
-                'notes' => $this->interview_notes,
-            ] : null,
+            // Todas sus entrevistas (pasadas, pendientes y canceladas), de la más antigua a la más reciente.
+            'interviews' => $this->interviews->map->toPublicArray()->values(),
             'rejection_reason' => $this->rejection_reason,
             'match' => $this->match ?? 0,
             'matched_tag_ids' => $this->matched_tag_ids ?? [],

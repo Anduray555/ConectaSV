@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
-import { App, Avatar, Button, Form, Input, Modal, Popconfirm, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { App, Avatar, Button, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography } from 'antd'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
+import usePorPagina from '../../hooks/usePorPagina'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 
@@ -14,14 +16,15 @@ const ESTADOS = {
   rejected: { texto: 'Rechazada', color: 'red' },
 }
 
+// Filtros con la barra compartida (BarraFiltros): buscador y estado de la revisión.
 const FILTROS = [
-  { label: 'Todas', value: 'todas' },
   { label: 'Pendientes', value: 'pending' },
   { label: 'Aprobadas', value: 'approved' },
   { label: 'Rechazadas', value: 'rejected' },
 ]
+// El buscador consulta al servidor: espera a que se deje de escribir.
+const ESPERA_BUSQUEDA = 350
 
-const POR_PAGINA = 10
 
 const formatearFecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-SV') : '—')
 
@@ -37,10 +40,19 @@ function EmpresasAdmin() {
   const [searchParams] = useSearchParams()
   const [estado, setEstado] = useState(() => {
     const inicial = searchParams.get('estado')
-    return FILTROS.some((f) => f.value === inicial) ? inicial : 'todas'
+    return FILTROS.some((f) => f.value === inicial) ? inicial : ''
   })
-  const [busqueda, setBusqueda] = useState('')
+  const [texto, setTexto] = useState('')       // lo que se escribe
+  const [busqueda, setBusqueda] = useState('') // lo que se manda (tras la espera)
   const [pagina, setPagina] = useState(1)
+  // Filas por página según el alto de la pantalla (regla de todas las listas); el servidor pagina.
+  const [refTabla, porPagina] = usePorPagina({ selector: 'tbody tr.ant-table-row', reserva: 140, maximo: 50 }) // el backend acepta hasta 50
+  const [porPaginaPedido, setPorPaginaPedido] = useState(porPagina)
+  if (porPaginaPedido !== porPagina) {
+    // Cambió el tamaño (p. ej. al medir la pantalla): se vuelve a la página 1 con el nuevo tamaño.
+    setPorPaginaPedido(porPagina)
+    setPagina(1)
+  }
   const [recarga, setRecarga] = useState(0)
   const [resultado, setResultado] = useState({ empresas: [], total: 0, cargando: true })
   const [ocupadoId, setOcupadoId] = useState(null)
@@ -51,10 +63,10 @@ function EmpresasAdmin() {
   useEffect(() => {
     const control = new AbortController()
     const params = {
-      ...(estado !== 'todas' ? { status: estado } : {}),
+      ...(estado ? { status: estado } : {}),
       ...(busqueda ? { search: busqueda } : {}),
       page: pagina,
-      per_page: POR_PAGINA,
+      per_page: porPagina,
     }
 
     adminApi
@@ -67,16 +79,22 @@ function EmpresasAdmin() {
       })
 
     return () => control.abort()
-  }, [estado, busqueda, pagina, recarga, message])
+  }, [estado, busqueda, pagina, porPagina, recarga, message])
+
+  // Manda la búsqueda cuando se deja de escribir.
+  useEffect(() => {
+    const limpio = texto.trim()
+    if (limpio === busqueda) return undefined
+    const espera = setTimeout(() => {
+      setBusqueda(limpio)
+      setPagina(1)
+      setResultado((r) => ({ ...r, cargando: true }))
+    }, ESPERA_BUSQUEDA)
+    return () => clearTimeout(espera)
+  }, [texto, busqueda])
 
   function cambiarFiltro(valor) {
     setEstado(valor)
-    setPagina(1)
-    setResultado((r) => ({ ...r, cargando: true }))
-  }
-
-  function buscar(texto) {
-    setBusqueda(texto.trim())
     setPagina(1)
     setResultado((r) => ({ ...r, cargando: true }))
   }
@@ -196,16 +214,16 @@ function EmpresasAdmin() {
         <p>Las empresas nuevas necesitan tu aprobación antes de publicar ofertas.</p>
       </header>
 
-      <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Segmented options={FILTROS} value={estado} onChange={cambiarFiltro} />
-        <Input.Search
-          allowClear
-          placeholder="Buscar por nombre de empresa"
-          onSearch={buscar}
-          style={{ width: 280 }}
-        />
-      </Space>
+      <BarraFiltros
+        busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre de empresa' }}
+        facetas={[{ clave: 'estado', etiqueta: 'Estado', valor: estado, onChange: cambiarFiltro, opciones: FILTROS }]}
+        onLimpiar={() => {
+          cambiarFiltro('')
+          setTexto('')
+        }}
+      />
 
+      <div ref={refTabla}>
       <Table
         rowKey="id"
         columns={columnas}
@@ -214,7 +232,7 @@ function EmpresasAdmin() {
         locale={{ emptyText: estado === 'pending' ? 'No hay empresas pendientes de revisión.' : 'No hay empresas con este filtro.' }}
         pagination={{
           current: pagina,
-          pageSize: POR_PAGINA,
+          pageSize: porPagina,
           total: resultado.total,
           showSizeChanger: false,
           showTotal: (total) => `${total} ${total === 1 ? 'empresa' : 'empresas'}`,
@@ -225,6 +243,7 @@ function EmpresasAdmin() {
         }}
         scroll={{ x: 900 }}
       />
+      </div>
 
       <Modal
         title={rechazando ? `Rechazar a ${rechazando.name}` : ''}

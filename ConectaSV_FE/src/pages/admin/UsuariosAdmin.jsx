@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { App, Avatar, Button, Input, Popconfirm, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { App, Avatar, Button, Popconfirm, Space, Table, Tag, Typography } from 'antd'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
+import usePorPagina from '../../hooks/usePorPagina'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 import { usuarioDesdeApi } from '../../data/dashboard'
@@ -9,16 +11,19 @@ import FormularioUsuario from './FormularioUsuario'
 // Gestión de usuarios (Ant Design): lista con filtros, crear, editar y activar/suspender.
 // Las cuentas admin no aparecen aquí (el backend no las devuelve).
 
-// Cada filtro de la interfaz se traduce a los parámetros de GET /api/admin/users.
-const FILTROS = [
-  { value: 'todos', label: 'Todos', params: {} },
-  { value: 'estudiante', label: 'Estudiantes', params: { role: 'student' } },
-  { value: 'empresa', label: 'Empresas', params: { role: 'company' } },
-  { value: 'activo', label: 'Activos', params: { status: 'active' } },
-  { value: 'suspendido', label: 'Suspendidos', params: { status: 'suspended' } },
+// Filtros con la barra compartida (BarraFiltros): buscador y facetas de rol y estado, que se
+// combinan y se mandan como parámetros de GET /api/admin/users (role, status, search).
+const ROLES = [
+  { value: 'student', label: 'Estudiantes' },
+  { value: 'company', label: 'Empresas' },
 ]
+const ESTADOS_CUENTA = [
+  { value: 'active', label: 'Activos' },
+  { value: 'suspended', label: 'Suspendidos' },
+]
+// El buscador consulta al servidor: espera a que se deje de escribir.
+const ESPERA_BUSQUEDA = 350
 
-const POR_PAGINA = 15
 
 const formatearRegistro = (fecha) =>
   fecha ? new Date(fecha).toLocaleDateString('es-SV', { timeZone: 'UTC' }) : '—'
@@ -30,9 +35,19 @@ function UsuariosAdmin() {
   const { recargarResumen } = useOutletContext()
   const { message } = App.useApp()
 
-  const [filtro, setFiltro] = useState('todos')
-  const [busqueda, setBusqueda] = useState('')
+  const [rol, setRol] = useState('')
+  const [estadoCuenta, setEstadoCuenta] = useState('')
+  const [texto, setTexto] = useState('')       // lo que se escribe
+  const [busqueda, setBusqueda] = useState('') // lo que se manda (tras la espera)
   const [pagina, setPagina] = useState(1)
+  // Filas por página según el alto de la pantalla (regla de todas las listas); el servidor pagina.
+  const [refTabla, porPagina] = usePorPagina({ selector: 'tbody tr.ant-table-row', reserva: 140, maximo: 50 }) // el backend acepta hasta 50
+  const [porPaginaPedido, setPorPaginaPedido] = useState(porPagina)
+  if (porPaginaPedido !== porPagina) {
+    // Cambió el tamaño (p. ej. al medir la pantalla): se vuelve a la página 1 con el nuevo tamaño.
+    setPorPaginaPedido(porPagina)
+    setPagina(1)
+  }
   const [recarga, setRecarga] = useState(0)           // súbelo para volver a pedir la misma página
   const [resultado, setResultado] = useState({ usuarios: [], total: 0, cargando: true })
   const [ocupadoId, setOcupadoId] = useState(null)
@@ -43,10 +58,11 @@ function UsuariosAdmin() {
   useEffect(() => {
     const control = new AbortController()
     const params = {
-      ...FILTROS.find((f) => f.value === filtro).params,
+      ...(rol ? { role: rol } : {}),
+      ...(estadoCuenta ? { status: estadoCuenta } : {}),
       ...(busqueda ? { search: busqueda } : {}),
       page: pagina,
-      per_page: POR_PAGINA,
+      per_page: porPagina,
     }
 
     adminApi
@@ -59,7 +75,19 @@ function UsuariosAdmin() {
       })
 
     return () => control.abort()
-  }, [filtro, busqueda, pagina, recarga, message])
+  }, [rol, estadoCuenta, busqueda, pagina, porPagina, recarga, message])
+
+  // Manda la búsqueda cuando se deja de escribir.
+  useEffect(() => {
+    const limpio = texto.trim()
+    if (limpio === busqueda) return undefined
+    const espera = setTimeout(() => {
+      setBusqueda(limpio)
+      setPagina(1)
+      setResultado((r) => ({ ...r, cargando: true }))
+    }, ESPERA_BUSQUEDA)
+    return () => clearTimeout(espera)
+  }, [texto, busqueda])
 
   const recargar = useCallback(() => {
     setResultado((r) => ({ ...r, cargando: true }))
@@ -67,17 +95,17 @@ function UsuariosAdmin() {
     recargarResumen()
   }, [recargarResumen])
 
-  function cambiarFiltro(valor) {
-    setFiltro(valor)
+  // Cambiar un filtro vuelve a la página 1.
+  const cambiar = (poner) => (valor) => {
+    poner(valor)
     setPagina(1)
     setResultado((r) => ({ ...r, cargando: true }))
   }
 
-  function buscar(texto) {
-    setBusqueda(texto.trim())
-    setPagina(1)
-    setResultado((r) => ({ ...r, cargando: true }))
-  }
+  const facetas = [
+    { clave: 'rol', etiqueta: 'Rol', valor: rol, onChange: cambiar(setRol), opciones: ROLES, todas: 'Todos' },
+    { clave: 'estado', etiqueta: 'Estado', valor: estadoCuenta, onChange: cambiar(setEstadoCuenta), opciones: ESTADOS_CUENTA, todas: 'Todos' },
+  ]
 
   // PATCH /api/admin/users/{id}/status. Suspender cierra todas sus sesiones.
   async function cambiarEstado(usuario, activo) {
@@ -168,16 +196,18 @@ function UsuariosAdmin() {
         <Button type="primary" onClick={() => setFormulario({ id: null })}>+ Nuevo usuario</Button>
       </header>
 
-      <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Segmented options={FILTROS} value={filtro} onChange={cambiarFiltro} />
-        <Input.Search
-          allowClear
-          placeholder="Buscar por nombre, correo o empresa"
-          onSearch={buscar}
-          style={{ width: 300 }}
-        />
-      </Space>
+      <BarraFiltros
+        busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre, correo o empresa' }}
+        facetas={facetas}
+        onLimpiar={() => {
+          setRol('')
+          setEstadoCuenta('')
+          setTexto('')
+          setPagina(1)
+        }}
+      />
 
+      <div ref={refTabla}>
       <Table
         rowKey="id"
         columns={columnas}
@@ -186,7 +216,7 @@ function UsuariosAdmin() {
         locale={{ emptyText: 'No hay usuarios que coincidan con los filtros.' }}
         pagination={{
           current: pagina,
-          pageSize: POR_PAGINA,
+          pageSize: porPagina,
           total: resultado.total,
           showSizeChanger: false,
           showTotal: (total) => `${total} ${total === 1 ? 'usuario' : 'usuarios'}`,
@@ -197,6 +227,7 @@ function UsuariosAdmin() {
         }}
         scroll={{ x: 900 }}
       />
+      </div>
 
       <FormularioUsuario
         abierto={formulario !== null}

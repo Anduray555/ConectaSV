@@ -1,30 +1,38 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, App, Avatar, Button, Popconfirm, Segmented, Skeleton, Space, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
 import { IconProyecto } from '../../assets/icons/dashboard/Iconos'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
+import BarraFiltros from '../../components/dashboard/BarraFiltros'
+import Paginacion from '../../components/dashboard/Paginacion'
+import usePaginacion from '../../hooks/usePaginacion'
+import usePorPagina from '../../hooks/usePorPagina'
 import useAuth from '../../hooks/useAuth'
-import { ESTADOS_OFERTA, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
+import useFiltrosUrl from '../../hooks/useFiltrosUrl'
+import { ESTADOS_OFERTA, MODALIDADES, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
 import FormularioOferta from './FormularioOferta'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 // Mis Ofertas: crear, editar, publicar y cerrar las ofertas de la empresa. Cada botón depende del
 // rol interno (utils/permisos.js): un "Reclutador Jr." solo prepara borradores y alguien con
-// permiso de publicar los publica desde aquí (filtro "Borradores").
+// permiso de publicar los publica desde aquí (filtro Estado › Borradores).
 // Ciclo: Borrador -> Publicada -> Cerrada (se puede reabrir). "Suspendida" la pone un admin.
 // Una empresa pendiente de aprobación solo puede guardar borradores.
 // Reabrir es solo para la misma convocatoria (antes de su fecha límite). Una cerrada y vencida ya
 // no se edita ni se reabre: se duplica en una oferta nueva, para no mezclar candidatos de dos
 // convocatorias (revisión del 2026-12-09). La original queda cerrada con su historial.
 
-const FILTROS = [
-  { value: 'todas', texto: 'Todas' },
-  { value: 'draft', texto: 'Borradores' },
-  { value: 'published', texto: 'Publicadas' },
-  { value: 'closed', texto: 'Cerradas' },
+// Filtros (BarraFiltros, en la URL): buscador por título y facetas de estado, tipo y modalidad
+// (todas de varias opciones; sin elegir = todas).
+const ESTADOS_FILTRO = [
+  { value: 'draft', label: 'Borradores' },
+  { value: 'published', label: 'Publicadas' },
+  { value: 'closed', label: 'Cerradas' },
+  { value: 'suspended', label: 'Suspendidas' },
 ]
+const TIPOS_FILTRO = ['Trabajo', 'Práctica', 'Servicio Social']
 
 const TIPOS = { Trabajo: 'Empleo', Práctica: 'Práctica', 'Servicio Social': 'Servicio Social' }
 
@@ -139,7 +147,11 @@ function OfertasEmpresa() {
 
   const [ofertas, setOfertas] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  const [filtro, setFiltro] = useState('todas')
+  const filtrosUrl = useFiltrosUrl()
+  const estados = filtrosUrl.lista('estado')
+  const tipos = filtrosUrl.lista('tipo')
+  const modalidades = filtrosUrl.lista('modalidad')
+  const [busqueda, setBusqueda] = useState('')
   const [editando, setEditando] = useState(null)
 
   useEffect(() => {
@@ -177,8 +189,42 @@ function OfertasEmpresa() {
   }
 
   const lista = ofertas ?? []
-  const cuenta = (valor) => (valor === 'todas' ? lista.length : lista.filter((o) => o.status === valor).length)
-  const visibles = filtro === 'todas' ? lista : lista.filter((o) => o.status === filtro)
+  const texto = busqueda.trim().toLowerCase()
+  const pasa = {
+    estado: (o) => !estados.length || estados.includes(o.status),
+    tipo: (o) => !tipos.length || tipos.includes(o.type?.name),
+    modalidad: (o) => !modalidades.length || modalidades.includes(o.modality),
+    texto: (o) => !texto || o.title.toLowerCase().includes(texto),
+  }
+  // Para los conteos de cada faceta se aplican los demás filtros, pero no el suyo.
+  const conFiltros = (excepto) => lista.filter((o) => Object.entries(pasa).every(([k, f]) => k === excepto || f(o)))
+  const visibles = conFiltros(null)
+  const contar = (excepto, clave) => conFiltros(excepto).reduce((c, o) => ({ ...c, [clave(o)]: (c[clave(o)] ?? 0) + 1 }), {})
+  const porEstado = contar('estado', (o) => o.status)
+  const porTipo = contar('tipo', (o) => o.type?.name)
+  const porModalidad = contar('modalidad', (o) => o.modality)
+
+  // Paginación del tamaño de la pantalla; vuelve a la página 1 al cambiar un filtro.
+  const [refLista, porPagina] = usePorPagina({ selector: '.empresa-oferta' })
+  const paginacion = usePaginacion(visibles, porPagina, `${estados}|${tipos}|${modalidades}|${texto}`)
+
+  const facetas = [
+    {
+      clave: 'estado', etiqueta: 'Estado', multiple: true, valor: estados,
+      onChange: (v) => filtrosUrl.poner({ estado: v }),
+      opciones: ESTADOS_FILTRO.map((e) => ({ ...e, conteo: porEstado[e.value] ?? 0 })),
+    },
+    {
+      clave: 'tipo', etiqueta: 'Tipo', multiple: true, valor: tipos,
+      onChange: (v) => filtrosUrl.poner({ tipo: v }),
+      opciones: TIPOS_FILTRO.map((t) => ({ value: t, label: TIPOS[t], conteo: porTipo[t] ?? 0 })),
+    },
+    {
+      clave: 'modalidad', etiqueta: 'Modalidad', multiple: true, valor: modalidades,
+      onChange: (v) => filtrosUrl.poner({ modalidad: v }),
+      opciones: MODALIDADES.map((m) => ({ ...m, conteo: porModalidad[m.value] ?? 0 })),
+    },
+  ]
 
   return (
     <section className="empresa-vista">
@@ -193,15 +239,19 @@ function OfertasEmpresa() {
       {error && <Alert type="error" showIcon title={error} />}
 
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-        <Segmented
-          value={filtro}
-          onChange={setFiltro}
-          options={FILTROS.map((f) => ({ value: f.value, label: `${f.texto} (${cuenta(f.value)})` }))}
+        <BarraFiltros
+          busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar oferta por título...' }}
+          facetas={facetas}
+          onLimpiar={() => {
+            filtrosUrl.poner({ estado: [], tipo: [], modalidad: [] })
+            setBusqueda('')
+          }}
         />
 
         {ofertas === null && <div className="tarjeta"><Skeleton active /></div>}
 
-        {visibles.map((o) => (
+        <div ref={refLista} className="lista-paginada">
+        {paginacion.visibles.map((o) => (
           <TarjetaOfertaEmpresa
             key={o.id}
             oferta={o}
@@ -214,12 +264,14 @@ function OfertasEmpresa() {
             onEliminar={eliminar}
           />
         ))}
+        </div>
+        <Paginacion paginacion={paginacion} unidad={['oferta', 'ofertas']} />
 
         {ofertas !== null && visibles.length === 0 && (
           <div className="tarjeta">
             <EstadoVacio
               Icono={IconProyecto}
-              titulo={lista.length === 0 ? 'Aún no tienes ofertas' : 'No hay ofertas en este estado'}
+              titulo={lista.length === 0 ? 'Aún no tienes ofertas' : 'No hay ofertas con estos filtros'}
               texto={lista.length === 0 && puedeCrear
                 ? (!puedePublicar
                   ? 'Puedes ir preparando tus ofertas como borradores; podrán publicarse cuando aprueben tu empresa.'

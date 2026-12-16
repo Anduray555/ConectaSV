@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input, Table } from 'antd'
+import { Button, Card, Form, Input } from 'antd'
+import TablaPaginada from '../../../components/dashboard/TablaPaginada'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { requerido, useListaCatalogo } from './useListaCatalogo'
@@ -36,13 +37,13 @@ function SectoresCatalogo() {
       title="Sectores de empresa"
       extra={<Button type="primary" size="small" onClick={() => setEditando({})}>+ Agregar</Button>}
     >
-      <Table
+      <TablaPaginada
         rowKey="id"
         size="middle"
+        unidad={['sector', 'sectores']}
         columns={columnas}
         dataSource={sectores.lista}
         loading={sectores.cargando}
-        pagination={false}
         scroll={{ x: 480 }}
       />
 

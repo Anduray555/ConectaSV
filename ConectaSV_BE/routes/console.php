@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Application;
 use App\Models\Offer;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -20,3 +21,12 @@ Artisan::command('offers:close-expired', function () {
 })->purpose('Cierra las ofertas con la fecha límite vencida');
 
 Schedule::command('offers:close-expired')->dailyAt('00:05');
+
+// Pasa a "En proceso" las postulaciones cuya última entrevista pendiente ya llegó a su hora.
+// Las pantallas también lo hacen al cargar, así que sin schedule:work solo se atrasa el dato
+// para quien no está viendo la app.
+Artisan::command('interviews:mark-in-process', function () {
+    $this->info(Application::markInProcess().' postulaciones pasaron a En proceso.');
+})->purpose('Pasa a En proceso las postulaciones con su entrevista ya realizada');
+
+Schedule::command('interviews:mark-in-process')->everyMinute();

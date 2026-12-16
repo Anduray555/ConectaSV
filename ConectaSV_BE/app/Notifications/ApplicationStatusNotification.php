@@ -9,18 +9,15 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Correo al estudiante cuando la empresa lo invita a entrevista, lo selecciona o lo rechaza.
- * La empresa no recibe correos de postulaciones: las ve en su dashboard.
+ * Correo al estudiante cuando la empresa lo selecciona o lo rechaza. Las entrevistas tienen el
+ * suyo (InterviewNotification). La empresa no recibe correos de postulaciones: las ve en su dashboard.
  */
 class ApplicationStatusNotification extends Notification
 {
     use Queueable;
 
     /** Estados que avisan al estudiante. */
-    public const NOTIFIED = [ApplicationState::INTERVIEW, ApplicationState::SELECTED, ApplicationState::REJECTED];
-
-    /** La app guarda en UTC; el correo muestra la hora local del estudiante. */
-    private const TIMEZONE = 'America/El_Salvador';
+    public const NOTIFIED = [ApplicationState::SELECTED, ApplicationState::REJECTED];
 
     public function __construct(public Application $application) {}
 
@@ -40,14 +37,6 @@ class ApplicationStatusNotification extends Notification
             ->salutation('Saludos, el equipo de '.config('app.name'));
 
         return match ($this->application->state->name) {
-            ApplicationState::INTERVIEW => $mail
-                ->subject("Entrevista con {$company}: {$offer->title}")
-                ->line("{$company} quiere entrevistarte para «{$offer->title}».")
-                ->line('Fecha: '.$this->application->interview_at->timezone(self::TIMEZONE)->format('d/m/Y h:i A').' (hora de El Salvador)')
-                ->line('Enlace de la reunión: '.$this->application->interview_url)
-                ->when($this->application->interview_notes, fn ($m) => $m->line('Nota de la empresa: '.$this->application->interview_notes))
-                ->action('Ver mis postulaciones', $url),
-
             ApplicationState::SELECTED => $mail
                 ->subject("¡Te seleccionaron en {$company}!")
                 ->line("{$company} te seleccionó para «{$offer->title}».")

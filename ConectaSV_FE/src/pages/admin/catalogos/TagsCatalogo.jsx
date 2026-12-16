@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input, Select, Space, Table, Typography } from 'antd'
+import { Button, Card, Form, Input, Select, Space, Typography } from 'antd'
+import TablaPaginada from '../../../components/dashboard/TablaPaginada'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { estudiantes, requerido, useListaCatalogo } from './useListaCatalogo'
@@ -64,13 +65,13 @@ function TagsCatalogo() {
         <Input.Search allowClear placeholder="Buscar tag" onChange={(e) => setBusqueda(e.target.value)} style={{ width: 240 }} />
       </Space>
 
-      <Table
+      <TablaPaginada
         rowKey="id"
         size="middle"
+        unidad={['tag', 'tags']}
         columns={columnas}
         dataSource={tags}
         loading={categorias.cargando}
-        pagination={{ pageSize: 15, hideOnSinglePage: true, showSizeChanger: false }}
         locale={{ emptyText: 'No hay tags que coincidan.' }}
         scroll={{ x: 560 }}
       />

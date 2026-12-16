@@ -10,6 +10,8 @@ class ApplicationState extends Model
     public const PENDING = 'Pendiente';
     public const REVIEWING = 'En revisión';
     public const INTERVIEW = 'Entrevista';
+    // Ya pasó la hora de su última entrevista y la empresa todavía no decide.
+    public const IN_PROCESS = 'En proceso';
     public const SELECTED = 'Seleccionado';
     public const REJECTED = 'Rechazado';
     public const WITHDRAWN = 'Retirado';
