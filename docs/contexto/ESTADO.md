@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-15, noche (PC de escritorio: cambios estéticos globales y Calendario)
+**Última actualización:** 2026-12-15, noche (PC de escritorio: cambios estéticos globales y Calendario, en commit a478b12)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -105,7 +105,7 @@ borradas): lista y filtros, panel con apuntes, agendar otra (presencial), reprog
   - Mis postulaciones: tarjeta compacta con entrevistas en una línea (`EntrevistasCompactas`).
   - `/inicio` levanta backend y frontend; `/cierre` los apaga.
 
-## Sesión 2026-12-15 (noche), PC de escritorio: cambios estéticos y Calendario
+## Sesión 2026-12-15 (noche), PC de escritorio: cambios estéticos y Calendario (en commit a478b12)
 
 Pedido en la nota de Obsidian "Apuntes Darunay/ConectaSV/Cambios a realizar/15-12-2026.md" con tres
 plantillas HTML. Reglas en [DECISIONES.md](DECISIONES.md#frontend) y [Calendario](DECISIONES.md#calendario).
