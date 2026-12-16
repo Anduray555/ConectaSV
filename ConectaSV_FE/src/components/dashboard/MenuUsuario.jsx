@@ -6,9 +6,10 @@ import { IconLogOut, IconPerfil } from '../../assets/icons/dashboard/Iconos'
 import LogoutButton from '../login_register/LogoutButton'
 
 // Cuenta del usuario en la esquina superior derecha de la barra (igual en los tres roles):
-// foto (o iniciales), nombre y rol; al hacer clic abre un menú con "Ver perfil" y "Cerrar sesión".
+// foto (o iniciales), nombre y rol; al hacer clic abre un menú con "Ver perfil", los `enlaces`
+// propios del rol (en empresa, "Perfil Empresa") y "Cerrar sesión".
 // Los datos vienen de useAuth(), que los obtiene de GET /api/auth/me.
-export default function MenuUsuario({ perfilRuta }) {
+export default function MenuUsuario({ perfilRuta, enlaces = [] }) {
   const { user } = useAuth()
   const [abierto, setAbierto] = useState(false)
   const contenedor = useRef(null)
@@ -61,6 +62,13 @@ export default function MenuUsuario({ perfilRuta }) {
               </Link>
             </li>
           )}
+          {enlaces.map((enlace) => (
+            <li role="none" key={enlace.to}>
+              <Link role="menuitem" to={enlace.to} onClick={() => setAbierto(false)}>
+                {enlace.icono} {enlace.texto}
+              </Link>
+            </li>
+          ))}
           <li role="none">
             <LogoutButton className="menu-usuario-salir">
               <IconLogOut /> Cerrar sesión

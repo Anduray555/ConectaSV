@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-15, noche (PC de escritorio: cambios estéticos globales y Calendario, en commit a478b12)
+**Última actualización:** 2026-12-16 (laptop: puesta al día y ajustes de diseño, pendiente de commit)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -130,6 +130,26 @@ Cada parte se probó en el navegador con cuentas `tmp-*` en los tres roles (ya b
   `GraficaBarras`) estiraban la página y daban scroll del navegador (`.contenido` ahora es
   `position: relative`); fila vacía en el detalle de ofertas de servicio social.
 
+## Sesión 2026-12-16, laptop (pendiente de commit)
+
+Verificado: **149 tests** pasan (1 nuevo en `ApplicationTest`), `pnpm lint` y `pnpm build` OK tras
+cada cambio. Cada ajuste se probó en el navegador con cuentas `tmp-*` (ya borradas).
+
+- **Laptop al día:** 8 migraciones corridas (respaldo previo en el scratchpad de la sesión),
+  `SESSION_DRIVER=database` en el `.env`, Vite reiniciado (faltaba dayjs) y DemoSeeder vuelto a correr.
+- **Lentitud:** el código no tiene N+1 (20–60 ms dentro de Laravel). El costo viene de abrir conexión
+  con PostgreSQL en Windows (~110 ms), de `artisan serve` (una petición a la vez) y del modo dev.
+  Nuevo `DB_PERSISTENT` (opcional, `config/database.php`): con `true` en el `.env` de la laptop el SQL
+  por petición bajó de 170–290 ms a 15–40 ms. **En la PC de escritorio, agregar `DB_PERSISTENT=true`
+  al `.env`** si también va lenta.
+- **Ajustes de diseño** (reglas en [DECISIONES.md](DECISIONES.md#frontend)):
+  - Mensajes como icono en la barra superior (estudiante y empresa); Perfil Empresa en el menú del
+    selector de perfil.
+  - Entrevistas › detalle: entrevistas y debajo apuntes en la columna derecha.
+  - Candidatos › detalle: sin entrevistas; mensaje del estudiante (y los formularios) a la derecha.
+  - Mis postulaciones › detalle: dos columnas, estado junto al tipo, habilidades coincidentes en
+    verde (el backend manda `matched_tag_ids` en `student/applications`).
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -152,13 +172,16 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 5. ~~Roles y permisos por empresa + módulo del admin~~ hecho (dccc117).
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
-**Antes de seguir con el paso 7:** el usuario quería trabajar en lo estético para plantear bien lo
-que falta definir del proyecto. Revisar con él si quedan cambios de diseño antes de retomar.
+**Antes de seguir con el paso 7:** el usuario siguió con ajustes de diseño el 2026-12-16. Preguntarle
+si quedan más antes de retomar.
 
 **Fase 2, proceso de selección:**
 6. ~~Pestaña "Entrevistas"~~ hecho (8941754).
 7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias). **Siguiente.**
-   Antes: preguntas de producto y sus permisos de rol.
+   Antes: preguntas de producto y sus permisos de rol. Idea del 2026-12-16: un **diagrama de Gantt**
+   del avance; para eso las tareas deben tener fechas planificadas (plan) y la bitácora registrar
+   horas por tarea, no solo por día. Decidir quién crea las tareas, si aplica también a prácticas y
+   si el Gantt va en los documentos SS.
 
 **Fase 3, servicio social:**
 8. Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
@@ -182,6 +205,8 @@ para suspender ofertas.
 ## Trabajo a medias
 
 Nada. Detalles sin decidir (no bloquean):
+- Admin: Usuarios y Empresas piden la lista dos veces al abrir (`usePorPagina` empieza en 10 y luego
+  ajusta). Se ofreció arreglarlo el 2026-12-16; sin respuesta.
 - Calendario del admin: es provisional; llevarlo a la próxima revisión para pedir feedback.
 - Las pantallas Documentos SS y Mensajes siguen con datos de ejemplo (Documentos SS se rehace en la fase 3).
 - Queda CSS que ya no se usa en `dashboard.css` (tarjetas viejas de postulación, `entrevistas-compactas`,

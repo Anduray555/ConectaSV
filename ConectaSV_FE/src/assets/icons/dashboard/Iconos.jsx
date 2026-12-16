@@ -148,7 +148,7 @@ export const IconLogOut = () => (
   </Icono>
 )
 
-// Tabler "building": para "Perfil Empresa" en la barra lateral.
+// Tabler "building": para "Perfil Empresa" (menú de usuario) y "Empresas" del admin.
 export const IconEmpresa = () => (
   <Icono>
     <path d="M3 21l18 0" />

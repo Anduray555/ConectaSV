@@ -160,6 +160,17 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
     scroll en 1366×768, con íconos de modalidad y ubicación, y las habilidades elegidas como etiquetas
     debajo del buscador. En Detalle del candidato, invitar a entrevista o rechazar abre el formulario
     a la derecha.
+- **Ajustes de diseño del 2026-12-16:**
+  - **Barra superior:** Mensajes salió del menú lateral de estudiante y empresa; ahora es un icono
+    (con el globo de no leídos) a la izquierda del selector de perfil. En empresa solo lo ve quien
+    tiene el permiso de ver mensajes. **Perfil Empresa** salió del menú lateral y va en el menú del
+    selector, debajo de "Ver perfil".
+  - **Detalle del candidato (Candidatos):** dos columnas fijas; el mensaje del estudiante a la
+    derecha y debajo los formularios de invitar o rechazar.
+  - **Detalle de la postulación (estudiante):** dos columnas; a la izquierda la oferta, con el estado
+    como insignia junto al tipo (sin fila "Estado" ni título "La oferta"); a la derecha las entrevistas
+    y su mensaje. Las habilidades de la oferta que el estudiante tiene salen en verde, como en el
+    detalle del candidato.
   - **Listas:** todas con la lista unificada (`ListaUnificada` + `FilaLista`): filtros, filas y
     paginación en una sola superficie; **filas de alto fijo**, la misma cantidad por página (según el
     alto de la pantalla) y la última página conserva el alto. **Clic en una fila = detalle en modal.**
@@ -219,11 +230,13 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   la postulación). **Sin elegir estado no se muestran las de candidatos seleccionados, rechazados ni
   retirados** (proceso terminado); se ven marcándolos en el filtro (2026-12-15).
   ~~Dos vistas con "Volver a la lista"~~: desde el 2026-12-15 el detalle del candidato es un modal
-  ancho, con los apuntes a la derecha (ver Frontend › Modales).
-- **Entrevistas en acordeón** (2026-12-15) en los detalles de Entrevistas, Candidatos y Mis
-  postulaciones: sin numerarlas; primero las por realizar (la más próxima primero), luego las demás
-  (la más reciente primero); una abierta a la vez. En Entrevistas, al abrir una se ocultan las demás
-  hasta cerrarla (todas empiezan cerradas); en Candidatos y Mis postulaciones empieza abierta la primera.
+  ancho; desde el 2026-12-16, con las entrevistas y debajo los apuntes en la columna derecha.
+- **Entrevistas en acordeón** (2026-12-15) en los detalles de Entrevistas y Mis postulaciones (el
+  estudiante, en la columna derecha con su mensaje): sin numerarlas; primero las por realizar (la más
+  próxima primero), luego las demás (la más reciente primero); una abierta a la vez. En Entrevistas, al
+  abrir una se ocultan las demás hasta cerrarla (todas empiezan cerradas); en Mis postulaciones empieza
+  abierta la primera. **El detalle de Candidatos ya no muestra entrevistas** (2026-12-16): sería
+  repetir la pestaña Entrevistas.
 - **En proceso:** cuando llega la hora de la última entrevista pendiente, la postulación pasa sola a
   "En proceso" y ahí se queda hasta que la empresa decida. Si se agenda otra entrevista, vuelve a
   "Entrevista". El estudiante también ve "En proceso" (sin correo). Lo hace `interviews:mark-in-process`

@@ -12,8 +12,8 @@ import { fechaCorta } from '../../utils/ofertas'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 import { ESTADOS_POSTULACION, EN_PROCESO, ETAPA_ENTREVISTAS, iniciales } from '../../utils/postulaciones'
 
-// Detalle de un candidato en la pestaña Entrevistas (modal ancho): a un lado sus datos y sus
-// entrevistas; al otro, los apuntes de los entrevistadores. Con "Gestionar entrevistas" se agenda otra, se reprograma o
+// Detalle de un candidato en la pestaña Entrevistas (modal ancho): a la izquierda sus datos; a la
+// derecha sus entrevistas y, debajo, los apuntes de los entrevistadores. Con "Gestionar entrevistas" se agenda otra, se reprograma o
 // cancela una pendiente, y se selecciona o rechaza. Una entrevista realizada ya no se toca.
 
 function FormMotivo({ etiqueta, placeholder, aviso, textoEnviar, peligro, enviando, onEnviar, onCancelar }) {
@@ -95,6 +95,48 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
 
   const botonSeleccionar = <Button type="primary" disabled={sinCupos || enviando}>Seleccionar</Button>
 
+  // Entrevistas con sus formularios de reprogramar y cancelar (se abren junto al botón que los
+  // pide). Van en la columna derecha, o en la única columna si no se ven los apuntes.
+  const seccionEntrevistas = p && (
+    <section className="entrevista-seccion">
+      <h4>Entrevistas ({p.interviews.length})</h4>
+      {/* En acordeón: con muchas entrevistas el modal no crece (una abierta a la vez; al abrirla se ocultan las demás). */}
+      <AcordeonEntrevistas
+        enfoque
+        entrevistas={p.interviews}
+        acciones={(e) => (gestiona && e.status === 'upcoming' ? (
+          <Space>
+            <Button size="small" onClick={() => setModo({ tipo: 'reprogramar', entrevista: e })}>Reprogramar</Button>
+            <Button size="small" danger onClick={() => setModo({ tipo: 'cancelar', entrevista: e })}>Cancelar</Button>
+          </Space>
+        ) : null)}
+      />
+      {modo?.tipo === 'reprogramar' && (
+        <FormEntrevista
+          inicial={modo.entrevista}
+          textoEnviar="Reprogramar"
+          enviando={enviando}
+          onCancelar={() => setModo(null)}
+          onEnviar={(form, datos) => ejecutar(() => companyInterviewsApi.reschedule(modo.entrevista.id, datos), 'Entrevista reprogramada. Le avisamos al estudiante por correo.', form)}
+        />
+      )}
+      {modo?.tipo === 'cancelar' && (
+        <FormMotivo
+          etiqueta="Motivo de la cancelación (lo verá el estudiante)"
+          placeholder="Ej. El entrevistador no estará disponible esa semana."
+          aviso={p.interviews.some((e) => e.id !== modo.entrevista.id && e.status !== 'cancelled')
+            ? 'La postulación sigue en proceso: después puedes agendar otra entrevista o decidir.'
+            : 'Es su única entrevista: el candidato volverá a En revisión y se le invita de nuevo desde Candidatos.'}
+          textoEnviar="Cancelar entrevista"
+          peligro
+          enviando={enviando}
+          onCancelar={() => setModo(null)}
+          onEnviar={(motivo) => ejecutar(() => companyInterviewsApi.cancel(modo.entrevista.id, motivo), 'Entrevista cancelada. Le avisamos al estudiante por correo.')}
+        />
+      )}
+    </section>
+  )
+
   return (
     <ModalApp
       abierto={Boolean(id)}
@@ -168,20 +210,8 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
               </section>
             )}
 
-            <section>
-              <h4>Entrevistas ({p.interviews.length})</h4>
-              {/* En acordeón: con muchas entrevistas el modal no crece (una abierta a la vez; al abrirla se ocultan las demás). */}
-              <AcordeonEntrevistas
-                enfoque
-                entrevistas={p.interviews}
-                acciones={(e) => (gestiona && e.status === 'upcoming' ? (
-                  <Space>
-                    <Button size="small" onClick={() => setModo({ tipo: 'reprogramar', entrevista: e })}>Reprogramar</Button>
-                    <Button size="small" danger onClick={() => setModo({ tipo: 'cancelar', entrevista: e })}>Cancelar</Button>
-                  </Space>
-                ) : null)}
-              />
-            </section>
+            {/* Sin permiso de apuntes no hay columna derecha: las entrevistas quedan aquí. */}
+            {!puedeVerApuntes && seccionEntrevistas}
 
             {abierta && !enEtapa && (
               <Alert type="info" showIcon title="Sin entrevistas activas: el candidato volvió a En revisión." description="Para agendarle otra, invítalo desde Candidatos." />
@@ -201,29 +231,6 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
                 onEnviar={(form, datos) => ejecutar(() => companyInterviewsApi.scheduleAnother(p.id, datos), 'Entrevista agendada. Le avisamos al estudiante por correo.', form)}
               />
             )}
-            {modo?.tipo === 'reprogramar' && (
-              <FormEntrevista
-                inicial={modo.entrevista}
-                textoEnviar="Reprogramar"
-                enviando={enviando}
-                onCancelar={() => setModo(null)}
-                onEnviar={(form, datos) => ejecutar(() => companyInterviewsApi.reschedule(modo.entrevista.id, datos), 'Entrevista reprogramada. Le avisamos al estudiante por correo.', form)}
-              />
-            )}
-            {modo?.tipo === 'cancelar' && (
-              <FormMotivo
-                etiqueta="Motivo de la cancelación (lo verá el estudiante)"
-                placeholder="Ej. El entrevistador no estará disponible esa semana."
-                aviso={p.interviews.some((e) => e.id !== modo.entrevista.id && e.status !== 'cancelled')
-                  ? 'La postulación sigue en proceso: después puedes agendar otra entrevista o decidir.'
-                  : 'Es su única entrevista: el candidato volverá a En revisión y se le invita de nuevo desde Candidatos.'}
-                textoEnviar="Cancelar entrevista"
-                peligro
-                enviando={enviando}
-                onCancelar={() => setModo(null)}
-                onEnviar={(motivo) => ejecutar(() => companyInterviewsApi.cancel(modo.entrevista.id, motivo), 'Entrevista cancelada. Le avisamos al estudiante por correo.')}
-              />
-            )}
             {modo?.tipo === 'rechazo' && (
               <FormMotivo
                 etiqueta="Motivo (lo verá el estudiante)"
@@ -239,7 +246,14 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
 
           </div>
 
-          {puedeVerApuntes && <ApuntesCandidato postulacionId={p.id} />}
+          {/* Columna derecha (pedido del 2026-12-16): las entrevistas arriba de los apuntes, para
+              leer cada entrevista junto a lo que anotaron de ella. */}
+          {puedeVerApuntes && (
+            <div className="entrevista-lateral">
+              {seccionEntrevistas}
+              <ApuntesCandidato postulacionId={p.id} />
+            </div>
+          )}
         </div>
       )}
     </ModalApp>

@@ -13,6 +13,14 @@ class StudentApplicationResource extends JsonResource
     {
         $state = $this->state->name;
 
+        // Habilidades de la oferta que el estudiante tiene hoy en su perfil (en verde en el detalle,
+        // como en Explorar y en el Detalle del candidato). Se calcula con su perfil actual, no con el
+        // que tenía al postular: si agrega una habilidad, la ve marcada.
+        if ($this->relationLoaded('studentProfile')) {
+            $this->offer->matched_tag_ids = $this->offer->tags->pluck('id')
+                ->intersect($this->studentProfile->tags->pluck('id'))->values();
+        }
+
         return [
             'id' => $this->id,
             'state' => $this->stateKey(),

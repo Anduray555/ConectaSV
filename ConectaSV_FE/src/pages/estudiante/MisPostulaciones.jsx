@@ -81,41 +81,43 @@ function DetallePostulacion({ postulacion: p, onCerrar, onRetirar }) {
       icono={IconEnviar}
       titulo="Detalle de la postulación"
       descripcion={p && `${p.offer.company?.name} · Postulaste el ${fechaCorta(p.created_at)}`}
-      ancho={760}
+      ancho={1080}
       cancelar="Cerrar"
       acciones={p && <BotonRetirar postulacion={p} onRetirar={onRetirar} size="middle" />}
     >
+      {/* Dos columnas (pedido del 2026-12-16): a la izquierda el estado y la oferta; a la derecha
+          lo propio de la postulación, entrevistas y mensaje. En pantallas angostas se apilan. */}
       {p && (
-        <>
-          <section className="detalle-estado">
-            <span>Estado</span>
-            <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
-          </section>
+        <div className="detalle-columnas">
+          <div className="detalle-columna">
+            {p.state === 'selected' && (
+              <Alert type="success" showIcon title="¡Te seleccionaron! La empresa se pondrá en contacto contigo." />
+            )}
+            {p.state === 'rejected' && (
+              <Alert type="info" showIcon title="No continúas en este proceso." description={p.rejection_reason ? `Comentario de la empresa: ${p.rejection_reason}` : undefined} />
+            )}
 
-          {p.state === 'selected' && (
-            <Alert type="success" showIcon title="¡Te seleccionaron! La empresa se pondrá en contacto contigo." />
-          )}
-          {p.state === 'rejected' && (
-            <Alert type="info" showIcon title="No continúas en este proceso." description={p.rejection_reason ? `Comentario de la empresa: ${p.rejection_reason}` : undefined} />
-          )}
+            {/* El estado va como viñeta junto al tipo de oferta (pedido del 2026-12-16). */}
+            <CuerpoOferta
+              oferta={p.offer}
+              insignia={<span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>}
+            />
+          </div>
 
-          {p.interviews.length > 0 && (
+          <div className="detalle-columna">
+            {p.interviews.length > 0 && (
+              <section>
+                <h4>Entrevistas ({p.interviews.length})</h4>
+                <AcordeonEntrevistas entrevistas={p.interviews} />
+              </section>
+            )}
+
             <section>
-              <h4>Entrevistas ({p.interviews.length})</h4>
-              <AcordeonEntrevistas entrevistas={p.interviews} />
+              <h4>Tu mensaje</h4>
+              <p className="candidato-mensaje">{p.cover_letter ?? 'No escribiste un mensaje.'}</p>
             </section>
-          )}
-
-          <section>
-            <h4>Tu mensaje</h4>
-            <p className="candidato-mensaje">{p.cover_letter ?? 'No escribiste un mensaje.'}</p>
-          </section>
-
-          <section>
-            <h4>La oferta</h4>
-            <CuerpoOferta oferta={p.offer} />
-          </section>
-        </>
+          </div>
+        </div>
       )}
     </ModalApp>
   )

@@ -97,6 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // En desarrollo con Windows, abrir cada conexión a PostgreSQL cuesta ~110 ms (crea un
+            // proceso nuevo por conexión) y `artisan serve` abría una por petición. DB_PERSISTENT=true
+            // reutiliza la misma conexión entre peticiones. Apagado por defecto.
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+            ] : [],
         ],
 
         'sqlsrv' => [

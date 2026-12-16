@@ -145,6 +145,22 @@ class ApplicationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['cover_letter']);
     }
 
+    public function test_my_applications_mark_the_offer_skills_the_student_has(): void
+    {
+        $offerId = $this->offer(); // pide las 4 primeras habilidades
+        $ana = $this->student(tags: 2); // tiene las 2 primeras
+        $this->apply($ana, $offerId);
+
+        $deAna = Tag::orderBy('id')->take(2)->pluck('id')->all();
+        $this->as($ana)->getJson('/api/student/applications')
+            ->assertJsonPath('data.0.offer.matched_tag_ids', $deAna);
+
+        // Se calcula con su perfil actual: si agrega otra que pide la oferta, ya sale marcada.
+        $ana->studentProfile->tags()->sync(Tag::orderBy('id')->take(3)->pluck('id'));
+        $this->as($ana)->getJson('/api/student/applications')
+            ->assertJsonCount(3, 'data.0.offer.matched_tag_ids');
+    }
+
     public function test_offers_of_a_company_left_without_members_are_hidden(): void
     {
         $offerId = $this->offer();

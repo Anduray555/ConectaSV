@@ -5,8 +5,9 @@ import { tiposOferta } from '../../data/dashboard'
 import { claveTipo, colorMatch, fechaCorta, haceCuanto, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
 
 // Todo el detalle de una oferta tal como lo ve el estudiante. Lo usan el modal de Explorar e Inicio
-// (con compatibilidad) y el detalle de una postulación (sin ella: GET /student/applications no la trae).
-export function CuerpoOferta({ oferta: o }) {
+// (con compatibilidad) y el detalle de una postulación (sin el %, pero con las habilidades que coinciden).
+// `insignia`: viñeta opcional junto a la del tipo (p. ej. el estado en Detalle de la postulación).
+export function CuerpoOferta({ oferta: o, insignia = null }) {
   const tipo = claveTipo(o.type.name)
   const conMatch = o.match !== undefined
   const coinciden = new Set(o.matched_tag_ids ?? [])
@@ -24,7 +25,10 @@ export function CuerpoOferta({ oferta: o }) {
           <h3>{o.title}</h3>
           <p>{o.company?.name}</p>
         </div>
-        <strong className={`tipo ${tipo}`}>{tiposOferta[tipo]}</strong>
+        <span className="detalle-oferta-insignias">
+          {insignia}
+          <strong className={`tipo ${tipo}`}>{tiposOferta[tipo]}</strong>
+        </span>
       </header>
 
       {conMatch && (
@@ -61,7 +65,8 @@ export function CuerpoOferta({ oferta: o }) {
             <li key={t.id} className={coinciden.has(t.id) ? 'coincide' : undefined}>{t.name}</li>
           ))}
         </ul>
-        {conMatch && <small className="detalle-oferta-nota">En verde, las que ya tienes en tu perfil.</small>}
+        {/* Explorar trae match y matched_tag_ids; Mis postulaciones, solo matched_tag_ids. */}
+        {o.matched_tag_ids && <small className="detalle-oferta-nota">En verde, las que ya tienes en tu perfil.</small>}
       </section>
 
       <section>

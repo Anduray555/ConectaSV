@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Alert, App, Avatar, Button, Descriptions, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
 import ModalApp from '../../components/dashboard/ModalApp'
 import { IconPerfil } from '../../assets/icons/dashboard/Iconos'
 import { companyApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
-import AcordeonEntrevistas from '../../components/dashboard/AcordeonEntrevistas'
 import FormEntrevista from '../../components/empresa/FormEntrevista'
 import { fechaCorta } from '../../utils/ofertas'
 import { ESTADOS_POSTULACION, EN_PROCESO, ETAPA_ENTREVISTAS, iniciales } from '../../utils/postulaciones'
@@ -14,7 +12,8 @@ import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 // Detalle de un candidato (modal). Al abrirlo, una postulación pendiente pasa sola a "En revisión".
 // Acciones mientras siga en proceso: invitar a la PRIMERA entrevista, seleccionar o rechazar.
-// Las entrevistas siguientes, reprogramar y cancelar se hacen en la pestaña Entrevistas.
+// Las entrevistas siguientes, reprogramar y cancelar se hacen en la pestaña Entrevistas. Allí se
+// ven también las entrevistas: aquí no se repiten (pedido del 2026-12-16).
 // Seleccionado y Rechazado son definitivos; seleccionar usa un cupo de la oferta.
 
 function FormRechazo({ enviando, onEnviar, onCancelar }) {
@@ -39,7 +38,6 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
   // candidatos" el panel es de lectura.
   const { user } = useAuth()
   const puedeGestionar = tienePermiso(user, PERMISO.GESTIONAR_CANDIDATOS)
-  const veEntrevistas = tienePermiso(user, PERMISO.VER_ENTREVISTAS)
   const { message } = App.useApp()
   const [cargada, setCargada] = useState(null) // { id, postulacion } de la última carga
   const [error, setError] = useState('')
@@ -107,9 +105,10 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
       icono={IconPerfil}
       titulo="Detalle del candidato"
       descripcion={p && `Postuló a ${p.offer.title} el ${fechaCorta(p.created_at)}`}
-      // Con un formulario abierto (invitar o rechazar) el modal se ensancha y el formulario va a la
-      // derecha del detalle, para no tener que bajar hasta él (pedido del 2026-12-15).
-      ancho={formulario ? 1120 : 760}
+      // Dos columnas: a la izquierda los datos y habilidades; a la derecha el mensaje del estudiante
+      // (pedido del 2026-12-16) y, debajo, el formulario de invitar o rechazar cuando se abre, para no
+      // tener que bajar hasta él (pedido del 2026-12-15).
+      ancho={1080}
       cancelar="Cerrar"
       acciones={p && enProceso && !modo && puedeGestionar && (
         <>
@@ -138,7 +137,7 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
       {!p && !error && <Skeleton avatar active />}
 
       {p && (
-        <div className={formulario ? 'candidato-con-formulario' : undefined}>
+        <div className="candidato-con-formulario">
         <div className="candidato-detalle">
           <header className="candidato-cabecera">
             <Avatar src={p.student.avatar_url} size={56} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700 }}>
@@ -176,24 +175,6 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
             </ul>
           </section>
 
-          <section>
-            <h4>Mensaje del estudiante</h4>
-            <p className="candidato-mensaje">{p.cover_letter ?? 'No escribió un mensaje.'}</p>
-          </section>
-
-          {p.interviews.length > 0 && (
-            <section>
-              <h4>Entrevistas ({p.interviews.length})</h4>
-              {/* En acordeón, como en Entrevistas: una abierta a la vez. */}
-              <AcordeonEntrevistas entrevistas={p.interviews} />
-              {veEntrevistas && ETAPA_ENTREVISTAS.includes(p.state) && (
-                <p className="candidato-oculto">
-                  Agenda otra, reprograma o deja apuntes desde <Link to="/empresa/entrevistas">Entrevistas</Link>.
-                </p>
-              )}
-            </section>
-          )}
-
           {p.state === 'rejected' && p.rejection_reason && (
             <Alert type="info" showIcon title="Motivo del rechazo" description={p.rejection_reason} />
           )}
@@ -203,21 +184,28 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
 
         </div>
 
-        {formulario && (
-          <aside className="candidato-formulario" aria-label={modo === 'entrevista' ? 'Invitar a entrevista' : 'Rechazar candidato'}>
-            <h4>{modo === 'entrevista' ? (p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista') : 'Rechazar candidato'}</h4>
-            {modo === 'entrevista' ? (
-              <FormEntrevista
-                textoEnviar="Enviar invitación"
-                enviando={enviando}
-                onEnviar={(form, datos) => cambiar(form, { state: 'interview', ...datos })}
-                onCancelar={() => setModo(null)}
-              />
-            ) : (
-              <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
-            )}
-          </aside>
-        )}
+        <div className="candidato-lateral">
+          <section>
+            <h4>Mensaje del estudiante</h4>
+            <p className="candidato-mensaje">{p.cover_letter ?? 'No escribió un mensaje.'}</p>
+          </section>
+
+          {formulario && (
+            <aside className="candidato-formulario" aria-label={modo === 'entrevista' ? 'Invitar a entrevista' : 'Rechazar candidato'}>
+              <h4>{modo === 'entrevista' ? (p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista') : 'Rechazar candidato'}</h4>
+              {modo === 'entrevista' ? (
+                <FormEntrevista
+                  textoEnviar="Enviar invitación"
+                  enviando={enviando}
+                  onEnviar={(form, datos) => cambiar(form, { state: 'interview', ...datos })}
+                  onCancelar={() => setModo(null)}
+                />
+              ) : (
+                <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
+              )}
+            </aside>
+          )}
+        </div>
         </div>
       )}
     </ModalApp>

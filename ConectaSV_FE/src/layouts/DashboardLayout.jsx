@@ -25,7 +25,7 @@ const sumarSinLeer = (conversaciones) => conversaciones.reduce((total, c) => tot
 
 // Cada rol define un hook useDatos() que devuelve:
 //   contexto  -> lo que reciben las páginas con useOutletContext()
-//   sinLeer   -> número que se muestra junto al enlace marcado con `insignia`
+//   sinLeer   -> número que se muestra junto al enlace marcado con `insignia` y en el ícono de Mensajes
 //   error     -> (opcional) mensaje de error y limpiarError() para cerrarlo
 const DASHBOARDS = {
   student: {
@@ -37,14 +37,15 @@ const DASHBOARDS = {
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
       { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
       { to: '/dashboard/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes /> },
-      { to: '/dashboard/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
       // Solo para quien marcó interés en Servicio Social: no todos buscan hacer horas sociales
       // (pedido de los revisores). Se actualiza si cambia sus intereses en Mi Perfil.
       { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
     ],
     perfilRuta: '/dashboard/perfil',
-    // Títulos de páginas que no están en la sidebar (se abren desde el menú de usuario).
-    otrosTitulos: { '/dashboard/perfil': 'Mi Perfil' },
+    // Mensajes va como ícono en la barra superior, junto al menú de usuario (pedido del 2026-12-16).
+    mensajes: { to: '/dashboard/mensajes' },
+    // Títulos de páginas que no están en la sidebar (se abren desde la barra superior).
+    otrosTitulos: { '/dashboard/perfil': 'Mi Perfil', '/dashboard/mensajes': 'Mensajes' },
     useDatos() {
       // El perfil se llena con la sesión (GET /api/auth/me).
       // TODO BACKEND: cargar ofertas, conversaciones y expediente; actualizar con setDatos.
@@ -63,8 +64,8 @@ const DASHBOARDS = {
     tituloPorDefecto: 'Empresa',
     menu: [
       // `mostrar` filtra cada enlace según los permisos del rol interno (utils/permisos.js).
-      // Un Miembro sin rol solo ve Dashboard y Perfil Empresa. Ocultarlo es comodidad: la
-      // protección real es company.can en el backend.
+      // Un Miembro sin rol solo ve Dashboard (y Perfil Empresa en el menú de usuario). Ocultarlo es
+      // comodidad: la protección real es company.can en el backend.
       { to: '/empresa/dashboard', texto: 'Dashboard', titulo: 'Dashboard', icono: <IconExplorar /> },
       { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto />, mostrar: (user) => tienePermiso(user, PERMISO.VER_OFERTAS) },
       { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil />, mostrar: (user) => tienePermiso(user, PERMISO.VER_CANDIDATOS) },
@@ -75,14 +76,17 @@ const DASHBOARDS = {
       // Documentos SS y Mensajes aún son de demostración, pero ya dependen de sus permisos.
       // Tendrán sus propios permisos cuando existan de verdad.
       { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos />, mostrar: (user) => tienePermiso(user, PERMISO.VER_DOCUMENTOS) },
-      { to: '/empresa/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true, mostrar: (user) => tienePermiso(user, PERMISO.VER_MENSAJES) },
-      // El perfil de la EMPRESA va en la barra lateral (es de todos los miembros)...
-      { to: '/empresa/perfil', texto: 'Perfil Empresa', titulo: 'Perfil Empresa', icono: <IconEmpresa /> },
       { to: '/empresa/equipo', texto: 'Equipo', titulo: 'Equipo', icono: <IconEquipo />, mostrar: (user) => tieneAlguno(user, PERMISOS_EQUIPO) },
     ],
-    // ...y el perfil de la PERSONA se abre desde el menú de usuario, como en los otros roles.
+    // El perfil de la PERSONA y el de la EMPRESA se abren desde el menú de usuario (pedido del
+    // 2026-12-16). Perfil Empresa no lleva permiso: lo ven todos los miembros.
     perfilRuta: '/empresa/mi-perfil',
-    otrosTitulos: { '/empresa/mi-perfil': 'Mi Perfil' },
+    enlacesUsuario: [
+      { to: '/empresa/perfil', texto: 'Perfil Empresa', icono: <IconEmpresa /> },
+    ],
+    // Mensajes: ícono en la barra superior, solo con el permiso de verlos.
+    mensajes: { to: '/empresa/mensajes', mostrar: (user) => tienePermiso(user, PERMISO.VER_MENSAJES) },
+    otrosTitulos: { '/empresa/mi-perfil': 'Mi Perfil', '/empresa/perfil': 'Perfil Empresa', '/empresa/mensajes': 'Mensajes' },
     useDatos() {
       // TODO BACKEND: reemplazar el estado inicial por consultas de la sesión de empresa, con
       // carga, error, reintento y sesión expirada. Mantener aquí los datos compartidos para
@@ -282,7 +286,10 @@ function DashboardLayout({ rol }) {
   const actual = menu.find((item) => item.to === pathname)
   // Una página del menú que este usuario no tiene (escribió la URL o le quitaron el permiso):
   // vuelve al inicio de su panel.
-  const sinAcceso = !actual && config.menu.some((item) => item.to === pathname)
+  // Mensajes (ícono de la barra superior), si el rol lo tiene y el usuario puede verlo.
+  const mensajes = config.mensajes && (!config.mensajes.mostrar || config.mensajes.mostrar(user)) ? config.mensajes : null
+  const sinAcceso = (!actual && config.menu.some((item) => item.to === pathname))
+    || (config.mensajes?.to === pathname && !mensajes)
   // Subpáginas (p. ej. /admin/empresas/5) llevan el título de su sección.
   const seccion = menu.find((item) => pathname.startsWith(`${item.to}/`))
   const [colapsada, setColapsada] = useState(() => localStorage.getItem(CLAVE_SIDEBAR) === '1')
@@ -335,7 +342,21 @@ function DashboardLayout({ rol }) {
       <section className="area">
         <header className="barra">
           <h1>{actual?.titulo ?? config.otrosTitulos?.[pathname] ?? seccion?.titulo ?? config.tituloPorDefecto}</h1>
-          <MenuUsuario perfilRuta={config.perfilRuta} />
+          <div className="barra-acciones">
+            {mensajes && (
+              <Tooltip title="Mensajes">
+                <NavLink
+                  to={mensajes.to}
+                  aria-label={sinLeer > 0 ? `Mensajes (${sinLeer} sin leer)` : 'Mensajes'}
+                  className={({ isActive }) => `barra-mensajes${isActive ? ' activo' : ''}`}
+                >
+                  <IconMensajes />
+                  <Insignia valor={sinLeer} />
+                </NavLink>
+              </Tooltip>
+            )}
+            <MenuUsuario perfilRuta={config.perfilRuta} enlaces={config.enlacesUsuario} />
+          </div>
         </header>
 
         <section className="contenido">
