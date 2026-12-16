@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-16 (laptop: puesta al día y ajustes de diseño, pendiente de commit)
+**Última actualización:** 2026-12-16 (laptop: puesta al día y ajustes de diseño, en commit 51bb533)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -130,7 +130,7 @@ Cada parte se probó en el navegador con cuentas `tmp-*` en los tres roles (ya b
   `GraficaBarras`) estiraban la página y daban scroll del navegador (`.contenido` ahora es
   `position: relative`); fila vacía en el detalle de ofertas de servicio social.
 
-## Sesión 2026-12-16, laptop (pendiente de commit)
+## Sesión 2026-12-16, laptop (en commit 51bb533)
 
 Verificado: **149 tests** pasan (1 nuevo en `ApplicationTest`), `pnpm lint` y `pnpm build` OK tras
 cada cambio. Cada ajuste se probó en el navegador con cuentas `tmp-*` (ya borradas).
