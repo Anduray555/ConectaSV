@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { App, Button, Checkbox, Col, Divider, Drawer, Form, Input, Row, Segmented, Select, Skeleton, Space } from 'antd'
+import { App, Button, Checkbox, Col, Form, Input, Row, Segmented, Select, Skeleton } from 'antd'
+import ModalApp, { SeccionModal } from '../../components/dashboard/ModalApp'
+import { IconPerfil } from '../../assets/icons/dashboard/Iconos'
 import { adminApi } from '../../api/admin'
 import { catalogApi } from '../../api/catalogs'
 import { parseApiError } from '../../api/errors'
@@ -124,19 +126,18 @@ function FormularioUsuario({ abierto, usuarioId, onCerrar, onGuardado }) {
   const carrerasDeLaUniversidad = carreras.universidadId === universidadId ? carreras.lista : []
 
   return (
-    <Drawer
-      title={editando ? 'Editar usuario' : 'Nuevo usuario'}
-      open={abierto}
-      onClose={onCerrar}
-      size="large"
-      destroyOnHidden
-      extra={(
-        <Space>
-          <Button onClick={onCerrar}>Cancelar</Button>
-          <Button type="primary" loading={guardando} disabled={cargandoDetalle} onClick={() => form.submit()}>
-            {editando ? 'Guardar cambios' : 'Crear usuario'}
-          </Button>
-        </Space>
+    <ModalApp
+      abierto={abierto}
+      onCerrar={onCerrar}
+      icono={IconPerfil}
+      titulo={editando ? 'Editar usuario' : 'Nuevo usuario'}
+      descripcion={editando
+        ? 'Revisa y corrige los datos de la cuenta.'
+        : 'El usuario recibirá un enlace por correo para crear su contraseña.'}
+      acciones={(
+        <Button type="primary" loading={guardando} disabled={cargandoDetalle} onClick={() => form.submit()}>
+          {editando ? 'Guardar cambios' : 'Crear usuario'}
+        </Button>
       )}
     >
       {cargandoDetalle && <Skeleton active paragraph={{ rows: 8 }} />}
@@ -154,41 +155,47 @@ function FormularioUsuario({ abierto, usuarioId, onCerrar, onGuardado }) {
           <Segmented options={ROLES} disabled={editando} />
         </Form.Item>
 
-        <Divider titlePlacement="start">{rol === 'company' ? 'Responsable' : 'Datos personales'}</Divider>
-        <Row gutter={12}>
-          <Col xs={24} sm={12}>
-            <Form.Item name="first_name" label="Primer nombre" rules={[requerido('Escribe el nombre.')]}>
-              <Input maxLength={100} />
+        <SeccionModal titulo={rol === 'company' ? 'Responsable' : 'Datos personales'}>
+          <Row gutter={12}>
+            <Col xs={24} sm={12}>
+              <Form.Item name="first_name" label="Primer nombre" rules={[requerido('Escribe el nombre.')]}>
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="second_name" label="Segundo nombre">
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="first_surname" label="Primer apellido" rules={[requerido('Escribe el apellido.')]}>
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="second_surname" label="Segundo apellido">
+                <Input maxLength={100} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item
+            name="email"
+            label="Correo electrónico"
+            rules={[requerido('Escribe el correo.'), { type: 'email', message: 'Escribe un correo válido.' }]}
+            extra={editando ? null : 'Aquí le llegará el enlace para crear su contraseña.'}
+          >
+            <Input type="email" />
+          </Form.Item>
+
+          {rol === 'company' && (
+            <Form.Item name="phone" label="Teléfono del responsable" getValueFromEvent={valorConMascara} rules={[REGLA_TELEFONO]}>
+              <Input inputMode="numeric" placeholder="7777-8888" />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="second_name" label="Segundo nombre">
-              <Input maxLength={100} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="first_surname" label="Primer apellido" rules={[requerido('Escribe el apellido.')]}>
-              <Input maxLength={100} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="second_surname" label="Segundo apellido">
-              <Input maxLength={100} />
-            </Form.Item>
-          </Col>
-        </Row>
-        <Form.Item
-          name="email"
-          label="Correo electrónico"
-          rules={[requerido('Escribe el correo.'), { type: 'email', message: 'Escribe un correo válido.' }]}
-          extra={editando ? null : 'Aquí le llegará el enlace para crear su contraseña.'}
-        >
-          <Input type="email" />
-        </Form.Item>
+          )}
+        </SeccionModal>
 
         {rol === 'student' && (
-          <>
-            <Divider titlePlacement="start">Perfil de estudiante</Divider>
+          <SeccionModal titulo="Perfil de estudiante">
             <Form.Item name="university_id" label="Universidad" rules={[{ required: true, message: 'Selecciona la universidad.' }]}>
               <Select
                 showSearch={{ optionFilterProp: 'label' }}
@@ -218,18 +225,11 @@ function FormularioUsuario({ abierto, usuarioId, onCerrar, onGuardado }) {
             <Form.Item name="interests" label="Le interesa">
               <Checkbox.Group options={catalogos.intereses.map((i) => ({ value: i.id, label: etiquetaInteres(i.name) }))} />
             </Form.Item>
-          </>
-        )}
-
-        {rol === 'company' && (
-          <Form.Item name="phone" label="Teléfono del responsable" getValueFromEvent={valorConMascara} rules={[REGLA_TELEFONO]}>
-            <Input inputMode="numeric" placeholder="7777-8888" />
-          </Form.Item>
+          </SeccionModal>
         )}
 
         {conEmpresa && (
-          <>
-            <Divider titlePlacement="start">Empresa</Divider>
+          <SeccionModal titulo="Empresa">
             <Form.Item name="company_name" label="Nombre de la empresa" rules={[requerido('Escribe el nombre de la empresa.')]}>
               <Input maxLength={255} />
             </Form.Item>
@@ -258,7 +258,7 @@ function FormularioUsuario({ abierto, usuarioId, onCerrar, onGuardado }) {
               </Col>
             </Row>
             {!editando && <p className="admin-nota">Una empresa creada por un administrador queda aprobada de inmediato.</p>}
-          </>
+          </SeccionModal>
         )}
 
         {editando && rol === 'company' && !detalle?.company?.is_owner && detalle && (
@@ -267,7 +267,7 @@ function FormularioUsuario({ abierto, usuarioId, onCerrar, onGuardado }) {
           </p>
         )}
       </Form>
-    </Drawer>
+    </ModalApp>
   )
 }
 

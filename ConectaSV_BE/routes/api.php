@@ -21,6 +21,7 @@ use App\Http\Controllers\Company\OfferController as CompanyOfferController;
 use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\Company\TeamRoleController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
@@ -66,6 +67,10 @@ Route::prefix('me')->middleware('auth:sanctum')->group(function () {
     Route::post('/avatar', [AvatarController::class, 'store']);
     Route::delete('/avatar', [AvatarController::class, 'destroy']);
 });
+
+// Calendario (los tres roles): eventos automáticos de cada uno. La empresa ve los que le
+// permiten sus permisos de Entrevistas y Mis Ofertas (lo revisa el controlador).
+Route::get('/calendar', CalendarController::class)->middleware('auth:sanctum');
 
 // ---------- Empresa ----------
 // Lo que puede hacer cada miembro lo decide su rol interno: company.can:<permiso> (ver

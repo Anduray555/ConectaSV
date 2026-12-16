@@ -34,6 +34,7 @@ import DetalleEmpresaAdmin from './pages/admin/DetalleEmpresaAdmin'
 import CatalogosAdmin from './pages/admin/catalogos/CatalogosAdmin'
 import PerfilAdmin from './pages/admin/PerfilAdmin'
 import ProtectedRoute from './components/login_register/ProtectedRoute'
+import Calendario from './pages/Calendario'
 import PublicOnlyRoute from './components/login_register/PublicOnlyRoute'
 
 function App() {
@@ -66,6 +67,7 @@ function App() {
             <Route path="inicio" element={<InicioEstudiante />} />
             <Route path="explorar" element={<Explorar />} />
             <Route path="postulaciones" element={<MisPostulaciones />} />
+            <Route path="calendario" element={<Calendario rol="student" />} />
             <Route path="mensajes" element={<Mensajes />} />
             <Route path="documentos" element={<DocumentosSS />} />
             <Route path="perfil" element={<MiPerfil />} />
@@ -85,6 +87,7 @@ function App() {
             <Route path="ofertas" element={<OfertasEmpresa />} />
             <Route path="candidatos" element={<CandidatosEmpresa />} />
             <Route path="entrevistas" element={<EntrevistasEmpresa />} />
+            <Route path="calendario" element={<Calendario rol="company" />} />
             <Route path="documentos" element={<DocumentosEmpresa />} />
             <Route path="mensajes" element={<MensajesEmpresa />} />
             <Route path="perfil" element={<PerfilEmpresa />} />
@@ -101,6 +104,7 @@ function App() {
         <Route path="/admin" element={<DashboardLayout rol="admin" />}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<PanelAdmin />} />
+          <Route path="calendario" element={<Calendario rol="admin" />} />
           <Route path="soporte" element={<SoporteAdmin />} />
           <Route path="usuarios" element={<UsuariosAdmin />} />
           <Route path="empresas" element={<EmpresasAdmin />} />

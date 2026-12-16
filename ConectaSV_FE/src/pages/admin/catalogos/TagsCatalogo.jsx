@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input, Select, Space, Typography } from 'antd'
-import TablaPaginada from '../../../components/dashboard/TablaPaginada'
+import { Button, Form, Input, Select } from 'antd'
+import ListaUnificada, { FilaLista } from '../../../components/dashboard/ListaUnificada'
+import BarraFiltros from '../../../components/dashboard/BarraFiltros'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { estudiantes, requerido, useListaCatalogo } from './useListaCatalogo'
@@ -23,57 +24,41 @@ function TagsCatalogo() {
     .flatMap((c) => c.tags)
     .filter((t) => !termino || t.name.toLowerCase().includes(termino))
 
-  const columnas = [
-    { title: 'Tag', dataIndex: 'name', key: 'nombre' },
-    {
-      title: 'Categoría',
-      key: 'categoria',
-      render: (_, t) => <Typography.Text type="secondary">{nombreCategoria[t.tag_category_id]}</Typography.Text>,
-    },
-    { title: 'Estudiantes', dataIndex: 'students_count', key: 'estudiantes', width: 110, align: 'center' },
-    {
-      title: '',
-      key: 'acciones',
-      width: 170,
-      render: (_, t) => (
-        <AccionesFila
-          nombre={t.name}
-          enUso={t.students_count > 0 ? `Lo ${t.students_count === 1 ? 'tiene' : 'tienen'} ${estudiantes(t.students_count)}: no se podrá eliminar.` : undefined}
-          onEditar={() => setEditando(t)}
-          eliminar={() => adminCatalogApi.deleteTag(t.id)}
-          onEliminado={categorias.recargar}
-        />
-      ),
-    },
-  ]
-
   return (
-    <Card
-      title="Tags de habilidades"
-      extra={<Button type="primary" size="small" onClick={() => setEditando({})}>+ Agregar</Button>}
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select
-          value={categoriaId}
-          onChange={setCategoriaId}
-          style={{ width: 260 }}
-          options={[
-            { value: 'todas', label: 'Todas las categorías' },
-            ...categorias.lista.map((c) => ({ value: c.id, label: `${c.name} (${c.tags.length})` })),
-          ]}
-        />
-        <Input.Search allowClear placeholder="Buscar tag" onChange={(e) => setBusqueda(e.target.value)} style={{ width: 240 }} />
-      </Space>
-
-      <TablaPaginada
-        rowKey="id"
-        size="middle"
+    <>
+      <ListaUnificada
+        items={tags}
+        clave={`${categoriaId}|${termino}`}
+        cargando={categorias.cargando}
         unidad={['tag', 'tags']}
-        columns={columnas}
-        dataSource={tags}
-        loading={categorias.cargando}
-        locale={{ emptyText: 'No hay tags que coincidan.' }}
-        scroll={{ x: 560 }}
+        filtros={(
+          <BarraFiltros
+            busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar tag' }}
+            facetas={[{
+              clave: 'categoria', etiqueta: 'Categoría', valor: categoriaId === 'todas' ? '' : categoriaId, ancho: 280,
+              onChange: (v) => setCategoriaId(v === '' ? 'todas' : v),
+              opciones: categorias.lista.map((c) => ({ value: c.id, label: c.name, conteo: c.tags.length })),
+            }]}
+          />
+        )}
+        acciones={<Button type="primary" onClick={() => setEditando({})}>+ Agregar</Button>}
+        vacio={<p className="admin-nota">No hay tags que coincidan.</p>}
+        fila={(t) => (
+          <FilaLista
+            onAbrir={() => setEditando(t)}
+            titulo={t.name}
+            meta={`${nombreCategoria[t.tag_category_id]} · ${estudiantes(t.students_count)}`}
+            lado={(
+              <AccionesFila
+                nombre={t.name}
+                enUso={t.students_count > 0 ? `Lo ${t.students_count === 1 ? 'tiene' : 'tienen'} ${estudiantes(t.students_count)}: no se podrá eliminar.` : undefined}
+                onEditar={() => setEditando(t)}
+                eliminar={() => adminCatalogApi.deleteTag(t.id)}
+                onEliminado={categorias.recargar}
+              />
+            )}
+          />
+        )}
       />
 
       <ModalCatalogo
@@ -96,7 +81,7 @@ function TagsCatalogo() {
           <Select placeholder="Elige la categoría" options={categorias.lista.map((c) => ({ value: c.id, label: c.name }))} />
         </Form.Item>
       </ModalCatalogo>
-    </Card>
+    </>
   )
 }
 

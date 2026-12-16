@@ -9,6 +9,7 @@ import { colorMatch, fechaCorta, hoyIso, sumarFecha } from '../../utils/ofertas'
 import { ESTADOS_POSTULACION, EN_PROCESO, MODALIDAD_ENTREVISTA, fechaHora } from '../../utils/postulaciones'
 import DetalleOferta from '../../components/dashboard/DetalleOferta'
 import ModalPostular from '../../components/dashboard/ModalPostular'
+import MiniCalendario from '../../components/dashboard/MiniCalendario'
 
 // Pantalla principal del estudiante ("Inicio", decisión del 2026-12-15). Es a donde llega al
 // iniciar sesión. Resume lo que necesita atender, en tarjetas:
@@ -160,6 +161,8 @@ function InicioEstudiante() {
         </div>
 
         <div className="inicio-lateral">
+          <MiniCalendario ruta="/dashboard/calendario" />
+
           <Card title="Mis postulaciones" size="small" extra={<Link to="/dashboard/postulaciones">Ver todas →</Link>}>
             {cargando ? <Skeleton active paragraph={{ rows: 3 }} /> : (
               <>

@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-15 (PC de escritorio: Entrevistas, filtros y paginación, en commit 8941754)
+**Última actualización:** 2026-12-15, noche (PC de escritorio: cambios estéticos globales y Calendario)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -105,6 +105,31 @@ borradas): lista y filtros, panel con apuntes, agendar otra (presencial), reprog
   - Mis postulaciones: tarjeta compacta con entrevistas en una línea (`EntrevistasCompactas`).
   - `/inicio` levanta backend y frontend; `/cierre` los apaga.
 
+## Sesión 2026-12-15 (noche), PC de escritorio: cambios estéticos y Calendario
+
+Pedido en la nota de Obsidian "Apuntes Darunay/ConectaSV/Cambios a realizar/15-12-2026.md" con tres
+plantillas HTML. Reglas en [DECISIONES.md](DECISIONES.md#frontend) y [Calendario](DECISIONES.md#calendario).
+Verificado al cierre: **148 tests** pasan (7 nuevos en `CalendarTest`), `pnpm lint` y `pnpm build` OK.
+Cada parte se probó en el navegador con cuentas `tmp-*` en los tres roles (ya borradas).
+
+- **Títulos repetidos** quitados en todas las pantallas.
+- **Modales:** `components/dashboard/ModalApp.jsx` (+ `SeccionModal`) reemplaza todos los Drawer y
+  Modal. Se montan en `#modales-dashboard` (dentro de `.dashboard`, fuera de su cuadrícula: ver el
+  comentario en `DashboardLayout`). Formulario de oferta en dos columnas con íconos y
+  `components/empresa/SelectorHabilidades.jsx`.
+- **Lista unificada:** `components/dashboard/ListaUnificada.jsx` (`ListaUnificada` + `FilaLista`,
+  también con paginación del servidor). Borrados `TablaPaginada`, `TarjetaOferta` y
+  `EntrevistasCompactas`. Detalles nuevos en modal: postulación (estudiante), oferta (empresa),
+  miembro (Equipo y detalle de empresa del admin), empresa (admin).
+- **Entrevistas:** acordeón `components/dashboard/AcordeonEntrevistas.jsx` y filtro "Candidato".
+- **Calendario:** `GET /api/calendar` (`CalendarController`), `pages/Calendario.jsx`,
+  `components/dashboard/MiniCalendario.jsx`, `hooks/useEventosCalendario.js`, `utils/calendario.js`.
+- **dayjs** agregado como dependencia directa (la misma versión que trae Ant Design) para el
+  calendario en español y con la semana desde el lunes: **en la laptop, `pnpm install`**.
+- Arreglos: el modal descuadraba la barra lateral; textos ocultos para lectores de pantalla (tabla de
+  `GraficaBarras`) estiraban la página y daban scroll del navegador (`.contenido` ahora es
+  `position: relative`); fila vacía en el detalle de ofertas de servicio social.
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -127,6 +152,9 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 5. ~~Roles y permisos por empresa + módulo del admin~~ hecho (dccc117).
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
+**Antes de seguir con el paso 7:** el usuario quería trabajar en lo estético para plantear bien lo
+que falta definir del proyecto. Revisar con él si quedan cambios de diseño antes de retomar.
+
 **Fase 2, proceso de selección:**
 6. ~~Pestaña "Entrevistas"~~ hecho (8941754).
 7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias). **Siguiente.**
@@ -141,7 +169,8 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 9. Notificaciones (entrevistas pendientes, cambios de estado), junto con el correo en cola.
    Incluir la notificación en la app al **reprogramar una entrevista** (pedida el 2026-12-15; ver
    el comentario PENDIENTE en `app/Notifications/InterviewNotification.php`).
-10. Calendario de Ant Design con entrevistas, fechas límite y entregas.
+10. ~~Calendario~~ hecho el 2026-12-15 (falta definir el del admin con los revisores y sumar las
+    entregas de seguimiento/SS cuando existan).
 11. Ordenamiento en todos los CRUDs (p. ej. por % de compatibilidad).
 
 **Continuo:** framer motion + skeletons/loaders en cada pantalla que se toque.
@@ -153,16 +182,16 @@ para suspender ofertas.
 ## Trabajo a medias
 
 Nada. Detalles sin decidir (no bloquean):
-- ¿Usar también las entrevistas compactas en los paneles de empresa (Candidatos y Entrevistas)?
-  Se ofreció y el usuario no respondió.
-- La vista Roles del admin ya no cabe completa en 1400×900 tras sumar Documentos SS y Mensajes
-  (el usuario dijo "así está bien").
-- Las pantallas Documentos SS y Mensajes de empresa siguen con datos de ejemplo.
+- Calendario del admin: es provisional; llevarlo a la próxima revisión para pedir feedback.
+- Las pantallas Documentos SS y Mensajes siguen con datos de ejemplo (Documentos SS se rehace en la fase 3).
+- Queda CSS que ya no se usa en `dashboard.css` (tarjetas viejas de postulación, `entrevistas-compactas`,
+  `empresa-candidato`...). Limpiarlo cuando se toque ese archivo.
+- La vista Roles del admin ya no cabe completa en 1400×900 (el usuario dijo "así está bien").
 
 De la fase 0, sin respuesta del usuario:
 - Confirmar los límites de fechas elegidos por Claude (1 año, 3 años, 6 meses).
-- Al guardar una copia en "Duplicar oferta", el título del panel cambia a "Nueva oferta" durante
-  la animación de cierre (solo visual). ¿Corregirlo?
+- Al guardar una copia en "Duplicar oferta", el título del modal cambia a "Nueva oferta" durante la
+  animación de cierre (solo visual). ¿Corregirlo?
 
 ## Referencias
 

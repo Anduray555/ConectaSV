@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, App, Avatar, Button, Card, Descriptions, Popconfirm, Select, Skeleton, Space, Tabs, Tag, Typography } from 'antd'
-import TablaPaginada from '../../components/dashboard/TablaPaginada'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
+import ModalApp from '../../components/dashboard/ModalApp'
+import { IconEquipo } from '../../assets/icons/dashboard/Iconos'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 import GestorRoles from '../../components/empresa/GestorRoles'
@@ -32,6 +34,7 @@ function DetalleEmpresaAdmin() {
   const vista = searchParams.get('vista') === 'roles' ? 'roles' : 'info'
   const [error, setError] = useState(null)
   const [ocupadoId, setOcupadoId] = useState(null)
+  const [abiertoId, setAbiertoId] = useState(null) // miembro abierto en el modal
 
   const cargar = useCallback(
     (opciones) => adminApi.company(id, opciones).then(setDetalle).catch((err) => setError(parseApiError(err).message)),
@@ -82,95 +85,15 @@ function DetalleEmpresaAdmin() {
     return { ...grupos, [clave]: [...(grupos[clave] ?? []), m.full_name] }
   }, { owner: [], none: [] })
 
-  const columnas = [
-    {
-      title: 'Persona',
-      key: 'persona',
-      render: (_, m) => (
-        <div className="equipo-persona">
-          <Avatar src={m.avatar_url} shape="square" style={{ background: '#1a5bfa', flexShrink: 0 }}>{iniciales(m.full_name)}</Avatar>
-          <div>
-            <strong>{m.full_name}</strong>
-            <small>{m.email}</small>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: 'Rol',
-      key: 'rol',
-      width: 180,
-      render: (_, m) => (m.is_owner ? <Tag color="purple">Propietario</Tag> : (
-        <Select
-          size="small"
-          aria-label={`Rol de ${m.full_name}`}
-          value={m.team_role?.id ?? SIN_ROL}
-          disabled={ocupadoId === m.id}
-          status={m.team_role ? undefined : 'warning'}
-          style={{ width: '100%' }}
-          onChange={(valor) => ejecutar(m.id, () => adminApi.updateCompanyMemberRole(id, m.id, valor === SIN_ROL ? null : valor), 'Rol actualizado.')}
-          options={[{ value: SIN_ROL, label: 'Miembro (sin rol)' }, ...roles.map((r) => ({ value: r.id, label: r.name }))]}
-        />
-      )),
-    },
-    {
-      title: 'Estado',
-      key: 'estado',
-      // Estado y fecha de ingreso en una sola columna para que la tabla quepa sin desplazarse.
-      render: (_, m) => (
-        <Space orientation="vertical" size={2}>
-          {m.is_active ? <Tag color="green">Activo</Tag> : <Tag color="red">Desactivado</Tag>}
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>Desde {fecha(m.joined_at)}</Typography.Text>
-        </Space>
-      ),
-    },
-    {
-      title: 'Acciones',
-      key: 'acciones',
-      render: (_, m) => {
-        if (m.is_owner) return <Typography.Text type="secondary" style={{ fontSize: 12 }}>Transfiere la empresa para desactivarlo.</Typography.Text>
-        return (
-          <Space orientation="vertical" size={6}>
-            {m.is_active ? (
-              <Popconfirm
-                title={`¿Desactivar a ${m.full_name}?`}
-                description="Se cerrarán sus sesiones y no podrá entrar."
-                okText="Desactivar"
-                okButtonProps={{ danger: true }}
-                cancelText="Cancelar"
-                onConfirm={() => ejecutar(m.id, () => adminApi.updateCompanyMemberStatus(id, m.id, false), `${m.full_name} fue desactivado.`)}
-              >
-                <Button size="small" danger loading={ocupadoId === m.id}>Desactivar</Button>
-              </Popconfirm>
-            ) : (
-              <Button size="small" loading={ocupadoId === m.id} onClick={() => ejecutar(m.id, () => adminApi.updateCompanyMemberStatus(id, m.id, true), `${m.full_name} fue reactivado.`)}>
-                Reactivar
-              </Button>
-            )}
-            {m.is_active && (
-              <Popconfirm
-                title={`¿Hacer a ${m.full_name} propietario de ${empresa.name}?`}
-                description="Tendrá todos los permisos. El propietario actual quedará como Miembro (sin rol)."
-                okText="Transferir"
-                cancelText="Cancelar"
-                onConfirm={() => ejecutar(`owner-${m.id}`, () => adminApi.transferCompanyOwnership(id, m.id), `${m.full_name} ahora es el propietario.`)}
-              >
-                <Button size="small" loading={ocupadoId === `owner-${m.id}`}>Hacer propietario</Button>
-              </Popconfirm>
-            )}
-          </Space>
-        )
-      },
-    },
-  ]
+  const abierto = miembros.find((m) => m.id === abiertoId) ?? null
+  const rolDe = (m) => (m.is_owner ? <Tag color="purple">Propietario</Tag>
+    : m.team_role ? <Tag color="blue">{m.team_role.name}</Tag> : <Tag color="gold">Miembro (sin rol)</Tag>)
+  const estadoDe = (m) => (m.is_active ? <Tag color="green">Activo</Tag> : <Tag color="red">Desactivado</Tag>)
 
   return (
     <section className="equipo">
       <header className="admin-titulo admin-titulo-con-accion">
-        <div>
-          <h2>{empresa.name}</h2>
-          <p>Datos de la empresa, sus roles y las personas que tienen cada uno.</p>
-        </div>
+        <h2>{empresa.name}</h2>
         <Link to="/admin/empresas"><Button>← Volver a empresas</Button></Link>
       </header>
 
@@ -220,9 +143,20 @@ function DetalleEmpresaAdmin() {
             </Descriptions>
           </Card>
 
-          <Card title={`Miembros (${miembros.length})`}>
-            <TablaPaginada rowKey="id" columns={columnas} dataSource={miembros} scroll={{ x: 600 }} unidad={['miembro', 'miembros']} />
-          </Card>
+          <ListaUnificada
+            items={miembros}
+            unidad={['miembro', 'miembros']}
+            filtros={<span className="lista-u-titulo">Miembros</span>}
+            fila={(m) => (
+              <FilaLista
+                onAbrir={() => setAbiertoId(m.id)}
+                avatar={<Avatar src={m.avatar_url} shape="square">{iniciales(m.full_name)}</Avatar>}
+                titulo={m.full_name}
+                meta={`${m.email} · Desde ${fecha(m.joined_at)}`}
+                lado={<>{rolDe(m)}{estadoDe(m)}</>}
+              />
+            )}
+          />
         </div>
       )}
 
@@ -230,6 +164,72 @@ function DetalleEmpresaAdmin() {
       {vista === 'roles' && (
         <GestorRoles roles={roles} catalogo={catalogo} miembrosPorRol={miembrosPorRol} puedeGestionar api={apiRoles} onCambio={cargar} />
       )}
+
+      {/* Detalle de un miembro: el admin cambia su rol, lo activa o desactiva y puede transferirle la
+          propiedad. Al owner no se le asigna rol ni se le desactiva (primero se transfiere). */}
+      <ModalApp
+        abierto={Boolean(abierto)}
+        onCerrar={() => setAbiertoId(null)}
+        icono={IconEquipo}
+        titulo={abierto?.full_name}
+        descripcion={abierto?.email}
+        cancelar="Cerrar"
+        ancho={600}
+        acciones={abierto && !abierto.is_owner && (
+          <>
+            {abierto.is_active ? (
+              <Popconfirm
+                title={`¿Desactivar a ${abierto.full_name}?`}
+                description="Se cerrarán sus sesiones y no podrá entrar."
+                okText="Desactivar"
+                okButtonProps={{ danger: true }}
+                cancelText="Cancelar"
+                onConfirm={() => ejecutar(abierto.id, () => adminApi.updateCompanyMemberStatus(id, abierto.id, false), `${abierto.full_name} fue desactivado.`)}
+              >
+                <Button danger loading={ocupadoId === abierto.id}>Desactivar</Button>
+              </Popconfirm>
+            ) : (
+              <Button loading={ocupadoId === abierto.id} onClick={() => ejecutar(abierto.id, () => adminApi.updateCompanyMemberStatus(id, abierto.id, true), `${abierto.full_name} fue reactivado.`)}>
+                Reactivar
+              </Button>
+            )}
+            {abierto.is_active && (
+              <Popconfirm
+                title={`¿Hacer a ${abierto.full_name} propietario de ${empresa.name}?`}
+                description="Tendrá todos los permisos. El propietario actual quedará como Miembro (sin rol)."
+                okText="Transferir"
+                cancelText="Cancelar"
+                onConfirm={() => ejecutar(`owner-${abierto.id}`, () => adminApi.transferCompanyOwnership(id, abierto.id), `${abierto.full_name} ahora es el propietario.`)}
+              >
+                <Button loading={ocupadoId === `owner-${abierto.id}`}>Hacer propietario</Button>
+              </Popconfirm>
+            )}
+          </>
+        )}
+      >
+        {abierto && (
+          <>
+            {abierto.is_owner && <Alert type="info" showIcon title="Es el propietario: transfiere la empresa a otro miembro para poder desactivarlo." />}
+            <Descriptions column={1} size="small" bordered styles={{ label: { width: 140 } }}>
+              <Descriptions.Item label="Rol">
+                {abierto.is_owner ? rolDe(abierto) : (
+                  <Select
+                    aria-label={`Rol de ${abierto.full_name}`}
+                    value={abierto.team_role?.id ?? SIN_ROL}
+                    disabled={ocupadoId === abierto.id}
+                    status={abierto.team_role ? undefined : 'warning'}
+                    style={{ width: 240 }}
+                    onChange={(valor) => ejecutar(abierto.id, () => adminApi.updateCompanyMemberRole(id, abierto.id, valor === SIN_ROL ? null : valor), 'Rol actualizado.')}
+                    options={[{ value: SIN_ROL, label: 'Miembro (sin rol)' }, ...roles.map((r) => ({ value: r.id, label: r.name }))]}
+                  />
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Estado">{estadoDe(abierto)}</Descriptions.Item>
+              <Descriptions.Item label="Se unió">{fecha(abierto.joined_at)}</Descriptions.Item>
+            </Descriptions>
+          </>
+        )}
+      </ModalApp>
     </section>
   )
 }

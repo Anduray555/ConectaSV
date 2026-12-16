@@ -148,6 +148,41 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   detalle de empresa y Catálogos. Sin paginar: Inicio (resúmenes con tope), Mensajes y Soporte
   (listas con su propio scroll).
   La paginación deja libre la esquina derecha para que el botón del chatbot no la tape.
+- **Cambios estéticos del 2026-12-15** (nota de Obsidian "Cambios a realizar/15-12-2026.md" y las
+  plantillas `modal_nueva_oferta_mejorado`, `mis_postulaciones_lista_unificada` y `calendario` en HTML):
+  - **Títulos:** cada pantalla deja solo el título de la barra superior; no repite título ni
+    descripción en el contenido. Los saludos (Inicio, Dashboard) y el nombre en páginas de detalle
+    sí se quedan. Conteos y botones ("+ Nueva oferta") pasan a la barra de la lista.
+  - **Fuentes y colores:** se copia solo la estructura de las plantillas; siguen Inter y el azul actual.
+  - **Modales:** todos centrados con la plantilla `ModalApp` (icono + título + descripción, cuerpo
+    con scroll, pie con "Cancelar" a la izquierda y acciones a la derecha). Ya no hay paneles
+    laterales (Drawer). Formularios largos por secciones; el de oferta en dos columnas para caber sin
+    scroll en 1366×768, con íconos de modalidad y ubicación, y las habilidades elegidas como etiquetas
+    debajo del buscador. En Detalle del candidato, invitar a entrevista o rechazar abre el formulario
+    a la derecha.
+  - **Listas:** todas con la lista unificada (`ListaUnificada` + `FilaLista`): filtros, filas y
+    paginación en una sola superficie; **filas de alto fijo**, la misma cantidad por página (según el
+    alto de la pantalla) y la última página conserva el alto. **Clic en una fila = detalle en modal.**
+    Las tablas también pasaron a filas (Usuarios, Empresas, Catálogos, miembros), y Explorar dejó la
+    cuadrícula de tarjetas. Excepciones: Empresas del admin abre un modal rápido (aprobar/rechazar)
+    con "Abrir empresa" a su página (roles y miembros no caben en un modal); en Universidades el clic
+    elige la universidad y muestra sus carreras; Documentos SS (aún de ejemplo) solo perdió el título.
+## Calendario
+
+- **2026-12-15:** pantalla "Calendario" en el menú de los tres roles (mes o año + agenda del día) y
+  una versión pequeña en Inicio, Dashboard de empresa y Panel admin.
+- **Solo eventos automáticos** (sin eventos personales ni "Agendar evento"): entrevistas, cierre de
+  postulaciones, inicio y fin de ofertas.
+  - Estudiante: sus entrevistas no canceladas; la fecha límite de las ofertas a las que postuló
+    mientras siga en proceso; inicio y fin de las ofertas donde lo seleccionaron.
+  - Empresa: entrevistas (con "Ver entrevistas") y fecha límite, inicio y fin de sus ofertas
+    publicadas o cerradas (con "Ver ofertas"). **Sin permiso propio:** la pantalla se ve con
+    cualquiera de esos dos permisos y cada tipo de evento depende del suyo.
+  - Admin: **provisional**, para pedir feedback a los revisores: cierres e inicios de las ofertas
+    publicadas de la plataforma. Lo dice un aviso en la pantalla.
+- Clic en un evento de la agenda: va a la pantalla donde se gestiona (Mis postulaciones, Entrevistas
+  o Mis Ofertas).
+
 ## Postulaciones
 
 Decididas el 2026-12-07.
@@ -179,11 +214,16 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   pasaron como virtuales.
 - **Primera entrevista:** solo desde Candidatos, con "Cambiar estado" de Candidatos. Las siguientes,
   desde la pestaña Entrevistas.
-- **Pestaña Entrevistas:** por defecto todas, primero las por realizar (la más próxima arriba) y
-  después las anteriores; filtros Todas / Por realizar / Realizadas / Canceladas y por oferta.
-  Sin modal y con dos vistas: al entrar, la lista (con buscador por nombre); al elegir una
-  entrevista, la pantalla cambia al detalle del candidato a todo el ancho (sin la lista ni los
-  filtros), con "Volver a la lista" (pedido el 2026-12-15).
+- **Pestaña Entrevistas:** primero las por realizar (la más próxima arriba) y después las anteriores
+  (la más reciente arriba). Filtros: buscador por nombre, oferta, situación y **Candidato** (estado de
+  la postulación). **Sin elegir estado no se muestran las de candidatos seleccionados, rechazados ni
+  retirados** (proceso terminado); se ven marcándolos en el filtro (2026-12-15).
+  ~~Dos vistas con "Volver a la lista"~~: desde el 2026-12-15 el detalle del candidato es un modal
+  ancho, con los apuntes a la derecha (ver Frontend › Modales).
+- **Entrevistas en acordeón** (2026-12-15) en los detalles de Entrevistas, Candidatos y Mis
+  postulaciones: sin numerarlas; primero las por realizar (la más próxima primero), luego las demás
+  (la más reciente primero); una abierta a la vez. En Entrevistas, al abrir una se ocultan las demás
+  hasta cerrarla (todas empiezan cerradas); en Candidatos y Mis postulaciones empieza abierta la primera.
 - **En proceso:** cuando llega la hora de la última entrevista pendiente, la postulación pasa sola a
   "En proceso" y ahí se queda hasta que la empresa decida. Si se agenda otra entrevista, vuelve a
   "Entrevista". El estudiante también ve "En proceso" (sin correo). Lo hace `interviews:mark-in-process`
@@ -216,9 +256,9 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   que cierran en 7 días, conteo de postulaciones por estado con últimas novedades, y "Completa tu
   perfil" (foto, "Sobre mí", 5+ habilidades; desaparece cuando está todo). Explorar ya no tiene el
   banner de saludo.
-- **Tarjeta compacta de postulación** (2026-12-15, mockup `tarjeta_de_postulaci_n_compacta_conectasv.html`):
-  en "Mis postulaciones" la cabecera va en una fila y las entrevistas se muestran compactas (una
-  línea por entrevista). Pendiente de decidir si las pantallas de empresa usan el mismo formato.
+- ~~Tarjeta compacta de postulación~~ (2026-12-15): reemplazada el mismo día por la lista unificada
+  (Frontend › Listas). La próxima entrevista va resaltada en la línea de datos de la fila; notas,
+  historial y mensaje, en el modal de detalle.
 
 ## KPIs de empresa
 

@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Avatar, Button, Popconfirm, Skeleton } from 'antd'
+import { Alert, App, Avatar, Button, Popconfirm } from 'antd'
 import { studentApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import BarraFiltros from '../../components/dashboard/BarraFiltros'
-import Paginacion from '../../components/dashboard/Paginacion'
-import usePaginacion from '../../hooks/usePaginacion'
-import usePorPagina from '../../hooks/usePorPagina'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
+import ModalApp from '../../components/dashboard/ModalApp'
+import AcordeonEntrevistas from '../../components/dashboard/AcordeonEntrevistas'
+import { CuerpoOferta } from '../../components/dashboard/DetalleOferta'
 import { IconEnviar } from '../../assets/icons/dashboard/Iconos'
 import { tiposOferta } from '../../data/dashboard'
 import { claveTipo, fechaCorta, textoUbicacion } from '../../utils/ofertas'
-import { ESTADOS_POSTULACION, EN_PROCESO } from '../../utils/postulaciones'
-import EntrevistasCompactas from '../../components/dashboard/EntrevistasCompactas'
+import { ESTADOS_POSTULACION, EN_PROCESO, fechaHora, proximaEntrevista } from '../../utils/postulaciones'
 
 // Mis postulaciones (estudiante): estado de cada una, datos de la entrevista y motivo de
 // rechazo si la empresa lo dejó. Se puede retirar mientras siga en proceso; después de
@@ -25,60 +25,99 @@ const SITUACIONES = [
 ]
 const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'rejected', 'withdrawn']
 
-// Tarjeta compacta (diseño del 2026-12-15): encabezado de una fila con estado y "Retirarme", una
-// franja con la entrevista que importa y lo demás (notas, historial, tu mensaje) plegado.
-function TarjetaPostulacion({ postulacion: p, onRetirar }) {
+function BotonRetirar({ postulacion, onRetirar, size = 'small' }) {
+  if (!postulacion.can_withdraw) return null
+  return (
+    <Popconfirm
+      title="¿Retirar tu postulación?"
+      description="No podrás volver a postular a esta oferta."
+      okText="Retirarme"
+      okButtonProps={{ danger: true }}
+      cancelText="Cancelar"
+      onConfirm={() => onRetirar(postulacion)}
+    >
+      <Button size={size}>Retirarme</Button>
+    </Popconfirm>
+  )
+}
+
+// Fila de la lista (alto fijo): la próxima entrevista va resaltada al inicio de la línea de datos;
+// las notas, el historial y el mensaje están en el detalle.
+function FilaPostulacion({ postulacion: p, onAbrir, onRetirar }) {
   const o = p.offer
   const estado = ESTADOS_POSTULACION[p.state]
+  const proxima = proximaEntrevista(p)
 
   return (
-    <article className="tarjeta postulacion">
-      <header className="postulacion-cabecera">
-        <div className="postulacion-titulo">
-          <Avatar className="siglas" src={o.company?.logo_url} shape="square" size={40} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700, flexShrink: 0 }}>
-            {o.company?.name?.slice(0, 2).toUpperCase()}
-          </Avatar>
-          <div>
-            <h3>{o.title}</h3>
-            <p>
-              {o.company?.name} · {tiposOferta[claveTipo(o.type.name)]} · {textoUbicacion(o)} · Postulaste el {fechaCorta(p.created_at)}
-            </p>
-          </div>
-        </div>
-
-        <div className="postulacion-acciones">
+    <FilaLista
+      onAbrir={onAbrir}
+      avatar={<Avatar src={o.company?.logo_url} shape="square">{o.company?.name?.slice(0, 2).toUpperCase()}</Avatar>}
+      titulo={o.title}
+      meta={(
+        <>
+          {proxima && <span className="fila-lista-resalte">Entrevista {fechaHora(proxima.at)} · </span>}
+          {o.company?.name} · {tiposOferta[claveTipo(o.type.name)]} · {textoUbicacion(o)} · Postulaste el {fechaCorta(p.created_at)}
+        </>
+      )}
+      lado={(
+        <>
           <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
-          {p.can_withdraw && (
-            <Popconfirm
-              title="¿Retirar tu postulación?"
-              description="No podrás volver a postular a esta oferta."
-              okText="Retirarme"
-              okButtonProps={{ danger: true }}
-              cancelText="Cancelar"
-              onConfirm={() => onRetirar(p)}
-            >
-              <Button size="small">Retirarme</Button>
-            </Popconfirm>
+          <BotonRetirar postulacion={p} onRetirar={onRetirar} />
+        </>
+      )}
+    />
+  )
+}
+
+// Detalle de una postulación: estado, entrevistas (con notas e historial), el mensaje que envió y
+// la oferta completa.
+function DetallePostulacion({ postulacion: p, onCerrar, onRetirar }) {
+  const estado = p && ESTADOS_POSTULACION[p.state]
+
+  return (
+    <ModalApp
+      abierto={Boolean(p)}
+      onCerrar={onCerrar}
+      icono={IconEnviar}
+      titulo="Detalle de la postulación"
+      descripcion={p && `${p.offer.company?.name} · Postulaste el ${fechaCorta(p.created_at)}`}
+      ancho={760}
+      cancelar="Cerrar"
+      acciones={p && <BotonRetirar postulacion={p} onRetirar={onRetirar} size="middle" />}
+    >
+      {p && (
+        <>
+          <section className="detalle-estado">
+            <span>Estado</span>
+            <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
+          </section>
+
+          {p.state === 'selected' && (
+            <Alert type="success" showIcon title="¡Te seleccionaron! La empresa se pondrá en contacto contigo." />
           )}
-        </div>
-      </header>
+          {p.state === 'rejected' && (
+            <Alert type="info" showIcon title="No continúas en este proceso." description={p.rejection_reason ? `Comentario de la empresa: ${p.rejection_reason}` : undefined} />
+          )}
 
-      <EntrevistasCompactas entrevistas={p.interviews} />
+          {p.interviews.length > 0 && (
+            <section>
+              <h4>Entrevistas ({p.interviews.length})</h4>
+              <AcordeonEntrevistas entrevistas={p.interviews} />
+            </section>
+          )}
 
-      {p.state === 'selected' && (
-        <Alert type="success" showIcon title="¡Te seleccionaron! La empresa se pondrá en contacto contigo." />
-      )}
-      {p.state === 'rejected' && (
-        <Alert type="info" showIcon title="No continúas en este proceso." description={p.rejection_reason ? `Comentario de la empresa: ${p.rejection_reason}` : undefined} />
-      )}
+          <section>
+            <h4>Tu mensaje</h4>
+            <p className="candidato-mensaje">{p.cover_letter ?? 'No escribiste un mensaje.'}</p>
+          </section>
 
-      {p.cover_letter && (
-        <details className="postulacion-mensaje">
-          <summary>Tu mensaje</summary>
-          <p>{p.cover_letter}</p>
-        </details>
+          <section>
+            <h4>La oferta</h4>
+            <CuerpoOferta oferta={p.offer} />
+          </section>
+        </>
       )}
-    </article>
+    </ModalApp>
   )
 }
 
@@ -89,6 +128,7 @@ function MisPostulaciones() {
   const [situacion, setSituacion] = useState('')
   const [estados, setEstados] = useState([])
   const [busqueda, setBusqueda] = useState('')
+  const [abiertaId, setAbiertaId] = useState(null)
 
   useEffect(() => {
     studentApplicationsApi.list()
@@ -110,7 +150,6 @@ function MisPostulaciones() {
   }
 
   const lista = postulaciones ?? []
-  const enProceso = lista.filter((p) => EN_PROCESO.includes(p.state))
   const texto = busqueda.trim().toLowerCase()
   const pasa = {
     texto: (p) => !texto || `${p.offer.title} ${p.offer.company?.name ?? ''}`.toLowerCase().includes(texto),
@@ -120,9 +159,6 @@ function MisPostulaciones() {
   // Los conteos de cada faceta aplican los demás filtros, no el suyo.
   const conFiltros = (excepto) => lista.filter((p) => Object.entries(pasa).every(([k, f]) => k === excepto || f(p)))
   const visibles = conFiltros(null)
-  // Paginación del tamaño de la pantalla (regla de todas las listas).
-  const [refLista, porPagina] = usePorPagina({ selector: '.postulacion' })
-  const paginacion = usePaginacion(visibles, porPagina, `${texto}|${situacion}|${estados}`)
   const facetas = [
     {
       clave: 'situacion', etiqueta: 'Situación', valor: situacion, onChange: setSituacion,
@@ -138,36 +174,38 @@ function MisPostulaciones() {
 
   return (
     <section className="explorar">
-      <header className="empresa-encabezado">
-        <div>
-          <h2>Mis postulaciones</h2>
-          <p>{enProceso.length} en proceso · {lista.length} en total</p>
-        </div>
-      </header>
+      {error && <Alert type="error" showIcon title={error} />}
 
-      <BarraFiltros
-        busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar por oferta o empresa...' }}
-        facetas={facetas}
+      <ListaUnificada
+        items={visibles}
+        clave={`${texto}|${situacion}|${estados}`}
+        cargando={postulaciones === null}
+        unidad={['postulación', 'postulaciones']}
+        filtros={(
+          <BarraFiltros
+            busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar por oferta o empresa...' }}
+            facetas={facetas}
+          />
+        )}
+        fila={(p) => <FilaPostulacion postulacion={p} onAbrir={() => setAbiertaId(p.id)} onRetirar={retirar} />}
+        vacio={(
+          <EstadoVacio
+            Icono={IconEnviar}
+            titulo={lista.length === 0 ? 'Todavía no has postulado' : 'Nada por aquí'}
+            texto={lista.length === 0
+              ? 'Explora las ofertas y postula a las que te interesen. Aquí verás en qué va cada proceso.'
+              : 'No tienes postulaciones en este grupo.'}
+            accion={lista.length === 0 ? { texto: 'Explorar ofertas', ruta: '/dashboard/explorar' } : undefined}
+          />
+        )}
       />
 
-      {error && <Alert type="error" showIcon title={error} />}
-      {postulaciones === null && <div className="tarjeta"><Skeleton avatar active /></div>}
-
-      <div ref={refLista} className="lista-paginada">
-        {paginacion.visibles.map((p) => <TarjetaPostulacion key={p.id} postulacion={p} onRetirar={retirar} />)}
-      </div>
-      <Paginacion paginacion={paginacion} unidad={['postulación', 'postulaciones']} />
-
-      {postulaciones !== null && visibles.length === 0 && (
-        <EstadoVacio
-          Icono={IconEnviar}
-          titulo={lista.length === 0 ? 'Todavía no has postulado' : 'Nada por aquí'}
-          texto={lista.length === 0
-            ? 'Explora las ofertas y postula a las que te interesen. Aquí verás en qué va cada proceso.'
-            : 'No tienes postulaciones en este grupo.'}
-          accion={lista.length === 0 ? { texto: 'Explorar ofertas', ruta: '/dashboard/explorar' } : undefined}
-        />
-      )}
+      {/* Se busca por id para que, al retirarse desde el detalle, el modal muestre el estado nuevo. */}
+      <DetallePostulacion
+        postulacion={lista.find((p) => p.id === abiertaId) ?? null}
+        onCerrar={() => setAbiertaId(null)}
+        onRetirar={retirar}
+      />
     </section>
   )
 }

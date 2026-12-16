@@ -125,14 +125,6 @@ function DocumentosEmpresa() {
 
   return (
     <section className="empresa-vista">
-      <header className="empresa-encabezado">
-        <div>
-          <h2>Documentos de servicio social</h2>
-          <p>Administra los documentos de cada estudiante seleccionado.</p>
-        </div>
-        <span className="empresa-estado">{tiposDocumento.length} tipos de documento obligatorios</span>
-      </header>
-
       <BarraFiltros
         busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar estudiante...' }}
         facetas={facetas}

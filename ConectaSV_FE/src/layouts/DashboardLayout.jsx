@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Alert, Button, Tooltip } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
-import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo, IconCalendario } from '../assets/icons/dashboard/Iconos'
+import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo, IconCalendario, IconCalendarioMes } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -36,6 +36,7 @@ const DASHBOARDS = {
       { to: '/dashboard/inicio', texto: 'Inicio', titulo: 'Inicio', icono: <IconInicio /> },
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
       { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
+      { to: '/dashboard/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes /> },
       { to: '/dashboard/mensajes', texto: 'Mensajes', titulo: 'Mensajes', icono: <IconMensajes />, insignia: true },
       // Solo para quien marcó interés en Servicio Social: no todos buscan hacer horas sociales
       // (pedido de los revisores). Se actualiza si cambia sus intereses en Mi Perfil.
@@ -68,6 +69,9 @@ const DASHBOARDS = {
       { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto />, mostrar: (user) => tienePermiso(user, PERMISO.VER_OFERTAS) },
       { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil />, mostrar: (user) => tienePermiso(user, PERMISO.VER_CANDIDATOS) },
       { to: '/empresa/entrevistas', texto: 'Entrevistas', titulo: 'Entrevistas', icono: <IconCalendario />, mostrar: (user) => tienePermiso(user, PERMISO.VER_ENTREVISTAS) },
+      // Calendario: muestra entrevistas y fechas de ofertas, así que no tiene permiso propio; se ve
+      // con cualquiera de los dos permisos de "ver" (el backend filtra cada tipo de evento).
+      { to: '/empresa/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes />, mostrar: (user) => tieneAlguno(user, [PERMISO.VER_OFERTAS, PERMISO.VER_ENTREVISTAS]) },
       // Documentos SS y Mensajes aún son de demostración, pero ya dependen de sus permisos.
       // Tendrán sus propios permisos cuando existan de verdad.
       { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos />, mostrar: (user) => tienePermiso(user, PERMISO.VER_DOCUMENTOS) },
@@ -112,6 +116,7 @@ const DASHBOARDS = {
     tituloPorDefecto: 'Administración',
     menu: [
       { to: '/admin/dashboard', texto: 'Dashboard', titulo: 'Panel Admin', icono: <IconExplorar /> },
+      { to: '/admin/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes /> },
       { to: '/admin/soporte', texto: 'Soporte', titulo: 'Mensajes de Soporte', icono: <IconMensajes />, insignia: true },
       { to: '/admin/usuarios', texto: 'Usuarios', titulo: 'Gestión de Usuarios', icono: <IconPerfil /> },
       // insignia como función: cuenta propia del enlace (aquí, empresas por aprobar).
@@ -350,6 +355,13 @@ function DashboardLayout({ rol }) {
           {sinAcceso ? <Navigate to={menu[0].to} replace /> : <Outlet context={contexto} />}
         </section>
       </section>
+
+      {/* Aquí se montan los modales (ModalApp): dentro de .dashboard para que les lleguen sus
+          estilos, pero en un contenedor aparte, porque Ant Design le bloquea el scroll (ancho y
+          overflow) al contenedor del modal, y hacerlo sobre .dashboard descuadraba la barra lateral.
+          Va con position: absolute para quedar fuera de la cuadrícula (con display: contents sus
+          hijos contaban como celdas y agregaban una fila); la máscara y el modal son fixed. */}
+      <div id="modales-dashboard" style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }} />
 
       {/* Asistente de IA simulado (demo): botón flotante en los tres roles. */}
       <AgenteIA rol={rol} user={user} contexto={contexto} />

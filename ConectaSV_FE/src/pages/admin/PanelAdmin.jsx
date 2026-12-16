@@ -2,6 +2,7 @@ import { Link, useOutletContext } from 'react-router-dom'
 import { Alert, Button } from 'antd'
 import { IconPerfil, IconMensajes, IconProyecto } from '../../assets/icons/dashboard/Iconos'
 import GraficaBarras from '../../components/dashboard/GraficaBarras'
+import MiniCalendario from '../../components/dashboard/MiniCalendario'
 
 // Tarjetas de métricas. `detalle` recibe el resumen (o null si aún no carga).
 const TARJETAS = [
@@ -75,11 +76,6 @@ function PanelAdmin() {
 
   return (
     <div className="admin-panel">
-      <header className="admin-titulo">
-        <h2>Panel de Administración</h2>
-        <p>Resumen general de la plataforma ConectaSV.</p>
-      </header>
-
       {resumen?.empresasPendientes > 0 && (
         <Alert
           className="admin-alerta-pendientes"
@@ -103,6 +99,9 @@ function PanelAdmin() {
         ))}
       </div>
 
+      {/* Calendario pequeño a la derecha (provisional: cierres e inicios de ofertas). */}
+      <div className="con-mini-calendario">
+      <div className="con-mini-calendario-principal">
       {/* Distribución de usuarios y estado de revisión de las empresas (GET /api/admin/summary). */}
       <div className="admin-graficas">
         <section className="tarjeta">
@@ -160,6 +159,9 @@ function PanelAdmin() {
             </p>
           )}
         </section>
+      </div>
+      </div>
+      <MiniCalendario ruta="/admin/calendario" />
       </div>
     </div>
   )

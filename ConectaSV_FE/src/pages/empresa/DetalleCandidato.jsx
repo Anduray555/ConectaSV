@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, App, Avatar, Button, Descriptions, Drawer, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Descriptions, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
+import ModalApp from '../../components/dashboard/ModalApp'
+import { IconPerfil } from '../../assets/icons/dashboard/Iconos'
 import { companyApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
-import DatosEntrevista from '../../components/dashboard/DatosEntrevista'
+import AcordeonEntrevistas from '../../components/dashboard/AcordeonEntrevistas'
 import FormEntrevista from '../../components/empresa/FormEntrevista'
 import { fechaCorta } from '../../utils/ofertas'
 import { ESTADOS_POSTULACION, EN_PROCESO, ETAPA_ENTREVISTAS, iniciales } from '../../utils/postulaciones'
 import useAuth from '../../hooks/useAuth'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
-// Panel lateral de un candidato. Al abrirlo, una postulación pendiente pasa sola a "En revisión".
+// Detalle de un candidato (modal). Al abrirlo, una postulación pendiente pasa sola a "En revisión".
 // Acciones mientras siga en proceso: invitar a la PRIMERA entrevista, seleccionar o rechazar.
 // Las entrevistas siguientes, reprogramar y cancelar se hacen en la pestaña Entrevistas.
 // Seleccionado y Rechazado son definitivos; seleccionar usa un cupo de la oferta.
@@ -89,6 +91,7 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
   }
 
   const estado = p && ESTADOS_POSTULACION[p.state]
+  const formulario = p && EN_PROCESO.includes(p.state) && modo
   const enProceso = p && EN_PROCESO.includes(p.state)
   const sinCupos = p && p.offer.remaining_slots === 0
   const coinciden = new Set(p?.matched_tag_ids ?? [])
@@ -98,11 +101,44 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
   )
 
   return (
-    <Drawer title="Candidato" open={Boolean(id)} onClose={cerrar} size={560} destroyOnHidden>
+    <ModalApp
+      abierto={Boolean(id)}
+      onCerrar={cerrar}
+      icono={IconPerfil}
+      titulo="Detalle del candidato"
+      descripcion={p && `Postuló a ${p.offer.title} el ${fechaCorta(p.created_at)}`}
+      // Con un formulario abierto (invitar o rechazar) el modal se ensancha y el formulario va a la
+      // derecha del detalle, para no tener que bajar hasta él (pedido del 2026-12-15).
+      ancho={formulario ? 1120 : 760}
+      cancelar="Cerrar"
+      acciones={p && enProceso && !modo && puedeGestionar && (
+        <>
+          <Button danger onClick={() => setModo('rechazo')}>Rechazar</Button>
+          {/* Fuera de la etapa de entrevistas (sin ninguna o con todas canceladas) se invita desde aquí. */}
+          {!ETAPA_ENTREVISTAS.includes(p.state) && (
+            <Button onClick={() => setModo('entrevista')}>{p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista'}</Button>
+          )}
+          {sinCupos ? (
+            <Tooltip title="Ya no quedan cupos en esta oferta. Edítala para agregar más.">{botonSeleccionar}</Tooltip>
+          ) : (
+            <Popconfirm
+              title="¿Seleccionar a este candidato?"
+              description={`Usará 1 de los ${p.offer.remaining_slots} cupos libres. No se puede deshacer.`}
+              okText="Seleccionar"
+              cancelText="Cancelar"
+              onConfirm={() => cambiar(null, { state: 'selected' })}
+            >
+              {botonSeleccionar}
+            </Popconfirm>
+          )}
+        </>
+      )}
+    >
       {error && <Alert type="error" showIcon title={error} />}
       {!p && !error && <Skeleton avatar active />}
 
       {p && (
+        <div className={formulario ? 'candidato-con-formulario' : undefined}>
         <div className="candidato-detalle">
           <header className="candidato-cabecera">
             <Avatar src={p.student.avatar_url} size={56} style={{ background: '#edf2ff', color: '#1a5bfa', fontWeight: 700 }}>
@@ -148,11 +184,8 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
           {p.interviews.length > 0 && (
             <section>
               <h4>Entrevistas ({p.interviews.length})</h4>
-              <div className="entrevista-lista">
-                {[...p.interviews].reverse().map((e, i) => (
-                  <DatosEntrevista key={e.id} entrevista={e} titulo={`Entrevista ${p.interviews.length - i}`} />
-                ))}
-              </div>
+              {/* En acordeón, como en Entrevistas: una abierta a la vez. */}
+              <AcordeonEntrevistas entrevistas={p.interviews} />
               {veEntrevistas && ETAPA_ENTREVISTAS.includes(p.state) && (
                 <p className="candidato-oculto">
                   Agenda otra, reprograma o deja apuntes desde <Link to="/empresa/entrevistas">Entrevistas</Link>.
@@ -168,43 +201,26 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
             <Alert type="info" showIcon title={`El estudiante retiró su postulación el ${fechaCorta(p.withdrawn_at)}.`} />
           )}
 
-          {enProceso && modo === 'entrevista' && (
-            <FormEntrevista
-              textoEnviar="Enviar invitación"
-              enviando={enviando}
-              onEnviar={(form, datos) => cambiar(form, { state: 'interview', ...datos })}
-              onCancelar={() => setModo(null)}
-            />
-          )}
-          {enProceso && modo === 'rechazo' && (
-            <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
-          )}
+        </div>
 
-          {enProceso && !modo && puedeGestionar && (
-            <Space wrap className="candidato-acciones">
-              {/* Fuera de la etapa de entrevistas (sin ninguna o con todas canceladas) se invita desde aquí. */}
-              {!ETAPA_ENTREVISTAS.includes(p.state) && (
-                <Button onClick={() => setModo('entrevista')}>{p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista'}</Button>
-              )}
-              {sinCupos ? (
-                <Tooltip title="Ya no quedan cupos en esta oferta. Edítala para agregar más.">{botonSeleccionar}</Tooltip>
-              ) : (
-                <Popconfirm
-                  title="¿Seleccionar a este candidato?"
-                  description={`Usará 1 de los ${p.offer.remaining_slots} cupos libres. No se puede deshacer.`}
-                  okText="Seleccionar"
-                  cancelText="Cancelar"
-                  onConfirm={() => cambiar(null, { state: 'selected' })}
-                >
-                  {botonSeleccionar}
-                </Popconfirm>
-              )}
-              <Button danger onClick={() => setModo('rechazo')}>Rechazar</Button>
-            </Space>
-          )}
+        {formulario && (
+          <aside className="candidato-formulario" aria-label={modo === 'entrevista' ? 'Invitar a entrevista' : 'Rechazar candidato'}>
+            <h4>{modo === 'entrevista' ? (p.interviews.length > 0 ? 'Invitar a otra entrevista' : 'Invitar a entrevista') : 'Rechazar candidato'}</h4>
+            {modo === 'entrevista' ? (
+              <FormEntrevista
+                textoEnviar="Enviar invitación"
+                enviando={enviando}
+                onEnviar={(form, datos) => cambiar(form, { state: 'interview', ...datos })}
+                onCancelar={() => setModo(null)}
+              />
+            ) : (
+              <FormRechazo enviando={enviando} onEnviar={cambiar} onCancelar={() => setModo(null)} />
+            )}
+          </aside>
+        )}
         </div>
       )}
-    </Drawer>
+    </ModalApp>
   )
 }
 

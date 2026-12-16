@@ -1184,7 +1184,7 @@
 .admin-conversacion form svg { width: 19px; height: 19px; }
 .admin-dashboard button:disabled, .admin-dashboard input:disabled { opacity: .5; cursor: not-allowed; }
 .admin-error { display: flex; justify-content: space-between; gap: 12px; padding: 14px; margin-bottom: 18px !important; border: 1px solid #fecdca; border-radius: 10px; background: #fff0ef; color: #b42318; font-size: 14px; }
-.admin-solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.admin-solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 1200px) { .admin-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-panel-columnas { grid-template-columns: 1fr; } .admin-soporte { grid-template-columns: 280px minmax(0, 1fr); } }
 @media (max-width: 800px) { .admin-soporte { grid-template-columns: 1fr; height: auto; } .admin-tickets { max-height: 360px; } .admin-conversacion { min-height: 540px; } .admin-conversacion > header { flex-wrap: wrap; } }
 @media (max-width: 480px) { .admin-metricas { grid-template-columns: 1fr; } .admin-conversacion form { flex-wrap: wrap; } .admin-conversacion form button { width: 100%; justify-content: center; } }
@@ -1706,3 +1706,196 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .dashboard .paginacion,
 .dashboard .ant-pagination.ant-table-pagination-end,
 .dashboard .ant-table-wrapper .ant-pagination { margin-inline-end: 84px; }
+
+/* ---------- Plantilla de modales (ModalApp, 2026-12-15) ---------- */
+/* Centrados, con cabecera de icono + título + descripción, cuerpo con scroll y pie con
+   "Cancelar" a la izquierda y las acciones a la derecha. */
+.modal-app .ant-modal-container { padding: 0; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; }
+.modal-app-cabecera { display: flex; align-items: flex-start; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #cbd5e1; }
+.modal-app-icono { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 8px; background: #eff4ff; color: #1a5bfa; }
+.modal-app-icono svg { width: 20px; height: 20px; }
+.modal-app-titulos { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.modal-app-titulos h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -.02em; color: #0b1c30; }
+.modal-app-titulos p { margin: 0; font-size: 13px; line-height: 18px; color: #434655; }
+.dashboard .modal-app-cerrar, .modal-app-cerrar.ant-btn { flex-shrink: 0; width: 36px; height: 36px; padding: 0; font-size: 20px; line-height: 1; color: #434655; }
+.modal-app-cuerpo { padding: 24px; max-height: calc(100vh - 190px); overflow-y: auto; display: grid; gap: 24px; align-content: start; }
+.modal-app-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 24px; border-top: 1px solid #cbd5e1; background: #eff4ff80; }
+.modal-app-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.modal-seccion { min-width: 0; margin: 0; padding: 0; border: 0; }
+.modal-seccion + .modal-seccion { margin-top: 8px; }
+.modal-seccion > legend { width: 100%; margin-bottom: 16px; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; font-size: 16px; font-weight: 600; line-height: 22px; color: #0b1c30; }
+/* Sin margen extra al final del formulario: el cuerpo ya tiene su relleno. */
+.modal-app-cuerpo .ant-form > :last-child, .modal-seccion:last-child > .ant-form-item:last-child, .modal-seccion:last-child > :last-child .ant-form-item { margin-bottom: 0; }
+.modal-app-cuerpo h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: #0b1c30; }
+@media (max-width: 640px) {
+  .modal-app-cabecera, .modal-app-pie { padding: 14px 16px; }
+  .modal-app-cuerpo { padding: 16px; }
+}
+
+/* ---------- Lista unificada (ListaUnificada + FilaLista, 2026-12-15) ---------- */
+/* Filtros, filas y paginación en una sola superficie. Filas de alto fijo: así la cantidad por
+   página es la misma en todas y el contenedor no cambia de tamaño. */
+.lista-u { --alto-fila: 73px; display: flex; flex-direction: column; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+.lista-u-barra { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 14px 24px; border-bottom: 1px solid #cbd5e1; border-radius: 12px 12px 0 0; background: #eff4ff66; }
+.lista-u-filtros { flex: 1 1 420px; min-width: 0; }
+.lista-u-lado { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-left: auto; }
+.lista-u-conteo { color: #434655; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lista-u-filas { min-height: calc(var(--filas, 0) * var(--alto-fila)); }
+.lista-u-filas > [role="listitem"] + [role="listitem"] .fila-lista,
+.lista-u-filas > .fila-lista + .fila-lista { border-top: 1px solid #cbd5e1; }
+.lista-u-vacio { padding: 24px; }
+.lista-u-vacio .estado-vacio { border: 0; }
+.lista-u-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 24px; padding-right: 96px; border-top: 1px solid #cbd5e1; border-radius: 0 0 12px 12px; background: #eff4ff66; color: #434655; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lista-u-pie .ant-pagination { margin: 0; }
+.fila-lista { box-sizing: border-box; display: flex; align-items: center; gap: 16px; height: var(--alto-fila); padding: 0 24px; transition: background .12s ease-out; }
+.lista-u-filas > [role="listitem"]:not(:first-child) .fila-lista { height: var(--alto-fila); }
+.fila-lista-abrible { cursor: pointer; }
+.fila-lista-abrible:hover { background: #eff4ff66; }
+.fila-lista-abrible:focus-visible { outline: 2px solid #1a5bfa; outline-offset: -2px; }
+.fila-lista-cargando { cursor: default; }
+.fila-lista-cargando .ant-skeleton { width: 100%; }
+.fila-lista-avatar { display: grid; place-items: center; flex-shrink: 0; }
+.fila-lista-avatar > .siglas, .fila-lista-avatar > .ant-avatar { width: 40px; height: 40px; border-radius: 8px; background: #e5eeff; color: #003cba; font-weight: 600; }
+.fila-lista-textos { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.fila-lista-textos h3, .fila-lista-textos p { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fila-lista-textos h3 { font-size: 15px; font-weight: 600; line-height: 22px; color: #0b1c30; letter-spacing: 0; }
+.fila-lista-textos p { font-size: 13px; line-height: 18px; color: #434655; }
+.fila-lista-textos p .fila-lista-resalte { color: #003cba; font-weight: 600; }
+.fila-lista-lado { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.fila-lista-lado .empresa-estado { white-space: nowrap; }
+@media (max-width: 720px) {
+  .lista-u { --alto-fila: 96px; }
+  .fila-lista { flex-wrap: wrap; align-content: center; gap: 6px 12px; padding: 0 16px; }
+  .fila-lista-lado { width: 100%; padding-left: 52px; }
+  .lista-u-barra, .lista-u-pie { padding-left: 16px; padding-right: 16px; }
+  .lista-u-pie { padding-right: 84px; }
+}
+/* Compatibilidad en una fila de Explorar. */
+.fila-match { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fila-match.alto { background: #dcfce7; color: #166534; }
+.fila-match.medio { background: #fef9c3; color: #854d0e; }
+.fila-match.bajo { background: #f1f5f9; color: #475569; }
+.detalle-estado { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #434655; }
+/* Fecha como avatar en la fila de una entrevista. */
+.fila-fecha { display: grid; place-items: center; align-content: center; width: 40px; height: 40px; border-radius: 8px; background: #e5eeff; color: #003cba; line-height: 1; }
+.fila-fecha strong { font-size: 16px; font-weight: 700; }
+.fila-fecha small { font-size: 11px; text-transform: uppercase; }
+.fila-entrevista.done .fila-fecha, .fila-entrevista.cancelled .fila-fecha { background: #f1f5f9; color: #64748b; }
+.fila-lista-lado .ant-tag { margin: 0; }
+.lista-u-recargando .lista-u-filas { opacity: .55; transition: opacity .12s; }
+.lista-u-titulo { display: inline-block; font-size: 16px; font-weight: 600; line-height: 32px; color: #0b1c30; }
+.fila-lista-elegida, .fila-lista-elegida:hover { background: #e5eeff; box-shadow: inset 3px 0 0 #1a5bfa; }
+
+/* ---------- Calendario (pantalla y versión pequeña, 2026-12-15) ---------- */
+/* Colores por tipo de evento (como la leyenda del diseño). */
+.evento-entrevista { --evento: #1a5bfa; --evento-fondo: #e5eeff; --evento-texto: #003cba; }
+.evento-cierre { --evento: #b45309; --evento-fondo: #fef9c3; --evento-texto: #854d0e; }
+.evento-inicio { --evento: #15803d; --evento-fondo: #dcfce7; --evento-texto: #166534; }
+.evento-fin { --evento: #7e22ce; --evento-fondo: #f3e8ff; --evento-texto: #6b21a8; }
+.calendario { display: grid; gap: 16px; }
+.calendario-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.calendario-mes, .calendario-agenda { border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+.calendario-mes { overflow: hidden; }
+.calendario-mes .ant-picker-calendar { background: transparent; }
+.calendario-mes .ant-picker-panel { padding: 8px 16px 16px; }
+.calendario-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 14px 24px; border-bottom: 1px solid #cbd5e1; background: #eff4ff66; }
+.calendario-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
+.calendario-leyenda li { display: inline-flex; align-items: center; gap: 6px; color: #434655; font-size: 12px; font-weight: 600; }
+.calendario-leyenda li::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--evento); }
+.calendario-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-pildoras { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.cal-pildora { overflow: hidden; padding: 2px 6px; border-radius: 4px; background: var(--evento-fondo); color: var(--evento-texto); font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+.cal-pildora b { font-variant-numeric: tabular-nums; }
+.cal-mas { padding: 0 6px; color: #434655; font-size: 11px; font-weight: 600; }
+.cal-total-mes { color: #434655; font-size: 12px; font-weight: 600; }
+.calendario-agenda { display: grid; gap: 16px; padding: 16px; }
+.calendario-agenda > header { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #cbd5e1; }
+.calendario-agenda > header span { color: #1a5bfa; font-size: 12px; font-weight: 600; }
+.calendario-agenda > header h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0; color: #0b1c30; }
+.calendario-agenda > header p { margin: 0; color: #434655; font-size: 13px; }
+.calendario-eventos { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.calendario-evento { display: grid; gap: 4px; width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: inherit; font: inherit; text-align: left; }
+button.calendario-evento { cursor: pointer; transition: border-color .12s, background .12s; }
+button.calendario-evento:hover { border-color: #1a5bfa; background: #eff4ff66; }
+.calendario-evento-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.calendario-evento strong { font-size: 14px; color: #0b1c30; }
+.calendario-evento small { color: #434655; font-size: 12px; }
+.cal-etiqueta { padding: 2px 8px; border-radius: 999px; background: var(--evento-fondo); color: var(--evento-texto); font-size: 11px; font-weight: 600; }
+.calendario-libre { display: grid; justify-items: center; gap: 4px; padding: 24px 8px; border: 1px dashed #cbd5e1; border-radius: 8px; text-align: center; color: #434655; }
+.calendario-libre svg { width: 26px; height: 26px; }
+.calendario-libre strong { color: #0b1c30; }
+.calendario-libre p { margin: 0; font-size: 13px; }
+@media (max-width: 1100px) { .calendario-cuerpo { grid-template-columns: 1fr; } }
+
+.mini-calendario { display: grid; gap: 8px; }
+.mini-calendario-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini-calendario-cabecera h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.mini-calendario-cabecera a { font-size: 13px; font-weight: 600; }
+.mini-calendario-nav { display: flex; justify-content: flex-end; gap: 4px; }
+.mini-calendario-nav button { min-width: 30px; height: 28px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #434655; font: inherit; font-size: 13px; cursor: pointer; }
+.mini-calendario-nav button:hover { background: #eff4ff; }
+.mini-calendario .ant-picker-calendar-mini .ant-picker-panel { border-top: 0; }
+.mini-calendario .ant-picker-calendar-date { position: relative; }
+.mini-calendario .ant-picker-calendar-date-content { position: absolute; inset: auto 0 -3px; height: auto; }
+.mini-calendario-puntos { display: flex; justify-content: center; gap: 2px; }
+.mini-calendario-puntos i { width: 5px; height: 5px; border-radius: 50%; background: var(--evento); }
+.mini-calendario-lista { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid #cbd5e1; }
+.mini-calendario-lista > small { color: #434655; font-size: 12px; font-weight: 600; }
+.mini-calendario-lista p { margin: 0; color: #64748b; font-size: 13px; }
+.mini-calendario-lista ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mini-calendario-lista li { display: grid; gap: 1px; padding-left: 10px; border-left: 3px solid var(--evento); }
+.mini-calendario-lista li strong { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.mini-calendario-lista li span { color: #434655; font-size: 12px; }
+/* Pantallas de inicio con el calendario pequeño a la derecha. */
+.con-mini-calendario { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.con-mini-calendario-principal { display: grid; gap: 24px; min-width: 0; }
+@media (max-width: 1100px) { .con-mini-calendario { grid-template-columns: 1fr; } }
+.calendario-mes .ant-picker-calendar-date-content { text-align: left; }
+.calendario-mes .cal-pildoras { width: 100%; }
+.calendario-mes .cal-pildora { display: block; }
+.calendario-controles { margin-left: auto; }
+/* Íconos del formulario de oferta: modalidad (Segmented) y ubicación (prefijo de los campos). */
+.icono-modalidad, .icono-campo { display: inline-flex; align-items: center; }
+.icono-modalidad svg { width: 16px; height: 16px; }
+.icono-campo svg { width: 15px; height: 15px; color: #64748b; }
+.modal-app .ant-segmented-item-selected, .modal-app .ant-segmented-item-selected .icono-modalidad { color: #1a5bfa; }
+/* Formulario de oferta en dos columnas; en pantallas angostas, una sola. */
+.form-oferta-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+.form-oferta-columna { min-width: 0; }
+.form-oferta-columna > .modal-seccion:last-child > :last-child.ant-form-item,
+.form-oferta-columna > .modal-seccion:last-child > :last-child .ant-form-item { margin-bottom: 0; }
+@media (max-width: 900px) {
+  .form-oferta-columnas { grid-template-columns: 1fr; }
+  .form-oferta-columna + .form-oferta-columna { margin-top: 24px; }
+}
+/* Un poco más compacto que los demás formularios, para que quepa sin scroll en una laptop (768 px de alto). */
+.form-oferta-columnas .ant-form-item { margin-bottom: 18px; }
+.form-oferta-columnas .modal-seccion > legend { margin-bottom: 12px; }
+.modal-app-cuerpo:has(.form-oferta-columnas) { padding-top: 16px; padding-bottom: 16px; }
+/* Habilidades elegidas debajo del buscador (SelectorHabilidades). */
+.selector-habilidades { display: grid; gap: 8px; }
+.selector-habilidades-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.selector-habilidades-lista .ant-tag { margin: 0; padding: 3px 10px; border-radius: 999px; background: #e5eeff; border-color: #cbd5e1; color: #003cba; font-weight: 600; }
+.selector-habilidades-lista small { color: #64748b; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* El área con scroll es el contenedor de lo que va con position: absolute adentro (textos para
+   lectores de pantalla, etc.). Sin esto se medían contra la página y, si quedaban más abajo que la
+   ventana, aparecía el scroll del navegador además del de .contenido. */
+.dashboard .contenido { position: relative; }
+/* Detalle del candidato con el formulario (invitar a entrevista o rechazar) a la derecha. El
+   formulario queda fijo arriba mientras se lee el detalle. */
+.candidato-con-formulario { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+.candidato-formulario { position: sticky; top: 0; display: grid; gap: 12px; }
+.candidato-formulario h4 { margin: 0; }
+.candidato-formulario .candidato-form .ant-form-item { margin-bottom: 16px; }
+@media (max-width: 900px) { .candidato-con-formulario { grid-template-columns: 1fr; } .candidato-formulario { position: static; } }
+/* Entrevistas en acordeón (AcordeonEntrevistas). Colores como las tarjetas de entrevista. */
+.acordeon-entrevistas.ant-collapse { background: #fff; border-color: #dbe3ef; }
+.acordeon-entrevistas .acordeon-entrevista.upcoming > .ant-collapse-header { background: #f0efff; color: #3f379c; }
+.acordeon-entrevistas .ant-collapse-header { align-items: center !important; font-size: 13px; }
+.acordeon-entrevistas .ant-collapse-header strong { font-variant-numeric: tabular-nums; }
+.acordeon-entrevista-etiquetas { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.acordeon-entrevista-etiquetas .ant-tag { margin: 0; }
+.acordeon-entrevistas .ant-collapse-content-box { padding: 0 !important; }
+.entrevista-datos.sin-cabecera { border-radius: 0; background: transparent; padding: 10px 14px 12px; }
+.acordeon-entrevistas-nota { display: block; margin-top: 6px; color: #64748b; font-size: 12px; }

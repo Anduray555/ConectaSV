@@ -35,8 +35,10 @@ function GraficaBarras({ titulo, descripcion, filas, cargando }) {
         </ul>
       )}
 
-      {/* Versión en texto para lectores de pantalla. */}
-      <table className="admin-solo-lector">
+      {/* Versión en texto para lectores de pantalla. Va dentro de un div: una tabla no respeta el
+          alto de 1px y ocupaba su tamaño real, lo que estiraba la página (scroll del navegador). */}
+      <div className="admin-solo-lector">
+      <table>
         <caption>{titulo}</caption>
         <tbody>
           {filas.map(({ etiqueta, valor }) => (
@@ -44,6 +46,7 @@ function GraficaBarras({ titulo, descripcion, filas, cargando }) {
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   )
 }

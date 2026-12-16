@@ -63,6 +63,33 @@ export const IconPin = () => (
   </Icono>
 )
 
+// Modalidades de una oferta (selector del formulario de oferta, como en la plantilla de modales).
+export const IconPresencial = () => (
+  <Icono>
+    <path d="M3 21l18 0" />
+    <path d="M5 21v-14l8 -4v18" />
+    <path d="M19 21v-10l-6 -4" />
+    <path d="M9 9l0 .01" />
+    <path d="M9 12l0 .01" />
+    <path d="M9 15l0 .01" />
+    <path d="M9 18l0 .01" />
+  </Icono>
+)
+
+export const IconHibrido = () => (
+  <Icono>
+    <path d="M4 9h16l-3 -3" />
+    <path d="M20 15h-16l3 3" />
+  </Icono>
+)
+
+export const IconRemoto = () => (
+  <Icono>
+    <path d="M3 19l18 0" />
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" />
+  </Icono>
+)
+
 export const IconEnviar = () => (
   <Icono>
     <path d="M10 14l11 -11" />
@@ -94,6 +121,21 @@ export const IconCalendario = () => (
     <path d="M4 11h16" />
     <path d="M11 15h1" />
     <path d="M12 15v3" />
+  </Icono>
+)
+
+// Calendario con la cuadrícula del mes (pantalla Calendario; IconCalendario queda para Entrevistas).
+export const IconCalendarioMes = () => (
+  <Icono>
+    <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />
+    <path d="M16 3v4" />
+    <path d="M8 3v4" />
+    <path d="M4 11h16" />
+    <path d="M8 15h.01" />
+    <path d="M12 15h.01" />
+    <path d="M16 15h.01" />
+    <path d="M8 18h.01" />
+    <path d="M12 18h.01" />
   </Icono>
 )
 

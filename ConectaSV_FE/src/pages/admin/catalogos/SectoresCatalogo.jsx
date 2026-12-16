@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, Card, Form, Input } from 'antd'
-import TablaPaginada from '../../../components/dashboard/TablaPaginada'
+import { Button, Form, Input } from 'antd'
+import ListaUnificada, { FilaLista } from '../../../components/dashboard/ListaUnificada'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { requerido, useListaCatalogo } from './useListaCatalogo'
@@ -13,38 +13,30 @@ function SectoresCatalogo() {
   const sectores = useListaCatalogo(cargarSectores)
   const [editando, setEditando] = useState(null)
 
-  const columnas = [
-    { title: 'Sector', dataIndex: 'name', key: 'nombre' },
-    { title: 'Empresas', dataIndex: 'companies_count', key: 'empresas', width: 110, align: 'center' },
-    {
-      title: '',
-      key: 'acciones',
-      width: 170,
-      render: (_, s) => (
-        <AccionesFila
-          nombre={s.name}
-          enUso={s.companies_count > 0 ? `Lo ${s.companies_count === 1 ? 'usa 1 empresa' : `usan ${s.companies_count} empresas`}: no se podrá eliminar.` : undefined}
-          onEditar={() => setEditando(s)}
-          eliminar={() => adminCatalogApi.deleteSector(s.id)}
-          onEliminado={sectores.recargar}
-        />
-      ),
-    },
-  ]
-
   return (
-    <Card
-      title="Sectores de empresa"
-      extra={<Button type="primary" size="small" onClick={() => setEditando({})}>+ Agregar</Button>}
-    >
-      <TablaPaginada
-        rowKey="id"
-        size="middle"
+    <>
+      <ListaUnificada
+        items={sectores.lista}
+        cargando={sectores.cargando}
         unidad={['sector', 'sectores']}
-        columns={columnas}
-        dataSource={sectores.lista}
-        loading={sectores.cargando}
-        scroll={{ x: 480 }}
+        filtros={<span className="lista-u-titulo">Sectores de empresa</span>}
+        acciones={<Button type="primary" onClick={() => setEditando({})}>+ Agregar</Button>}
+        fila={(s) => (
+          <FilaLista
+            onAbrir={() => setEditando(s)}
+            titulo={s.name}
+            meta={s.companies_count === 1 ? '1 empresa' : `${s.companies_count} empresas`}
+            lado={(
+              <AccionesFila
+                nombre={s.name}
+                enUso={s.companies_count > 0 ? `Lo ${s.companies_count === 1 ? 'usa 1 empresa' : `usan ${s.companies_count} empresas`}: no se podrá eliminar.` : undefined}
+                onEditar={() => setEditando(s)}
+                eliminar={() => adminCatalogApi.deleteSector(s.id)}
+                onEliminado={sectores.recargar}
+              />
+            )}
+          />
+        )}
       />
 
       <ModalCatalogo
@@ -62,7 +54,7 @@ function SectoresCatalogo() {
           <Input autoFocus maxLength={255} />
         </Form.Item>
       </ModalCatalogo>
-    </Card>
+    </>
   )
 }
 

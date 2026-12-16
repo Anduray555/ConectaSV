@@ -3,10 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App as AntApp, ConfigProvider } from 'antd'
 import esES from 'antd/locale/es_ES'
+import dayjs from 'dayjs'
+import 'dayjs/locale/es'
 import './styles/index.css'
 import App from './App.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
 import { antdTheme } from './theme/antd'
+
+// Fechas de Ant Design (Calendar) en español y con la semana empezando el lunes.
+dayjs.locale('es')
 
 // Restos del login anterior (token en localStorage). El backend ya no los acepta; se borran
 // para que no quede nada sensible guardado en el navegador.

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, App, Button, Col, Drawer, Form, Input, InputNumber, Row, Segmented, Select, Space, Tooltip } from 'antd'
+import { Alert, App, Button, Col, Form, Input, InputNumber, Row, Segmented, Select, Tooltip } from 'antd'
+import ModalApp, { SeccionModal } from '../../components/dashboard/ModalApp'
+import SelectorHabilidades from '../../components/empresa/SelectorHabilidades'
+import { IconHibrido, IconPin, IconPresencial, IconProyecto, IconRemoto } from '../../assets/icons/dashboard/Iconos'
 import { catalogApi } from '../../api/catalogs'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
 import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../../utils/ofertas'
 
-// Formulario de oferta en un panel lateral.
+// Formulario de oferta en un modal (plantilla ModalApp), con los campos agrupados en secciones.
 //   oferta: null = cerrado, {} = nueva, { id, ... } = editar,
 //           { copiaDe: oferta } = nueva con los datos de otra (Duplicar) y sin fechas
 //   puedePublicar: la empresa está aprobada (si no, solo se guardan borradores)
@@ -18,6 +21,13 @@ import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../..
 //   Servicio social no lleva pago. Remoto no lleva ubicación.
 
 const MAX_TAGS = 15
+
+// Modalidades con su ícono (diseño de la plantilla de modales del 2026-12-15).
+const ICONOS_MODALIDAD = { presencial: IconPresencial, hibrido: IconHibrido, remoto: IconRemoto }
+const OPCIONES_MODALIDAD = MODALIDADES.map((m) => {
+  const Icono = ICONOS_MODALIDAD[m.value]
+  return { ...m, icon: <span className="icono-modalidad" aria-hidden="true"><Icono /></span> }
+})
 const requerido = (texto) => ({ required: true, message: texto })
 
 // Reglas de fechas (las mismas que valida el backend en SaveOfferRequest):
@@ -151,42 +161,37 @@ function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardad
   )
 
   return (
-    <Drawer
-      title={editando ? 'Editar oferta' : copiaDe ? 'Duplicar oferta' : 'Nueva oferta'}
-      open={abierto}
-      onClose={onCerrar}
-      size={620}
-      destroyOnHidden
-      footer={
-        <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button onClick={onCerrar}>Cancelar</Button>
-          {esBorrador ? (
-            <>
-              {permisos.borradores && (
-                <Button
-                  type={permisos.publicar ? 'default' : 'primary'}
-                  loading={guardando === 'borrador'}
-                  disabled={Boolean(guardando)}
-                  onClick={() => guardar('borrador')}
-                >
-                  Guardar borrador
-                </Button>
-              )}
-              {permisos.publicar && (puedePublicar ? botonPublicar : (
-                <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{botonPublicar}</Tooltip>
-              ))}
-            </>
-          ) : (
-            <Button type="primary" loading={guardando === 'guardar'} onClick={() => guardar('guardar')}>Guardar cambios</Button>
+    <ModalApp
+      abierto={abierto}
+      onCerrar={onCerrar}
+      icono={IconProyecto}
+      titulo={editando ? 'Editar oferta' : copiaDe ? 'Duplicar oferta' : 'Nueva oferta'}
+      ancho={1120}
+      descripcion="Completa los detalles de la vacante para publicarla a estudiantes de ConectaSV."
+      acciones={esBorrador ? (
+        <>
+          {permisos.borradores && (
+            <Button
+              type={permisos.publicar ? 'default' : 'primary'}
+              loading={guardando === 'borrador'}
+              disabled={Boolean(guardando)}
+              onClick={() => guardar('borrador')}
+            >
+              Guardar borrador
+            </Button>
           )}
-        </Space>
-      }
+          {permisos.publicar && (puedePublicar ? botonPublicar : (
+            <Tooltip title="Podrás publicar cuando un administrador apruebe tu empresa.">{botonPublicar}</Tooltip>
+          ))}
+        </>
+      ) : (
+        <Button type="primary" loading={guardando === 'guardar'} onClick={() => guardar('guardar')}>Guardar cambios</Button>
+      )}
     >
       {copiaDe && (
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 20 }}
           title="Revisa la información y define las nuevas fechas"
           description={`Es una oferta nueva con los datos de "${copiaDe.title}". Empieza sin candidatos; la original no cambia y conserva su historial.`}
         />
@@ -196,7 +201,6 @@ function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardad
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 20 }}
           title="Tu rol guarda la oferta como borrador"
           description="Alguien de tu equipo con permiso para publicar la revisará y la publicará."
         />
@@ -208,115 +212,135 @@ function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardad
         requiredMark="optional"
         onFinish={() => guardar(!esBorrador ? 'guardar' : permisos.borradores ? 'borrador' : 'publicar')}
       >
-        <Form.Item name="title" label="Título del puesto" rules={[requerido('Escribe el título.')]}>
-          <Input autoFocus maxLength={150} placeholder="Ej. Desarrollador web junior" />
-        </Form.Item>
+        {/* Dos columnas (pedido del 2026-12-15): a la izquierda la información general, la
+            modalidad y la ubicación; a la derecha las condiciones, fechas y habilidades. Así el
+            formulario cabe sin scroll en una pantalla normal. En pantallas angostas va en una. */}
+        <div className="form-oferta-columnas">
+        <div className="form-oferta-columna">
+        <SeccionModal titulo="Información general">
+          <Form.Item name="title" label="Título del puesto" rules={[requerido('Escribe el título.')]}>
+            <Input autoFocus maxLength={150} placeholder="Ej. Desarrollador web junior" />
+          </Form.Item>
 
-        <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <Form.Item name="offer_type_id" label="Tipo" rules={[requerido('Elige el tipo de oferta.')]}>
-              <Select
-                placeholder="Elige un tipo"
-                options={tipos.map((t) => ({ value: t.id, label: t.name === 'Trabajo' ? 'Empleo' : t.name }))}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item name="slots" label="Vacantes" rules={[requerido('Indica cuántas plazas hay.')]}>
-              <InputNumber min={1} max={500} precision={0} style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Form.Item name="description" label="Descripción" rules={[requerido('Describe la oferta.')]}>
-          <Input.TextArea rows={5} maxLength={5000} showCount placeholder="Qué hará la persona, qué aprenderá y qué se espera de ella." />
-        </Form.Item>
-
-        <Form.Item name="modality" label="Modalidad" rules={[requerido('Elige la modalidad.')]}>
-          <Segmented options={MODALIDADES} />
-        </Form.Item>
-
-        {modalidad !== 'remoto' && (
           <Row gutter={16}>
             <Col xs={24} sm={12}>
-              <Form.Item name="department" label="Departamento" rules={[requerido('Elige el departamento.')]}>
-                <Select showSearch placeholder="Elige uno" options={DEPARTAMENTOS.map((d) => ({ value: d, label: d }))} />
+              <Form.Item name="offer_type_id" label="Tipo" rules={[requerido('Elige el tipo de oferta.')]}>
+                <Select
+                  placeholder="Elige un tipo"
+                  options={tipos.map((t) => ({ value: t.id, label: t.name === 'Trabajo' ? 'Empleo' : t.name }))}
+                />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item name="municipality" label="Municipio">
-                <Input maxLength={80} placeholder="Ej. San Salvador Centro" />
+              <Form.Item name="slots" label="Vacantes" rules={[requerido('Indica cuántas plazas hay.')]}>
+                <InputNumber min={1} max={500} precision={0} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-        )}
 
-        <Row gutter={16}>
-          {!servicio && (
+          <Form.Item name="description" label="Descripción" rules={[requerido('Describe la oferta.')]}>
+            <Input.TextArea rows={3} maxLength={5000} showCount placeholder="Qué hará la persona, qué aprenderá y qué se espera de ella." />
+          </Form.Item>
+
+        </SeccionModal>
+
+        <SeccionModal titulo="Modalidad y ubicación">
+          <Form.Item name="modality" label="Modalidad" rules={[requerido('Elige la modalidad.')]}>
+            <Segmented options={OPCIONES_MODALIDAD} />
+          </Form.Item>
+
+          {modalidad !== 'remoto' && (
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item name="department" label="Departamento" rules={[requerido('Elige el departamento.')]}>
+                  <Select showSearch prefix={<span className="icono-campo" aria-hidden="true"><IconPin /></span>} placeholder="Elige uno" options={DEPARTAMENTOS.map((d) => ({ value: d, label: d }))} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item name="municipality" label="Municipio">
+                  <Input maxLength={80} prefix={<span className="icono-campo" aria-hidden="true"><IconPin /></span>} placeholder="Ej. San Salvador Centro" />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
+
+        </SeccionModal>
+
+        </div>
+
+        <div className="form-oferta-columna">
+        <SeccionModal titulo="Condiciones, fechas y habilidades">
+          <Row gutter={16}>
+            {!servicio && (
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="salary"
+                  // Etiquetas cortas: "Ayuda económica (USD) (opcional) ⓘ" se partía en dos líneas y
+                  // desalineaba la fila con "Total de horas". El "$" del campo ya indica la moneda.
+                  label={empleo ? 'Salario mensual' : 'Ayuda económica'}
+                  tooltip={empleo ? 'En dólares (USD), al mes.' : 'En dólares (USD). Déjalo vacío si la práctica no tiene ayuda económica.'}
+                >
+                  <InputNumber min={0} max={99999} precision={2} prefix="$" style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+            )}
+            {tipoId && !empleo && (
+              <Col xs={24} sm={12}>
+                <Form.Item name="total_hours" label="Total de horas" rules={[requerido('Indica el total de horas.')]}>
+                  <InputNumber min={1} max={2000} precision={0} style={{ width: '100%' }} placeholder={servicio ? 'Ej. 500' : 'Ej. 480'} />
+                </Form.Item>
+              </Col>
+            )}
             <Col xs={24} sm={12}>
               <Form.Item
-                name="salary"
-                label={empleo ? 'Salario mensual (USD)' : 'Ayuda económica (USD)'}
-                tooltip={empleo ? undefined : 'Déjalo vacío si la práctica no tiene ayuda económica.'}
+                name="hours_per_week"
+                label="Horas por semana"
+                rules={empleo ? [requerido('Indica las horas por semana.')] : []}
               >
-                <InputNumber min={0} max={99999} precision={2} prefix="$" style={{ width: '100%' }} />
+                <InputNumber min={1} max={60} precision={0} style={{ width: '100%' }} placeholder="Ej. 40" />
               </Form.Item>
             </Col>
-          )}
-          {tipoId && !empleo && (
-            <Col xs={24} sm={12}>
-              <Form.Item name="total_hours" label="Total de horas" rules={[requerido('Indica el total de horas.')]}>
-                <InputNumber min={1} max={2000} precision={0} style={{ width: '100%' }} placeholder={servicio ? 'Ej. 500' : 'Ej. 480'} />
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={8}>
+              <Form.Item name="application_deadline" label="Fecha límite" rules={reglasFechaLimite}
+                tooltip="Último día para postular. Ese día la oferta se cierra sola.">
+                <Input type="date" min={hoy} max={sumarFecha(hoy, { anios: 1 })} />
               </Form.Item>
             </Col>
-          )}
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="hours_per_week"
-              label="Horas por semana"
-              rules={empleo ? [requerido('Indica las horas por semana.')] : []}
-            >
-              <InputNumber min={1} max={60} precision={0} style={{ width: '100%' }} placeholder="Ej. 40" />
-            </Form.Item>
-          </Col>
-        </Row>
+            <Col xs={24} sm={8}>
+              {/* dependencies: al cambiar la fecha límite se vuelve a validar el inicio, y así. */}
+              <Form.Item name="start_date" label="Inicio" rules={reglasInicio} dependencies={['application_deadline']}>
+                <Input type="date" min={fechaLimite || hoy} max={sumarFecha(hoy, { anios: 1 })} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item name="end_date" label="Fin" dependencies={['start_date']}
+                rules={tipoId && !empleo ? [requerido('Elige la fecha de fin.'), reglaFin] : [reglaFin]}>
+                <Input type="date" min={inicio ? sumarFecha(inicio, { dias: 1 }) : hoy} max={inicio ? sumarFecha(inicio, { anios: 3 }) : undefined} />
+              </Form.Item>
+            </Col>
+          </Row>
 
-        <Row gutter={16}>
-          <Col xs={24} sm={8}>
-            <Form.Item name="application_deadline" label="Postulaciones hasta" rules={reglasFechaLimite}
-              tooltip="Ese día la oferta se cierra sola.">
-              <Input type="date" min={hoy} max={sumarFecha(hoy, { anios: 1 })} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={8}>
-            {/* dependencies: al cambiar la fecha límite se vuelve a validar el inicio, y así. */}
-            <Form.Item name="start_date" label="Inicio" rules={reglasInicio} dependencies={['application_deadline']}>
-              <Input type="date" min={fechaLimite || hoy} max={sumarFecha(hoy, { anios: 1 })} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Form.Item name="end_date" label="Fin" dependencies={['start_date']}
-              rules={tipoId && !empleo ? [requerido('Elige la fecha de fin.'), reglaFin] : [reglaFin]}>
-              <Input type="date" min={inicio ? sumarFecha(inicio, { dias: 1 }) : hoy} max={inicio ? sumarFecha(inicio, { anios: 3 }) : undefined} />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Form.Item
-          name="tags"
-          label="Habilidades que buscas"
-          extra="Con ellas se calcula la compatibilidad de cada estudiante."
-          rules={[
-            requerido('Elige al menos una habilidad.'),
-            { type: 'array', max: MAX_TAGS, message: `Máximo ${MAX_TAGS} habilidades.` },
-          ]}
-        >
-          <Select mode="multiple" showSearch optionFilterProp="label" placeholder="Busca habilidades" options={opcionesTags} maxCount={MAX_TAGS} />
-        </Form.Item>
+          <Form.Item
+            name="tags"
+            label="Habilidades que buscas"
+            extra="Con ellas se calcula la compatibilidad de cada estudiante."
+            rules={[
+              requerido('Elige al menos una habilidad.'),
+              { type: 'array', max: MAX_TAGS, message: `Máximo ${MAX_TAGS} habilidades.` },
+            ]}
+          >
+            <SelectorHabilidades opciones={opcionesTags} max={MAX_TAGS} />
+          </Form.Item>
+        </SeccionModal>
+        </div>
+        </div>
 
         <button type="submit" hidden />
       </Form>
-    </Drawer>
+    </ModalApp>
   )
 }
 

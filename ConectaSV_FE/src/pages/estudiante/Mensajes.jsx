@@ -61,8 +61,6 @@ function Mensajes({ className = '', puedeEnviar = true }) {
   return (
     <section className={`mensajes ${className}`.trim()}>
       <aside className="conversaciones">
-        <h2>Mensajes</h2>
-
         <label className="buscador">
           <IconBuscar />
           <input

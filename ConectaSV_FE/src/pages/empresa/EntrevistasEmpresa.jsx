@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Card, Skeleton, Tag } from 'antd'
+import { Alert, Tag } from 'antd'
 import { companyInterviewsApi } from '../../api/interviews'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
 import { opcionesOferta } from '../../utils/ofertas'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import BarraFiltros from '../../components/dashboard/BarraFiltros'
-import Paginacion from '../../components/dashboard/Paginacion'
-import usePaginacion from '../../hooks/usePaginacion'
-import usePorPagina from '../../hooks/usePorPagina'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
 import useAuth from '../../hooks/useAuth'
 import useFiltrosUrl from '../../hooks/useFiltrosUrl'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
@@ -16,47 +14,54 @@ import { IconCalendario } from '../../assets/icons/dashboard/Iconos'
 import { ESTADOS_POSTULACION, MODALIDAD_ENTREVISTA, SITUACION_ENTREVISTA } from '../../utils/postulaciones'
 import PanelEntrevista from './PanelEntrevista'
 
-// Entrevistas de la empresa. Dos vistas en la misma pantalla (sin modal): la lista y, al elegir una
-// entrevista, el detalle del candidato a todo el ancho, con "Volver a la lista". Por defecto se ven
+// Entrevistas de la empresa: la lista y, al hacer clic en una, el detalle del candidato en un modal
+// (antes cambiaba la pantalla a una vista de detalle; se unificó con el resto el 2026-12-15). Por defecto se ven
 // todas: primero las por realizar (la más próxima arriba) y después las realizadas y canceladas (la
-// más reciente arriba). Filtros con BarraFiltros: buscador por nombre y facetas de oferta y
-// situación (varias); se pide todo una vez y se filtra aquí, con las facetas en la URL.
+// más reciente arriba). Filtros con BarraFiltros: buscador por nombre y facetas de oferta,
+// situación (varias) y estado del candidato (varios; por defecto sin seleccionados, rechazados ni retirados);
+// se pide todo una vez y se filtra aquí, con las facetas en la URL.
 // La primera entrevista de un candidato se agenda desde Candidatos.
 
 const SITUACIONES = ['upcoming', 'done', 'cancelled']
+
+// Estado de la postulación del candidato. Sin elegir ninguno no se muestran las entrevistas de
+// quienes ya fueron seleccionados, rechazados o se retiraron (proceso terminado; pedido del
+// 2026-12-15): se ven marcándolos en el filtro "Candidato".
+const ESTADOS = ['reviewing', 'interview', 'in_process', 'selected', 'rejected', 'withdrawn']
+const TERMINADOS = ['selected', 'rejected', 'withdrawn']
 
 // '15 dic' y '10:00 a. m.' en la hora del navegador.
 const dia = (iso) => new Date(iso).toLocaleDateString('es-SV', { day: 'numeric', month: 'short' })
 const hora = (iso) => new Date(iso).toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' })
 const diaSemana = (iso) => new Date(iso).toLocaleDateString('es-SV', { weekday: 'long' })
 
-// Una fila de la lista. Al elegirla, la pantalla cambia al detalle del candidato.
-function ItemEntrevista({ entrevista: e, onElegir }) {
+// Una fila de la lista: la fecha hace de avatar. Al hacer clic se abre el detalle del candidato.
+function FilaEntrevista({ entrevista: e, onAbrir }) {
   const { student, offer, state } = e.application
   const situacion = SITUACION_ENTREVISTA[e.status]
   const estado = ESTADOS_POSTULACION[state]
 
   return (
-    <button
-      type="button"
-      className={`roles-item entrevista-item ${e.status}`}
-      onClick={() => onElegir(e.application.id)}
-    >
-      <span className="entrevista-fecha">
-        <strong>{dia(e.at)}</strong>
-        <span>{hora(e.at)}</span>
-        <small>{diaSemana(e.at)}</small>
-      </span>
-      <span className="entrevista-item-info">
-        <strong>{student.name}</strong>
-        <small>{offer.title} · {MODALIDAD_ENTREVISTA[e.modality]}</small>
-        <span className="entrevista-item-etiquetas">
-          <Tag color={situacion.color}>{situacion.texto}</Tag>
-          {e.rescheduled && e.status === 'upcoming' && <Tag color="orange">Reprogramada</Tag>}
-          <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
+    <FilaLista
+      className={`fila-entrevista ${e.status}`}
+      onAbrir={() => onAbrir(e.application.id)}
+      etiqueta={`Ver detalle de ${student.name}`}
+      avatar={(
+        <span className="fila-fecha">
+          <strong>{dia(e.at).split(' ')[0]}</strong>
+          <small>{dia(e.at).split(' ')[1]}</small>
         </span>
-      </span>
-    </button>
+      )}
+      titulo={student.name}
+      meta={`${hora(e.at)} · ${diaSemana(e.at)} · ${offer.title} · ${MODALIDAD_ENTREVISTA[e.modality]}`}
+      lado={(
+        <>
+          {e.rescheduled && e.status === 'upcoming' && <Tag color="orange">Reprogramada</Tag>}
+          <Tag color={situacion.color}>{situacion.texto}</Tag>
+          <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
+        </>
+      )}
+    />
   )
 }
 
@@ -67,13 +72,14 @@ function EntrevistasEmpresa() {
   const filtrosUrl = useFiltrosUrl()
   const ofertaId = filtrosUrl.texto('oferta')
   const situaciones = filtrosUrl.lista('situacion').filter((x) => SITUACIONES.includes(x))
+  const estados = filtrosUrl.lista('estado').filter((x) => ESTADOS.includes(x))
   const [busqueda, setBusqueda] = useState('')
 
   const [ofertas, setOfertas] = useState([])
   const [entrevistas, setEntrevistas] = useState(null) // null = cargando
   const [error, setError] = useState('')
-  // Postulación abierta en el detalle (null = se ve la lista). Se guarda la postulación y no la fila:
-  // así el detalle sigue abierto aunque tras un cambio la entrevista ya no entre en el filtro.
+  // Postulación abierta en el detalle (null = cerrado). Se guarda la postulación y no la fila: así
+  // el detalle sigue abierto aunque tras un cambio la entrevista ya no entre en el filtro.
   const [elegida, setElegida] = useState(null)
   const [version, setVersion] = useState(0) // sube tras un cambio en el panel para recargar
 
@@ -101,6 +107,7 @@ function EntrevistasEmpresa() {
   const pasa = {
     oferta: (e) => !ofertaId || String(e.application.offer.id) === ofertaId,
     situacion: (e) => !situaciones.length || situaciones.includes(e.status),
+    estado: (e) => (estados.length ? estados.includes(e.application.state) : !TERMINADOS.includes(e.application.state)),
     texto: (e) => !texto || e.application.student.name.toLowerCase().includes(texto),
   }
   const conFiltros = (excepto) => todas.filter((e) => Object.entries(pasa).every(([k, f]) => k === excepto || f(e)))
@@ -108,6 +115,7 @@ function EntrevistasEmpresa() {
   const contar = (excepto, clave) => conFiltros(excepto).reduce((c, e) => ({ ...c, [clave(e)]: (c[clave(e)] ?? 0) + 1 }), {})
   const porSituacion = contar('situacion', (e) => e.status)
   const porOferta = contar('oferta', (e) => String(e.application.offer.id))
+  const porEstado = contar('estado', (e) => e.application.state)
 
   const facetas = [
     {
@@ -123,69 +131,46 @@ function EntrevistasEmpresa() {
       onChange: (v) => filtrosUrl.poner({ situacion: v }),
       opciones: SITUACIONES.map((x) => ({ value: x, label: SITUACION_ENTREVISTA[x].texto, conteo: porSituacion[x] ?? 0 })),
     },
+    {
+      clave: 'estado', etiqueta: 'Candidato', multiple: true, valor: estados,
+      onChange: (v) => filtrosUrl.poner({ estado: v }),
+      opciones: ESTADOS.map((x) => ({ value: x, label: ESTADOS_POSTULACION[x].texto, conteo: porEstado[x] ?? 0 })),
+    },
   ]
-
-  // Paginación del tamaño de la pantalla (cuenta las columnas de la cuadrícula). Se pagina la lista
-  // ya ordenada y luego se agrupa la página; la reserva cubre los títulos de grupo y el borde.
-  const [refLista, porPagina] = usePorPagina({ selector: '.entrevista-item', reserva: 130 })
-  const paginacion = usePaginacion(visibles, porPagina, `${ofertaId}|${situaciones}|${texto}`)
-  const porRealizar = paginacion.visibles.filter((e) => e.status === 'upcoming')
-  const anteriores = paginacion.visibles.filter((e) => e.status !== 'upcoming')
-  const grupos = [['Por realizar', porRealizar], ['Anteriores', anteriores]].filter(([, l]) => l.length > 0)
-  const total = (estado) => todas.filter((e) => e.status === estado).length
 
   return (
     <section className="empresa-vista">
-      <header className="empresa-encabezado">
-        <div>
-          <h2>Entrevistas</h2>
-          <p>{total('upcoming')} por realizar · {total('done')} realizadas</p>
-        </div>
-      </header>
+      {error && <Alert type="error" showIcon closable title={error} onClose={() => setError('')} />}
 
-      {elegida ? (
-        <PanelEntrevista id={elegida} onCambio={alCambiar} onCerrar={() => setElegida(null)} />
-      ) : (
-        <>
+      {/* Ya vienen ordenadas: primero las por realizar (la más próxima arriba), luego las demás. */}
+      <ListaUnificada
+        items={visibles}
+        clave={`${ofertaId}|${situaciones}|${estados}|${texto}`}
+        cargando={entrevistas === null}
+        unidad={['entrevista', 'entrevistas']}
+        filtros={(
           <BarraFiltros
             busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar candidato por nombre...' }}
             facetas={facetas}
             onLimpiar={() => {
-              filtrosUrl.poner({ oferta: '', situacion: [] })
+              filtrosUrl.poner({ oferta: '', situacion: [], estado: [] })
               setBusqueda('')
             }}
           />
+        )}
+        fila={(e) => <FilaEntrevista entrevista={e} onAbrir={setElegida} />}
+        vacio={(
+          <EstadoVacio
+            Icono={IconCalendario}
+            titulo={todas.length === 0 ? 'Aún no hay entrevistas' : 'Sin entrevistas con estos filtros'}
+            texto={todas.length === 0
+              ? 'Invita a un candidato a entrevista desde Candidatos y aparecerá aquí, con sus apuntes.'
+              : 'Prueba quitando algún filtro.'}
+          />
+        )}
+      />
 
-          {error && <Alert type="error" showIcon closable title={error} onClose={() => setError('')} />}
-          {entrevistas === null && <div className="tarjeta"><Skeleton active paragraph={{ rows: 4 }} /></div>}
-
-          {entrevistas !== null && visibles.length === 0 && (
-            <EstadoVacio
-              Icono={IconCalendario}
-              titulo={todas.length === 0 ? 'Aún no hay entrevistas' : 'Sin entrevistas con estos filtros'}
-              texto={todas.length === 0
-                ? 'Invita a un candidato a entrevista desde Candidatos y aparecerá aquí, con sus apuntes.'
-                : 'Prueba quitando algún filtro.'}
-            />
-          )}
-
-          {visibles.length > 0 && (
-            <Card size="small" className="entrevistas-lista">
-              <div ref={refLista} className="entrevista-items">
-                {grupos.map(([titulo, lista]) => (
-                  <div key={titulo} className="entrevista-grupo">
-                    <h3 className="entrevista-grupo-titulo">{titulo}</h3>
-                    {lista.map((e) => <ItemEntrevista key={e.id} entrevista={e} onElegir={setElegida} />)}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-          {visibles.length > 0 && (
-            <Paginacion paginacion={paginacion} unidad={['entrevista', 'entrevistas']} />
-          )}
-        </>
-      )}
+      <PanelEntrevista id={elegida} onCambio={alCambiar} onCerrar={() => setElegida(null)} />
     </section>
   )
 }

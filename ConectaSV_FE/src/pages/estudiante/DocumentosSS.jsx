@@ -42,15 +42,12 @@ function DocumentosSS() {
   const completo = tiposDocumento.every((tipo) => documentos[tipo.id]?.url)
 
   return (
-    <section className="expediente-ss" aria-labelledby="expediente-titulo">
+    <section className="expediente-ss" aria-label="Expediente de servicio social">
+      {/* El título ya está en la barra superior; aquí solo el estado del expediente. */}
       <header className="expediente-encabezado">
-        <div>
-          <p className="expediente-antetitulo">Expediente de servicio social</p>
-          <h2 id="expediente-titulo">Tus documentos de servicio social</h2>
-          <p className="expediente-descripcion">
-            {expediente ? 'Revisa los documentos de tu proyecto.' : 'Aún no hay un proyecto asignado.'}
-          </p>
-        </div>
+        <p className="expediente-descripcion">
+          {expediente ? 'Revisa los documentos de tu proyecto.' : 'Aún no hay un proyecto asignado.'}
+        </p>
         {expediente && (
           <span className="expediente-completo">{completo ? 'Expediente completo' : 'Documentos pendientes'}</span>
         )}

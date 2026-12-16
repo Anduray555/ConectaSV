@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { App, Form, Input, Modal, Select } from 'antd'
+import { Alert, App, Button, Form, Input, Select } from 'antd'
+import ModalApp from './ModalApp'
+import { IconEmpresa } from '../../assets/icons/dashboard/Iconos'
 import { catalogApi } from '../../api/catalogs'
 import { companyApi } from '../../api/company'
 import { parseApiError } from '../../api/errors'
@@ -40,20 +42,16 @@ function SolicitarRevision({ empresa, abierto, onCerrar }) {
   }
 
   return (
-    <Modal
-      title="Corregir datos y solicitar nueva revisión"
-      open={abierto}
-      okText="Enviar a revisión"
-      cancelText="Cancelar"
-      okButtonProps={{ loading: enviando }}
-      onOk={() => form.submit()}
-      onCancel={onCerrar}
-      destroyOnHidden
+    <ModalApp
+      abierto={abierto}
+      onCerrar={onCerrar}
+      icono={IconEmpresa}
+      titulo="Corregir datos y solicitar nueva revisión"
+      descripcion="Corrige lo necesario y un administrador volverá a revisar tu empresa."
+      ancho={560}
+      acciones={<Button type="primary" loading={enviando} onClick={() => form.submit()}>Enviar a revisión</Button>}
     >
-      <p>
-        Motivo del rechazo: <strong>{empresa.rejection_reason ?? 'sin especificar'}</strong>.
-        Corrige lo necesario y un administrador volverá a revisar tu empresa.
-      </p>
+      <Alert type="error" showIcon title="Motivo del rechazo" description={empresa.rejection_reason ?? 'Sin especificar'} />
       <Form
         form={form}
         preserve={false}
@@ -87,8 +85,9 @@ function SolicitarRevision({ empresa, abierto, onCerrar }) {
         >
           <Input inputMode="numeric" placeholder="2290-1234" />
         </Form.Item>
+        <button type="submit" hidden />
       </Form>
-    </Modal>
+    </ModalApp>
   )
 }
 

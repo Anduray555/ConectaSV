@@ -48,12 +48,16 @@ reportes/       Reportes de avance que entrega el usuario
 - **Ant Design solo en pantallas nuevas o que se toquen**; no migrar pantallas viejas por gusto.
   Usar las props de **v6**: Alert `title` (no `message`), Space `orientation` (no `direction`),
   Drawer `size` (no `width`), `destroyOnHidden`, Divider `titlePlacement`.
-- Modales/Drawers con formulario: `<button type="submit" hidden />` para que Enter envíe, y
-  `autoFocus` en el primer campo.
-- Fechas en formularios: `<Input type="date">` con strings `YYYY-MM-DD` (dayjs no está instalado).
-- **Listas:** filtros con `components/dashboard/BarraFiltros` (buscador + facetas + "Filtros activos")
-  y paginación adaptada al alto de la pantalla: `usePorPagina` + `usePaginacion` + `Paginacion`, o
-  `TablaPaginada` en vez de `Table`. Toda lista nueva va así (DECISIONES.md › Frontend).
+- **Modales:** siempre `components/dashboard/ModalApp` (centrado, plantilla del 2026-12-15; no usar
+  Drawer). Con formulario: `<button type="submit" hidden />` para que Enter envíe, `autoFocus` en el
+  primer campo y el botón del pie con `htmlType="submit" form="<id>"` o `form.submit()`.
+  Grupos de campos con `SeccionModal`.
+- Fechas en formularios: `<Input type="date">` con strings `YYYY-MM-DD`. `dayjs` está instalado solo
+  porque lo pide el `Calendar` de Ant Design (locale `es` en `main.jsx`); no usarlo en formularios.
+- **Listas:** `components/dashboard/ListaUnificada` + `FilaLista` (filas de alto fijo, paginación
+  según el alto de la pantalla, clic en la fila = detalle en `ModalApp`), con
+  `components/dashboard/BarraFiltros` en `filtros`. Nada de `Table`. Toda lista nueva va así
+  (DECISIONES.md › Frontend).
 - Comentarios del código en español, explicando el porqué de las reglas de negocio.
 - Lint: `react-hooks/set-state-in-effect` (derivar en vez de copiar estado en efectos) y
   `react-refresh/only-export-components` (hooks en su propio archivo).
@@ -105,6 +109,10 @@ en el otro.
 - En la PC de escritorio no está instalado `gh`: un PR se abre desde la web de GitHub. Se trabaja
   directo en `main` salvo que el usuario pida una rama.
 - Editar `use App\...` de PHP con la herramienta Edit, no con sed/Python (se comen las `\`).
+- Después de `pnpm add`/`pnpm install` con Vite corriendo, reiniciar el frontend: pnpm puede mover
+  carpetas de `node_modules/.pnpm` y Vite queda en blanco ("Outdated Optimize Dep" / ENOENT).
+- Dentro de `.contenido` (el área con scroll) usar textos ocultos con `.admin-solo-lector` y nunca
+  sobre una `<table>` directo (envolverla en un div): una tabla no respeta el alto de 1px.
 - Probar en el navegador: crear usuarios temporales (`tmp-*@prueba.test`) con una contraseña al azar
   generada en el momento (guardada en el scratchpad, nunca en el repo), iniciar sesión en el formulario
   y **borrarlos al terminar**. No tocar los datos reales del

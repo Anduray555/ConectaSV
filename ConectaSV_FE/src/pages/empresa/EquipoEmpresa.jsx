@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Avatar, Button, Card, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Avatar, Button, Card, Descriptions, Popconfirm, Select, Tabs, Tag } from 'antd'
 import useAuth from '../../hooks/useAuth'
 import InvitarReclutadores from '../../components/empresa/InvitarReclutadores'
 import GestorRoles from '../../components/empresa/GestorRoles'
-import TablaPaginada from '../../components/dashboard/TablaPaginada'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
+import ModalApp from '../../components/dashboard/ModalApp'
+import { IconEquipo, IconCarta } from '../../assets/icons/dashboard/Iconos'
 import { companyMembersApi, companyRolesApi } from '../../api/members'
 import { companyInvitationsApi } from '../../api/invitations'
 import { parseApiError } from '../../api/errors'
@@ -34,6 +36,7 @@ function EquipoEmpresa() {
   const [invitaciones, setInvitaciones] = useState(null)
   const [error, setError] = useState(null)
   const [ocupadoId, setOcupadoId] = useState(null)
+  const [abiertoId, setAbiertoId] = useState(null) // miembro abierto en el modal de detalle
 
   const mostrarError = useCallback((err) => setError(parseApiError(err).message), [])
 
@@ -110,96 +113,50 @@ function EquipoEmpresa() {
     return { ...grupos, [clave]: [...(grupos[clave] ?? []), m.full_name] }
   }, { owner: [], none: [] })
 
-  const columnasMiembros = [
-    {
-      title: 'Persona',
-      key: 'persona',
-      render: (_, m) => (
-        <div className="equipo-persona">
-          <Avatar src={m.avatar_url} shape="square" style={{ background: '#1a5bfa', flexShrink: 0 }}>{iniciales(m.full_name)}</Avatar>
-          <div>
-            <strong>{m.full_name}</strong>
-            <small>{m.email}</small>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: 'Rol',
-      key: 'rol',
-      width: 230,
-      render: (_, m) => {
-        if (m.is_owner) return <Tag color="purple">Propietario</Tag>
-        if (!puedeAsignar || !m.manageable) {
-          return m.team_role ? <Tag color="blue">{m.team_role.name}</Tag> : <Tag color="gold">Miembro (sin rol)</Tag>
-        }
-        return (
-          <Select
-            size="small"
-            aria-label={`Rol de ${m.full_name}`}
-            value={m.team_role?.id ?? SIN_ROL}
-            disabled={ocupadoId === m.id}
-            onChange={(valor) => cambiarRol(m, valor)}
-            style={{ width: '100%' }}
-            status={m.team_role ? undefined : 'warning'}
-            options={[
-              { value: SIN_ROL, label: 'Miembro (sin rol)' },
-              ...roles.map((r) => ({ value: r.id, label: r.name, disabled: !r.editable })),
-            ]}
-          />
-        )
-      },
-    },
-    {
-      title: 'Estado',
-      key: 'estado',
-      render: (_, m) => (m.is_active ? <Tag color="green">Activo</Tag> : <Tag color="red">Desactivado</Tag>),
-    },
-    { title: 'Se unió', key: 'fecha', render: (_, m) => fecha(m.joined_at) },
-    {
-      title: 'Acciones',
-      key: 'acciones',
-      render: (_, m) => {
-        if (m.user_id === user.id) return <Typography.Text type="secondary">Tú</Typography.Text>
-        if (!puedeInvitar || !m.manageable) return null
-        return m.is_active ? (
-          <Popconfirm
-            title={`¿Desactivar a ${m.full_name}?`}
-            description="Se cerrarán sus sesiones y no podrá entrar. Lo que hizo se conserva."
-            okText="Desactivar"
-            okButtonProps={{ danger: true }}
-            cancelText="Cancelar"
-            onConfirm={() => cambiarEstado(m, false)}
-          >
-            <Button size="small" danger loading={ocupadoId === m.id}>Desactivar</Button>
-          </Popconfirm>
-        ) : (
-          <Button size="small" loading={ocupadoId === m.id} onClick={() => cambiarEstado(m, true)}>Reactivar</Button>
-        )
-      },
-    },
-  ]
+  // Rol de un miembro: insignia, o selector si quien entra puede asignarlo.
+  function rolDe(m, conSelector) {
+    if (m.is_owner) return <Tag color="purple">Propietario</Tag>
+    if (!conSelector || !puedeAsignar || !m.manageable) {
+      return m.team_role ? <Tag color="blue">{m.team_role.name}</Tag> : <Tag color="gold">Miembro (sin rol)</Tag>
+    }
+    return (
+      <Select
+        aria-label={`Rol de ${m.full_name}`}
+        value={m.team_role?.id ?? SIN_ROL}
+        disabled={ocupadoId === m.id}
+        onChange={(valor) => cambiarRol(m, valor)}
+        style={{ width: 240 }}
+        status={m.team_role ? undefined : 'warning'}
+        options={[
+          { value: SIN_ROL, label: 'Miembro (sin rol)' },
+          ...roles.map((r) => ({ value: r.id, label: r.name, disabled: !r.editable })),
+        ]}
+      />
+    )
+  }
 
-  const columnasInvitaciones = [
-    { title: 'Para', key: 'para', render: (_, i) => <strong>{i.email ?? 'Link sin correo'}</strong> },
-    { title: 'Rol al entrar', key: 'rol', render: (_, i) => i.team_role?.name ?? 'Miembro' },
-    {
-      title: 'Estado',
-      key: 'estado',
-      render: (_, i) => (i.status === 'expired' ? <Tag color="red">Vencida</Tag> : <Tag color="gold">Pendiente</Tag>),
-    },
-    { title: 'Vence', key: 'vence', render: (_, i) => fecha(i.expires_at) },
-    { title: 'Invitó', key: 'invito', render: (_, i) => i.invited_by?.first_name ?? '—' },
-    {
-      title: 'Acciones',
-      key: 'acciones',
-      render: (_, i) => (
-        <Button size="small" danger loading={ocupadoId === `inv-${i.id}`} onClick={() => revocar(i)}>
-          {i.status === 'expired' ? 'Eliminar' : 'Revocar'}
-        </Button>
-      ),
-    },
-  ]
+  const estadoDe = (m) => (m.is_active ? <Tag color="green">Activo</Tag> : <Tag color="red">Desactivado</Tag>)
+
+  // Desactivar o reactivar (no a sí mismo, ni a quien no puede gestionar).
+  function botonEstado(m, size) {
+    if (m.user_id === user.id || !puedeInvitar || !m.manageable) return null
+    return m.is_active ? (
+      <Popconfirm
+        title={`¿Desactivar a ${m.full_name}?`}
+        description="Se cerrarán sus sesiones y no podrá entrar. Lo que hizo se conserva."
+        okText="Desactivar"
+        okButtonProps={{ danger: true }}
+        cancelText="Cancelar"
+        onConfirm={() => cambiarEstado(m, false)}
+      >
+        <Button size={size} danger loading={ocupadoId === m.id}>Desactivar</Button>
+      </Popconfirm>
+    ) : (
+      <Button size={size} loading={ocupadoId === m.id} onClick={() => cambiarEstado(m, true)}>Reactivar</Button>
+    )
+  }
+
+  const abierto = (miembros ?? []).find((m) => m.id === abiertoId) ?? null
 
   const sinRol = (miembros ?? []).filter((m) => !m.is_owner && !m.team_role && m.is_active).length
 
@@ -208,18 +165,31 @@ function EquipoEmpresa() {
       key: 'miembros',
       label: `Miembros${miembros ? ` (${miembros.length})` : ''}`,
       children: (
-        <Card>
+        <>
           {puedeAsignar && sinRol > 0 && (
             <Alert
               type="warning"
               showIcon
               style={{ marginBottom: 16 }}
               title={sinRol === 1 ? '1 miembro espera un rol' : `${sinRol} miembros esperan un rol`}
-              description="Elígelo en la columna Rol. Si todavía no existe el rol que necesitas, créalo en la pestaña Roles."
+              description="Abre al miembro y elige su rol. Si todavía no existe el rol que necesitas, créalo en la pestaña Roles."
             />
           )}
-          <TablaPaginada rowKey="id" columns={columnasMiembros} dataSource={miembros ?? []} loading={miembros === null} scroll={{ x: 760 }} unidad={['miembro', 'miembros']} />
-        </Card>
+          <ListaUnificada
+            items={miembros ?? []}
+            cargando={miembros === null}
+            unidad={['miembro', 'miembros']}
+            fila={(m) => (
+              <FilaLista
+                onAbrir={() => setAbiertoId(m.id)}
+                avatar={<Avatar src={m.avatar_url} shape="square">{iniciales(m.full_name)}</Avatar>}
+                titulo={m.user_id === user.id ? `${m.full_name} (tú)` : m.full_name}
+                meta={`${m.email} · Se unió el ${fecha(m.joined_at)}`}
+                lado={<>{rolDe(m, false)}{estadoDe(m)}</>}
+              />
+            )}
+          />
+        </>
       ),
     },
     {
@@ -244,14 +214,26 @@ function EquipoEmpresa() {
         <div className="equipo-columnas">
           <Card title="Invitaciones sin aceptar">
             <p className="equipo-nota">Por seguridad, el link de una invitación solo se muestra al crearla. Si se perdió, revócala y genera otra.</p>
-            <TablaPaginada
-              rowKey="id"
-              columns={columnasInvitaciones}
-              dataSource={invitaciones ?? []}
-              loading={invitaciones === null}
+            <ListaUnificada
+              items={invitaciones ?? []}
+              cargando={invitaciones === null}
               unidad={['invitación', 'invitaciones']}
-              scroll={{ x: 620 }}
-              locale={{ emptyText: 'No hay invitaciones pendientes.' }}
+              vacio={<p className="equipo-nota">No hay invitaciones pendientes.</p>}
+              fila={(i) => (
+                <FilaLista
+                  avatar={<Avatar shape="square" icon={<IconCarta />} />}
+                  titulo={i.email ?? 'Link sin correo'}
+                  meta={`Entra como ${i.team_role?.name ?? 'Miembro'} · Vence el ${fecha(i.expires_at)} · Invitó ${i.invited_by?.first_name ?? '—'}`}
+                  lado={(
+                    <>
+                      {i.status === 'expired' ? <Tag color="red">Vencida</Tag> : <Tag color="gold">Pendiente</Tag>}
+                      <Button size="small" danger loading={ocupadoId === `inv-${i.id}`} onClick={() => revocar(i)}>
+                        {i.status === 'expired' ? 'Eliminar' : 'Revocar'}
+                      </Button>
+                    </>
+                  )}
+                />
+              )}
             />
           </Card>
           <Card title="Invitar al equipo">
@@ -264,16 +246,28 @@ function EquipoEmpresa() {
 
   return (
     <section className="equipo">
-      <header className="admin-titulo">
-        <h2>Tu equipo</h2>
-        <p>Gestiona quién forma parte de {user.company_member.company.name} y qué puede hacer cada persona.</p>
-      </header>
-
       {error && <Alert type="error" showIcon closable title={error} onClose={() => setError(null)} />}
 
-      <Space orientation="vertical" style={{ width: '100%' }}>
-        <Tabs items={pestanas} />
-      </Space>
+      <Tabs items={pestanas} />
+
+      <ModalApp
+        abierto={Boolean(abierto)}
+        onCerrar={() => setAbiertoId(null)}
+        icono={IconEquipo}
+        titulo={abierto?.full_name}
+        descripcion={abierto?.email}
+        cancelar="Cerrar"
+        ancho={560}
+        acciones={abierto && botonEstado(abierto, 'middle')}
+      >
+        {abierto && (
+          <Descriptions column={1} size="small" bordered styles={{ label: { width: 140 } }}>
+            <Descriptions.Item label="Rol">{rolDe(abierto, true)}</Descriptions.Item>
+            <Descriptions.Item label="Estado">{estadoDe(abierto)}</Descriptions.Item>
+            <Descriptions.Item label="Se unió">{fecha(abierto.joined_at)}</Descriptions.Item>
+          </Descriptions>
+        )}
+      </ModalApp>
     </section>
   )
 }

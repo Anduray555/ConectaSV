@@ -15,11 +15,6 @@ const PESTANAS = [
 function CatalogosAdmin() {
   return (
     <section className="admin-usuarios admin-antd">
-      <header className="admin-titulo">
-        <h2>Catálogos</h2>
-        <p>Universidades, carreras, sectores y tags que se usan en los registros y perfiles. Solo se puede eliminar lo que nadie usa.</p>
-      </header>
-
       <Tabs items={PESTANAS} destroyOnHidden />
     </section>
   )

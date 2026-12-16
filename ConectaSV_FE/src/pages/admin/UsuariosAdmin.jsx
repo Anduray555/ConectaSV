@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { App, Avatar, Button, Popconfirm, Space, Table, Tag, Typography } from 'antd'
+import { App, Avatar, Button, Popconfirm, Tag } from 'antd'
 import BarraFiltros from '../../components/dashboard/BarraFiltros'
 import usePorPagina from '../../hooks/usePorPagina'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 import { usuarioDesdeApi } from '../../data/dashboard'
@@ -41,7 +42,7 @@ function UsuariosAdmin() {
   const [busqueda, setBusqueda] = useState('') // lo que se manda (tras la espera)
   const [pagina, setPagina] = useState(1)
   // Filas por página según el alto de la pantalla (regla de todas las listas); el servidor pagina.
-  const [refTabla, porPagina] = usePorPagina({ selector: 'tbody tr.ant-table-row', reserva: 140, maximo: 50 }) // el backend acepta hasta 50
+  const [refLista, porPagina] = usePorPagina({ selector: '.fila-lista', reserva: 80, maximo: 50 }) // el backend acepta hasta 50
   const [porPaginaPedido, setPorPaginaPedido] = useState(porPagina)
   if (porPaginaPedido !== porPagina) {
     // Cambió el tamaño (p. ej. al medir la pantalla): se vuelve a la página 1 con el nuevo tamaño.
@@ -127,107 +128,71 @@ function UsuariosAdmin() {
     recargar()
   }, [recargar])
 
-  const columnas = [
-    {
-      title: 'Usuario',
-      key: 'usuario',
-      render: (_, u) => (
-        <Space>
-          <Avatar style={{ background: '#edf2ff', color: '#1a5bfa' }}>{siglas(u.nombre)}</Avatar>
-          <div>
-            <Typography.Text strong>{u.nombre}</Typography.Text>
-            <br />
-            <Typography.Text type="secondary">{u.correo}</Typography.Text>
-          </div>
-        </Space>
-      ),
-    },
-    {
-      title: 'Tipo',
-      key: 'tipo',
-      render: (_, u) => <Tag color={u.tipo === 'empresa' ? 'purple' : 'blue'}>{u.tipo === 'empresa' ? 'Empresa' : 'Estudiante'}</Tag>,
-    },
-    {
-      title: 'Detalle',
-      dataIndex: 'detalle',
-      key: 'detalle',
-      render: (detalle) => detalle || <Typography.Text type="secondary">—</Typography.Text>,
-    },
-    {
-      title: 'Estado',
-      key: 'estado',
-      render: (_, u) => <Tag color={u.estado === 'activo' ? 'green' : 'red'}>{u.estado === 'activo' ? 'Activo' : 'Suspendido'}</Tag>,
-    },
-    { title: 'Registro', dataIndex: 'registro', key: 'registro', render: formatearRegistro },
-    {
-      title: 'Acciones',
-      key: 'acciones',
-      render: (_, u) => (
-        <Space>
-          <Button size="small" onClick={() => setFormulario({ id: u.id })}>Editar</Button>
-          {u.estado === 'suspendido' ? (
-            <Button size="small" type="primary" ghost loading={ocupadoId === u.id} onClick={() => cambiarEstado(u, true)}>
-              Activar
-            </Button>
-          ) : (
-            <Popconfirm
-              title={`¿Suspender a ${u.nombre}?`}
-              description="No podrá iniciar sesión y se cerrarán todas sus sesiones."
-              okText="Sí, suspender"
-              okButtonProps={{ danger: true }}
-              cancelText="Cancelar"
-              onConfirm={() => cambiarEstado(u, false)}
-            >
-              <Button size="small" danger loading={ocupadoId === u.id}>Suspender</Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
-    },
-  ]
+  // Suspender o activar (en la fila y en ningún otro lado: el formulario es para los datos).
+  const botonEstado = (u) => (u.estado === 'suspendido' ? (
+    <Button size="small" type="primary" ghost loading={ocupadoId === u.id} onClick={() => cambiarEstado(u, true)}>
+      Activar
+    </Button>
+  ) : (
+    <Popconfirm
+      title={`¿Suspender a ${u.nombre}?`}
+      description="No podrá iniciar sesión y se cerrarán todas sus sesiones."
+      okText="Sí, suspender"
+      okButtonProps={{ danger: true }}
+      cancelText="Cancelar"
+      onConfirm={() => cambiarEstado(u, false)}
+    >
+      <Button size="small" danger loading={ocupadoId === u.id}>Suspender</Button>
+    </Popconfirm>
+  ))
 
   return (
     <section className="admin-usuarios admin-antd">
-      <header className="admin-titulo admin-titulo-con-accion">
-        <div>
-          <h2>Gestión de Usuarios</h2>
-          <p>Estudiantes y empresas registrados en la plataforma.</p>
-        </div>
-        <Button type="primary" onClick={() => setFormulario({ id: null })}>+ Nuevo usuario</Button>
-      </header>
-
-      <BarraFiltros
-        busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre, correo o empresa' }}
-        facetas={facetas}
-        onLimpiar={() => {
-          setRol('')
-          setEstadoCuenta('')
-          setTexto('')
-          setPagina(1)
-        }}
-      />
-
-      <div ref={refTabla}>
-      <Table
-        rowKey="id"
-        columns={columnas}
-        dataSource={resultado.usuarios}
-        loading={resultado.cargando}
-        locale={{ emptyText: 'No hay usuarios que coincidan con los filtros.' }}
-        pagination={{
-          current: pagina,
-          pageSize: porPagina,
+      {/* Al hacer clic en un usuario se abre su formulario para ver y editar sus datos. */}
+      <ListaUnificada
+        items={resultado.usuarios}
+        cargando={resultado.cargando}
+        unidad={['usuario', 'usuarios']}
+        servidor={{
+          ref: refLista,
+          porPagina,
+          pagina,
           total: resultado.total,
-          showSizeChanger: false,
-          showTotal: (total) => `${total} ${total === 1 ? 'usuario' : 'usuarios'}`,
-          onChange: (p) => {
+          onCambiar: (p) => {
             setPagina(p)
             setResultado((r) => ({ ...r, cargando: true }))
           },
         }}
-        scroll={{ x: 900 }}
+        filtros={(
+          <BarraFiltros
+            busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre, correo o empresa' }}
+            facetas={facetas}
+            onLimpiar={() => {
+              setRol('')
+              setEstadoCuenta('')
+              setTexto('')
+              setPagina(1)
+            }}
+          />
+        )}
+        acciones={<Button type="primary" onClick={() => setFormulario({ id: null })}>+ Nuevo usuario</Button>}
+        vacio={<p className="admin-nota">No hay usuarios que coincidan con los filtros.</p>}
+        fila={(u) => (
+          <FilaLista
+            onAbrir={() => setFormulario({ id: u.id })}
+            avatar={<Avatar shape="square">{siglas(u.nombre)}</Avatar>}
+            titulo={u.nombre}
+            meta={[u.correo, u.detalle, `Registro: ${formatearRegistro(u.registro)}`].filter(Boolean).join(' · ')}
+            lado={(
+              <>
+                <Tag color={u.tipo === 'empresa' ? 'purple' : 'blue'}>{u.tipo === 'empresa' ? 'Empresa' : 'Estudiante'}</Tag>
+                <Tag color={u.estado === 'activo' ? 'green' : 'red'}>{u.estado === 'activo' ? 'Activo' : 'Suspendido'}</Tag>
+                {botonEstado(u)}
+              </>
+            )}
+          />
+        )}
       />
-      </div>
 
       <FormularioUsuario
         abierto={formulario !== null}

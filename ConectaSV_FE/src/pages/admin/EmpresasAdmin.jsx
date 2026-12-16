@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
-import { App, Avatar, Button, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Avatar, Button, Descriptions, Form, Input, Popconfirm, Tag } from 'antd'
 import BarraFiltros from '../../components/dashboard/BarraFiltros'
 import usePorPagina from '../../hooks/usePorPagina'
+import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnificada'
+import ModalApp from '../../components/dashboard/ModalApp'
+import { IconEmpresa } from '../../assets/icons/dashboard/Iconos'
 import { adminApi } from '../../api/admin'
 import { parseApiError } from '../../api/errors'
 
 // Revisión de empresas (Ant Design). Una empresa nueva queda "pendiente" hasta que un admin
 // la aprueba o la rechaza con un motivo; el owner recibe un correo con la decisión.
-// El nombre (o "Ver detalle") abre DetalleEmpresaAdmin: datos, roles y miembros de la empresa.
+// Clic en una empresa: modal con sus datos para aprobar o rechazar, y "Abrir empresa" lleva a
+// DetalleEmpresaAdmin (roles y miembros, demasiado para un modal).
 
 const ESTADOS = {
   pending: { texto: 'Pendiente', color: 'gold' },
@@ -46,7 +50,7 @@ function EmpresasAdmin() {
   const [busqueda, setBusqueda] = useState('') // lo que se manda (tras la espera)
   const [pagina, setPagina] = useState(1)
   // Filas por página según el alto de la pantalla (regla de todas las listas); el servidor pagina.
-  const [refTabla, porPagina] = usePorPagina({ selector: 'tbody tr.ant-table-row', reserva: 140, maximo: 50 }) // el backend acepta hasta 50
+  const [refLista, porPagina] = usePorPagina({ selector: '.fila-lista', reserva: 80, maximo: 50 }) // el backend acepta hasta 50
   const [porPaginaPedido, setPorPaginaPedido] = useState(porPagina)
   if (porPaginaPedido !== porPagina) {
     // Cambió el tamaño (p. ej. al medir la pantalla): se vuelve a la página 1 con el nuevo tamaño.
@@ -57,6 +61,7 @@ function EmpresasAdmin() {
   const [resultado, setResultado] = useState({ empresas: [], total: 0, cargando: true })
   const [ocupadoId, setOcupadoId] = useState(null)
   const [rechazando, setRechazando] = useState(null) // empresa que se está rechazando
+  const [abiertaId, setAbiertaId] = useState(null) // empresa abierta en el modal de detalle
   const [formRechazo] = Form.useForm()
 
   // GET /api/admin/companies con el filtro, la búsqueda y la página actuales.
@@ -109,6 +114,7 @@ function EmpresasAdmin() {
         `${empresa.name} fue ${accion}.${correoEnviado ? ' Se avisó al responsable por correo.' : ' No se pudo enviar el correo de aviso.'}`,
       )
       setRechazando(null)
+      setAbiertaId(null)
       setResultado((r) => ({ ...r, cargando: true }))
       setRecarga((n) => n + 1)
       recargarResumen()
@@ -119,141 +125,120 @@ function EmpresasAdmin() {
     }
   }
 
-  const columnas = [
-    {
-      title: 'Empresa',
-      key: 'empresa',
-      render: (_, e) => (
-        <Space>
-          <Avatar src={e.logo_url} shape="square" style={{ background: '#edf2ff', color: '#1a5bfa' }}>
-            {siglas(e.name)}
-          </Avatar>
-          <div>
-            <Link to={`/admin/empresas/${e.id}`}><Typography.Text strong>{e.name}</Typography.Text></Link>
-            <br />
-            <Typography.Text type="secondary">{e.sector}</Typography.Text>
-          </div>
-        </Space>
-      ),
-    },
-    {
-      title: 'Responsable',
-      key: 'responsable',
-      render: (_, e) => (e.owner ? (
-        <div>
-          {e.owner.name}
-          <br />
-          <Typography.Text type="secondary">{e.owner.email}</Typography.Text>
-        </div>
-      // Sin owner: se borró directo en la base de datos; la limpieza diaria la eliminará.
-      ) : <Tag color="default">Sin responsable</Tag>),
-    },
-    {
-      title: 'Contacto',
-      key: 'contacto',
-      render: (_, e) => (
-        <div>
-          {e.contact_number ? `${e.contact_number.slice(0, 4)}-${e.contact_number.slice(4)}` : '—'}
-          <br />
-          {e.web_site
-            ? <Typography.Link href={e.web_site} target="_blank" rel="noreferrer">{e.web_site.replace(/^https?:\/\//, '')}</Typography.Link>
-            : <Typography.Text type="secondary">Sin sitio web</Typography.Text>}
-        </div>
-      ),
-    },
-    { title: 'Registro', dataIndex: 'created_at', key: 'registro', render: formatearFecha },
-    {
-      title: 'Estado',
-      key: 'estado',
-      render: (_, e) => (
-        <Space orientation="vertical" size={2}>
-          <Tag color={ESTADOS[e.status].color}>{ESTADOS[e.status].texto}</Tag>
-          {e.status === 'rejected' && e.rejection_reason && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{e.rejection_reason}</Typography.Text>
-          )}
-          {/* Pendiente con motivo = la empresa corrigió sus datos y pidió otra revisión. */}
-          {e.status === 'pending' && e.rejection_reason && (
-            <Typography.Text type="warning" style={{ fontSize: 12 }}>
-              Reenviada. Rechazo anterior: {e.rejection_reason}
-            </Typography.Text>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: 'Acciones',
-      key: 'acciones',
-      render: (_, e) => (
-        <Space wrap>
-          <Link to={`/admin/empresas/${e.id}`}><Button size="small">Ver detalle</Button></Link>
-          {e.status !== 'approved' && (
-            <Popconfirm
-              title={`¿Aprobar a ${e.name}?`}
-              description="Podrá publicar ofertas y se le avisará por correo."
-              okText="Sí, aprobar"
-              cancelText="Cancelar"
-              onConfirm={() => revisar(e, 'approved')}
-            >
-              <Button type="primary" size="small" loading={ocupadoId === e.id}>Aprobar</Button>
-            </Popconfirm>
-          )}
-          {e.status !== 'rejected' && (
-            <Button danger size="small" disabled={ocupadoId === e.id} onClick={() => setRechazando(e)}>
-              Rechazar
-            </Button>
-          )}
-        </Space>
-      ),
-    },
-  ]
+  const telefono = (n) => (n ? `${n.slice(0, 4)}-${n.slice(4)}` : '—')
+  const aprobar = (e, size = 'small') => (
+    <Popconfirm
+      title={`¿Aprobar a ${e.name}?`}
+      description="Podrá publicar ofertas y se le avisará por correo."
+      okText="Sí, aprobar"
+      cancelText="Cancelar"
+      onConfirm={() => revisar(e, 'approved')}
+    >
+      <Button type="primary" size={size} loading={ocupadoId === e.id}>Aprobar</Button>
+    </Popconfirm>
+  )
+  const abierta = resultado.empresas.find((e) => e.id === abiertaId) ?? null
 
   return (
     <section className="admin-usuarios admin-antd">
-      <header className="admin-titulo">
-        <h2>Revisión de Empresas</h2>
-        <p>Las empresas nuevas necesitan tu aprobación antes de publicar ofertas.</p>
-      </header>
-
-      <BarraFiltros
-        busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre de empresa' }}
-        facetas={[{ clave: 'estado', etiqueta: 'Estado', valor: estado, onChange: cambiarFiltro, opciones: FILTROS }]}
-        onLimpiar={() => {
-          cambiarFiltro('')
-          setTexto('')
-        }}
-      />
-
-      <div ref={refTabla}>
-      <Table
-        rowKey="id"
-        columns={columnas}
-        dataSource={resultado.empresas}
-        loading={resultado.cargando}
-        locale={{ emptyText: estado === 'pending' ? 'No hay empresas pendientes de revisión.' : 'No hay empresas con este filtro.' }}
-        pagination={{
-          current: pagina,
-          pageSize: porPagina,
+      <ListaUnificada
+        items={resultado.empresas}
+        cargando={resultado.cargando}
+        unidad={['empresa', 'empresas']}
+        servidor={{
+          ref: refLista,
+          porPagina,
+          pagina,
           total: resultado.total,
-          showSizeChanger: false,
-          showTotal: (total) => `${total} ${total === 1 ? 'empresa' : 'empresas'}`,
-          onChange: (p) => {
+          onCambiar: (p) => {
             setPagina(p)
             setResultado((r) => ({ ...r, cargando: true }))
           },
         }}
-        scroll={{ x: 900 }}
+        filtros={(
+          <BarraFiltros
+            busqueda={{ valor: texto, onChange: setTexto, placeholder: 'Buscar por nombre de empresa' }}
+            facetas={[{ clave: 'estado', etiqueta: 'Estado', valor: estado, onChange: cambiarFiltro, opciones: FILTROS }]}
+            onLimpiar={() => {
+              cambiarFiltro('')
+              setTexto('')
+            }}
+          />
+        )}
+        vacio={<p className="admin-nota">{estado === 'pending' ? 'No hay empresas pendientes de revisión.' : 'No hay empresas con este filtro.'}</p>}
+        fila={(e) => (
+          <FilaLista
+            onAbrir={() => setAbiertaId(e.id)}
+            avatar={<Avatar src={e.logo_url} shape="square">{siglas(e.name)}</Avatar>}
+            titulo={e.name}
+            // Sin owner: se borró directo en la base de datos; la limpieza diaria la eliminará.
+            meta={[e.sector, e.owner ? `${e.owner.name} (${e.owner.email})` : 'Sin responsable', `Registro: ${formatearFecha(e.created_at)}`].filter(Boolean).join(' · ')}
+            lado={(
+              <>
+                {/* Pendiente con motivo = la empresa corrigió sus datos y pidió otra revisión. */}
+                {e.status === 'pending' && e.rejection_reason && <Tag color="orange">Reenviada</Tag>}
+                <Tag color={ESTADOS[e.status].color}>{ESTADOS[e.status].texto}</Tag>
+                {e.status === 'pending' && aprobar(e)}
+              </>
+            )}
+          />
+        )}
       />
-      </div>
 
-      <Modal
-        title={rechazando ? `Rechazar a ${rechazando.name}` : ''}
-        open={Boolean(rechazando)}
-        okText="Rechazar empresa"
-        okButtonProps={{ danger: true, loading: ocupadoId === rechazando?.id }}
-        cancelText="Cancelar"
-        onCancel={() => setRechazando(null)}
-        onOk={() => formRechazo.submit()}
-        destroyOnHidden
+      <ModalApp
+        abierto={Boolean(abierta)}
+        onCerrar={() => setAbiertaId(null)}
+        icono={IconEmpresa}
+        titulo={abierta?.name}
+        descripcion={abierta && `${abierta.sector ?? 'Sin sector'} · Registro: ${formatearFecha(abierta.created_at)}`}
+        ancho={640}
+        cancelar="Cerrar"
+        acciones={abierta && (
+          <>
+            {abierta.status !== 'rejected' && (
+              <Button danger disabled={ocupadoId === abierta.id} onClick={() => setRechazando(abierta)}>Rechazar</Button>
+            )}
+            <Link to={`/admin/empresas/${abierta.id}`}><Button>Abrir empresa</Button></Link>
+            {abierta.status !== 'approved' && aprobar(abierta, 'middle')}
+          </>
+        )}
+      >
+        {abierta && (
+          <>
+            {abierta.status === 'pending' && abierta.rejection_reason && (
+              <Alert type="warning" showIcon title="Reenviada a revisión" description={`Rechazo anterior: ${abierta.rejection_reason}`} />
+            )}
+            {abierta.status === 'rejected' && abierta.rejection_reason && (
+              <Alert type="error" showIcon title="Motivo del rechazo" description={abierta.rejection_reason} />
+            )}
+            <Descriptions column={1} size="small" bordered styles={{ label: { width: 160 } }}>
+              <Descriptions.Item label="Estado"><Tag color={ESTADOS[abierta.status].color}>{ESTADOS[abierta.status].texto}</Tag></Descriptions.Item>
+              <Descriptions.Item label="Responsable">
+                {abierta.owner ? <>{abierta.owner.name} · <a href={`mailto:${abierta.owner.email}`}>{abierta.owner.email}</a></> : 'Sin responsable'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Teléfono">{telefono(abierta.contact_number)}</Descriptions.Item>
+              <Descriptions.Item label="Sitio web">
+                {abierta.web_site
+                  ? <a href={abierta.web_site} target="_blank" rel="noreferrer">{abierta.web_site.replace(/^https?:\/\//, '')}</a>
+                  : 'Sin sitio web'}
+              </Descriptions.Item>
+            </Descriptions>
+          </>
+        )}
+      </ModalApp>
+
+      <ModalApp
+        abierto={Boolean(rechazando)}
+        onCerrar={() => setRechazando(null)}
+        icono={IconEmpresa}
+        titulo={rechazando ? `Rechazar a ${rechazando.name}` : ''}
+        descripcion="El responsable recibirá el motivo por correo y podrá corregir sus datos."
+        ancho={520}
+        acciones={(
+          <Button danger type="primary" loading={ocupadoId === rechazando?.id} onClick={() => formRechazo.submit()}>
+            Rechazar empresa
+          </Button>
+        )}
       >
         <Form form={formRechazo} preserve={false} layout="vertical" onFinish={({ motivo }) => revisar(rechazando, 'rejected', motivo)}>
           <Form.Item
@@ -262,10 +247,10 @@ function EmpresasAdmin() {
             extra="Se le enviará al responsable de la empresa por correo."
             rules={[{ required: true, whitespace: true, message: 'Escribe el motivo del rechazo.' }, { max: 500 }]}
           >
-            <Input.TextArea rows={4} placeholder="Por ejemplo: el sitio web no corresponde a la empresa." />
+            <Input.TextArea autoFocus rows={4} placeholder="Por ejemplo: el sitio web no corresponde a la empresa." />
           </Form.Item>
         </Form>
-      </Modal>
+      </ModalApp>
     </section>
   )
 }

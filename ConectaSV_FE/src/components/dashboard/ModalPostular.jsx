@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { App, Form, Input, Modal } from 'antd'
+import { App, Button, Form, Input } from 'antd'
+import ModalApp from './ModalApp'
+import { IconEnviar } from '../../assets/icons/dashboard/Iconos'
 import { studentApplicationsApi } from '../../api/applications'
 import { parseApiError } from '../../api/errors'
 
@@ -26,21 +28,16 @@ function ModalPostular({ oferta, onCerrar, onPostulado }) {
   }
 
   return (
-    <Modal
-      title={oferta ? `Postular a ${oferta.title}` : ''}
-      open={Boolean(oferta)}
-      onCancel={onCerrar}
-      onOk={() => form.submit()}
-      okText="Enviar postulación"
-      cancelText="Cancelar"
-      confirmLoading={enviando}
-      destroyOnHidden
+    <ModalApp
+      abierto={Boolean(oferta)}
+      onCerrar={onCerrar}
+      icono={IconEnviar}
+      titulo={oferta ? `Postular a ${oferta.title}` : ''}
+      descripcion={`${oferta?.company?.name ?? 'La empresa'} verá tu perfil: carrera, universidad y habilidades. Tu correo solo se comparte si te invitan a una entrevista.`}
+      ancho={560}
+      acciones={<Button type="primary" htmlType="submit" form="form-postular" loading={enviando}>Enviar postulación</Button>}
     >
-      <p className="modal-postular-ayuda">
-        {oferta?.company?.name} verá tu perfil: carrera, universidad y habilidades. Tu correo solo se
-        comparte si te invitan a una entrevista.
-      </p>
-      <Form form={form} layout="vertical" requiredMark="optional" onFinish={enviar}>
+      <Form id="form-postular" form={form} layout="vertical" requiredMark="optional" onFinish={enviar}>
         <Form.Item name="cover_letter" label="Mensaje para la empresa">
           <Input.TextArea
             autoFocus
@@ -50,9 +47,8 @@ function ModalPostular({ oferta, onCerrar, onPostulado }) {
             placeholder="Cuéntales por qué te interesa y qué puedes aportar."
           />
         </Form.Item>
-        <button type="submit" hidden />
       </Form>
-    </Modal>
+    </ModalApp>
   )
 }
 

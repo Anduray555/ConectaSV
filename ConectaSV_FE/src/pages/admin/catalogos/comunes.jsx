@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { App, Button, Form, Modal, Popconfirm, Space } from 'antd'
+import { App, Button, Form, Popconfirm, Space } from 'antd'
+import ModalApp from '../../../components/dashboard/ModalApp'
+import { IconCatalogo } from '../../../assets/icons/dashboard/Iconos'
 import { parseApiError } from '../../../api/errors'
 
 // Piezas compartidas por las pestañas de Catálogos.
@@ -31,22 +33,21 @@ export function ModalCatalogo({ titulo, registro, valoresIniciales, guardar, onC
   }
 
   return (
-    <Modal
-      title={`${editando ? 'Editar' : 'Agregar'} ${titulo}`}
-      open={registro !== null}
-      okText={editando ? 'Guardar cambios' : 'Agregar'}
-      cancelText="Cancelar"
-      okButtonProps={{ loading: guardando }}
-      onOk={() => form.submit()}
-      onCancel={onCerrar}
-      destroyOnHidden
+    <ModalApp
+      abierto={registro !== null}
+      onCerrar={onCerrar}
+      icono={IconCatalogo}
+      titulo={`${editando ? 'Editar' : 'Agregar'} ${titulo}`}
+      descripcion="Se usa en los registros y perfiles de la plataforma."
+      ancho={520}
+      acciones={<Button type="primary" loading={guardando} onClick={() => form.submit()}>{editando ? 'Guardar cambios' : 'Agregar'}</Button>}
     >
       <Form form={form} preserve={false} layout="vertical" onFinish={enviar} initialValues={valoresIniciales}>
         {children}
-        {/* Permite guardar con Enter: el botón del Modal está fuera del <form>. */}
+        {/* Permite guardar con Enter: el botón del pie está fuera del <form>. */}
         <button type="submit" hidden aria-hidden="true" />
       </Form>
-    </Modal>
+    </ModalApp>
   )
 }
 

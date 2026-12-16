@@ -11,6 +11,7 @@ import { IconCalendario, IconEquipo, IconPerfil, IconProyecto } from '../../asse
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import useAuth from '../../hooks/useAuth'
 import PrimerosPasos from './PrimerosPasos'
+import MiniCalendario from '../../components/dashboard/MiniCalendario'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
 function DashboardEmpresa() {
@@ -21,6 +22,7 @@ function DashboardEmpresa() {
   // rol solo ve los KPIs (sin enlaces a pantallas que no tiene).
   const verOfertas = tienePermiso(user, PERMISO.VER_OFERTAS)
   const verCandidatos = tienePermiso(user, PERMISO.VER_CANDIDATOS)
+  const verCalendario = verOfertas || tienePermiso(user, PERMISO.VER_ENTREVISTAS)
   const puedeCrear = tienePermiso(user, PERMISO.BORRADORES) || tienePermiso(user, PERMISO.PUBLICAR)
 
   // Ofertas reales de la empresa (todas; aquí se cuentan y se muestran las publicadas).
@@ -82,6 +84,9 @@ function DashboardEmpresa() {
         <PrimerosPasos empresa={miembro.company} totalOfertas={ofertas.length} />
       )}
 
+      {/* Calendario pequeño a la derecha (si su rol ve entrevistas u ofertas, que es lo que muestra). */}
+      <div className={verCalendario ? 'con-mini-calendario' : undefined}>
+      <div className="con-mini-calendario-principal">
       {kpis && kpis.top_offers.length > 0 && (
         <section className="tarjeta">
           <GraficaBarras
@@ -153,6 +158,9 @@ function DashboardEmpresa() {
           )}
         </section>
         )}
+      </div>
+      </div>
+      {verCalendario && <MiniCalendario ruta="/empresa/calendario" />}
       </div>
     </section>
   )

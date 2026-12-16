@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, Col, Empty, Form, Input, Row, Select, Tag, Typography } from 'antd'
-import TablaPaginada from '../../../components/dashboard/TablaPaginada'
+import { Button, Col, Empty, Form, Input, Row, Select, Tag } from 'antd'
+import ListaUnificada, { FilaLista } from '../../../components/dashboard/ListaUnificada'
 import { adminCatalogApi } from '../../../api/adminCatalogs'
 import { AccionesFila, ModalCatalogo } from './comunes'
 import { estudiantes, requerido, useListaCatalogo } from './useListaCatalogo'
@@ -36,101 +36,72 @@ function UniversidadesCarreras() {
     universidades.recargar()
   }
 
-  const columnasUniversidades = [
-    {
-      title: 'Universidad',
-      key: 'nombre',
-      render: (_, u) => (
-        <div>
-          <Typography.Text strong>{u.short_name}</Typography.Text>
-          <br />
-          <Typography.Text type="secondary">{u.name}</Typography.Text>
-        </div>
-      ),
-    },
-    { title: 'Carreras', dataIndex: 'careers_count', key: 'carreras', width: 90, align: 'center' },
-    { title: 'Estudiantes', dataIndex: 'students_count', key: 'estudiantes', width: 100, align: 'center' },
-    {
-      title: '',
-      key: 'acciones',
-      width: 170,
-      render: (_, u) => (
-        <AccionesFila
-          nombre={u.short_name}
-          enUso={u.students_count > 0 ? `Tiene ${estudiantes(u.students_count)}: no se podrá eliminar.` : (u.careers_count ? `También se eliminará${u.careers_count === 1 ? ' su carrera' : `n sus ${u.careers_count} carreras`}.` : undefined)}
-          onEditar={() => setEditandoUniversidad(u)}
-          eliminar={() => adminCatalogApi.deleteUniversity(u.id)}
-          onEliminado={universidades.recargar}
-        />
-      ),
-    },
-  ]
-
-  const columnasCarreras = [
-    { title: 'Carrera', dataIndex: 'name', key: 'nombre' },
-    {
-      title: 'Área',
-      key: 'area',
-      render: (_, c) => (c.study_area ? <Tag>{c.study_area.name}</Tag> : <Typography.Text type="secondary">Sin área</Typography.Text>),
-    },
-    { title: 'Estudiantes', dataIndex: 'students_count', key: 'estudiantes', width: 100, align: 'center' },
-    {
-      title: '',
-      key: 'acciones',
-      width: 170,
-      render: (_, c) => (
-        <AccionesFila
-          nombre={c.name}
-          enUso={c.students_count > 0 ? `Tiene ${estudiantes(c.students_count)}: no se podrá eliminar.` : undefined}
-          onEditar={() => setEditandoCarrera(c)}
-          eliminar={() => adminCatalogApi.deleteCareer(c.id)}
-          onEliminado={recargarTodo}
-        />
-      ),
-    },
-  ]
-
   return (
     <Row gutter={[16, 16]}>
+      {/* Clic en una universidad: se ven sus carreras a la derecha (es su detalle). */}
       <Col xs={24} xl={11}>
-        <Card
-          title="Universidades"
-          extra={<Button type="primary" size="small" onClick={() => setEditandoUniversidad({})}>+ Agregar</Button>}
-        >
-          <TablaPaginada
-            rowKey="id"
-            size="middle"
-            unidad={['universidad', 'universidades']}
-            columns={columnasUniversidades}
-            dataSource={universidades.lista}
-            loading={universidades.cargando}
-            scroll={{ x: 520 }}
-            rowClassName={(u) => (u.id === elegidaId ? 'catalogo-fila-elegida' : 'catalogo-fila')}
-            onRow={(u) => ({ onClick: () => setElegidaId(u.id) })}
-          />
-        </Card>
+        <ListaUnificada
+          items={universidades.lista}
+          cargando={universidades.cargando}
+          unidad={['universidad', 'universidades']}
+          filtros={<span className="lista-u-titulo">Universidades</span>}
+          acciones={<Button type="primary" onClick={() => setEditandoUniversidad({})}>+ Agregar</Button>}
+          fila={(u) => (
+            <FilaLista
+              className={u.id === elegidaId ? 'fila-lista-elegida' : ''}
+              onAbrir={() => setElegidaId(u.id)}
+              etiqueta={`Ver carreras de ${u.short_name}`}
+              titulo={`${u.short_name} · ${u.name}`}
+              meta={`${u.careers_count} ${u.careers_count === 1 ? 'carrera' : 'carreras'} · ${estudiantes(u.students_count)}`}
+              lado={(
+                <AccionesFila
+                  nombre={u.short_name}
+                  enUso={u.students_count > 0 ? `Tiene ${estudiantes(u.students_count)}: no se podrá eliminar.` : (u.careers_count ? `También se eliminará${u.careers_count === 1 ? ' su carrera' : `n sus ${u.careers_count} carreras`}.` : undefined)}
+                  onEditar={() => setEditandoUniversidad(u)}
+                  eliminar={() => adminCatalogApi.deleteUniversity(u.id)}
+                  onEliminado={universidades.recargar}
+                />
+              )}
+            />
+          )}
+        />
       </Col>
 
       <Col xs={24} xl={13}>
-        <Card
-          title={elegida ? `Carreras de ${elegida.short_name}` : 'Carreras'}
-          extra={elegida && <Button type="primary" size="small" onClick={() => setEditandoCarrera({})}>+ Agregar carrera</Button>}
-        >
-          {elegida ? (
-            <TablaPaginada
-              rowKey="id"
-              size="middle"
-              unidad={['carrera', 'carreras']}
-              columns={columnasCarreras}
-              dataSource={carreras.lista}
-              loading={carreras.cargando}
-              locale={{ emptyText: 'Esta universidad todavía no tiene carreras.' }}
-              scroll={{ x: 520 }}
-            />
-          ) : (
+        {elegida ? (
+          <ListaUnificada
+            key={elegidaId}
+            items={carreras.lista}
+            cargando={carreras.cargando}
+            unidad={['carrera', 'carreras']}
+            filtros={<span className="lista-u-titulo">Carreras de {elegida.short_name}</span>}
+            acciones={<Button type="primary" onClick={() => setEditandoCarrera({})}>+ Agregar carrera</Button>}
+            vacio={<p className="admin-nota">Esta universidad todavía no tiene carreras.</p>}
+            fila={(c) => (
+              <FilaLista
+                onAbrir={() => setEditandoCarrera(c)}
+                titulo={c.name}
+                meta={estudiantes(c.students_count)}
+                lado={(
+                  <>
+                    {c.study_area ? <Tag>{c.study_area.name}</Tag> : <Tag color="default">Sin área</Tag>}
+                    <AccionesFila
+                      nombre={c.name}
+                      enUso={c.students_count > 0 ? `Tiene ${estudiantes(c.students_count)}: no se podrá eliminar.` : undefined}
+                      onEditar={() => setEditandoCarrera(c)}
+                      eliminar={() => adminCatalogApi.deleteCareer(c.id)}
+                      onEliminado={recargarTodo}
+                    />
+                  </>
+                )}
+              />
+            )}
+          />
+        ) : (
+          <div className="lista-u lista-u-vacio">
             <Empty description="Elige una universidad para ver y editar sus carreras." />
-          )}
-        </Card>
+          </div>
+        )}
       </Col>
 
       <ModalCatalogo

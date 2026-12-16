@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Avatar, Button, Card, Descriptions, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Descriptions, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
+import ModalApp from '../../components/dashboard/ModalApp'
+import { IconCalendario } from '../../assets/icons/dashboard/Iconos'
 import { companyInterviewsApi } from '../../api/interviews'
 import { parseApiError } from '../../api/errors'
-import DatosEntrevista from '../../components/dashboard/DatosEntrevista'
+import AcordeonEntrevistas from '../../components/dashboard/AcordeonEntrevistas'
 import ApuntesCandidato from '../../components/empresa/ApuntesCandidato'
 import FormEntrevista from '../../components/empresa/FormEntrevista'
 import useAuth from '../../hooks/useAuth'
@@ -10,8 +12,8 @@ import { fechaCorta } from '../../utils/ofertas'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 import { ESTADOS_POSTULACION, EN_PROCESO, ETAPA_ENTREVISTAS, iniciales } from '../../utils/postulaciones'
 
-// Detalle de un candidato en la pestaña Entrevistas: reemplaza a la lista al elegir una entrevista
-// y se vuelve con "Volver a la lista" (sin modal): a un lado sus datos y sus entrevistas; al otro, los apuntes de los entrevistadores. Con "Gestionar entrevistas" se agenda otra, se reprograma o
+// Detalle de un candidato en la pestaña Entrevistas (modal ancho): a un lado sus datos y sus
+// entrevistas; al otro, los apuntes de los entrevistadores. Con "Gestionar entrevistas" se agenda otra, se reprograma o
 // cancela una pendiente, y se selecciona o rechaza. Una entrevista realizada ya no se toca.
 
 function FormMotivo({ etiqueta, placeholder, aviso, textoEnviar, peligro, enviando, onEnviar, onCancelar }) {
@@ -90,17 +92,37 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
   const enEtapa = p && ETAPA_ENTREVISTAS.includes(p.state)
   const gestiona = enEtapa && puedeGestionar && !modo
   const sinCupos = p && p.offer.remaining_slots === 0
-  // La más reciente arriba: es la que importa.
-  const entrevistas = p ? [...p.interviews].reverse() : []
 
   const botonSeleccionar = <Button type="primary" disabled={sinCupos || enviando}>Seleccionar</Button>
 
   return (
-    <Card
-      className="roles-detalle entrevista-detalle"
-      size="small"
-      title="Detalle del candidato"
-      extra={<Button onClick={onCerrar}>← Volver a la lista</Button>}
+    <ModalApp
+      abierto={Boolean(id)}
+      onCerrar={onCerrar}
+      icono={IconCalendario}
+      titulo="Detalle del candidato"
+      descripcion={p && `${p.offer.title} · ${p.interviews.length} ${p.interviews.length === 1 ? 'entrevista' : 'entrevistas'}`}
+      ancho={puedeVerApuntes ? 1080 : 760}
+      cancelar="Cerrar"
+      acciones={p && gestiona && (
+        <>
+          <Button danger onClick={() => setModo({ tipo: 'rechazo' })}>Rechazar</Button>
+          <Button onClick={() => setModo({ tipo: 'otra' })}>Agendar otra entrevista</Button>
+          {sinCupos ? (
+            <Tooltip title="Ya no quedan cupos en esta oferta. Edítala para agregar más.">{botonSeleccionar}</Tooltip>
+          ) : (
+            <Popconfirm
+              title="¿Seleccionar a este candidato?"
+              description={`Usará 1 de los ${p.offer.remaining_slots} cupos libres. No se puede deshacer.`}
+              okText="Seleccionar"
+              cancelText="Cancelar"
+              onConfirm={() => ejecutar(() => companyInterviewsApi.decide(p.id, { state: 'selected' }), 'Candidato seleccionado. Le avisamos por correo.')}
+            >
+              {botonSeleccionar}
+            </Popconfirm>
+          )}
+        </>
+      )}
     >
       {errorActual && <Alert type="error" showIcon title={errorActual} />}
       {!p && !errorActual && <Skeleton avatar active paragraph={{ rows: 8 }} />}
@@ -148,21 +170,17 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
 
             <section>
               <h4>Entrevistas ({p.interviews.length})</h4>
-              <div className="entrevista-lista">
-                {entrevistas.map((e, i) => (
-                  <DatosEntrevista
-                    key={e.id}
-                    entrevista={e}
-                    titulo={`Entrevista ${p.interviews.length - i}`}
-                    acciones={gestiona && e.status === 'upcoming' && (
-                      <Space>
-                        <Button size="small" onClick={() => setModo({ tipo: 'reprogramar', entrevista: e })}>Reprogramar</Button>
-                        <Button size="small" danger onClick={() => setModo({ tipo: 'cancelar', entrevista: e })}>Cancelar</Button>
-                      </Space>
-                    )}
-                  />
-                ))}
-              </div>
+              {/* En acordeón: con muchas entrevistas el modal no crece (una abierta a la vez; al abrirla se ocultan las demás). */}
+              <AcordeonEntrevistas
+                enfoque
+                entrevistas={p.interviews}
+                acciones={(e) => (gestiona && e.status === 'upcoming' ? (
+                  <Space>
+                    <Button size="small" onClick={() => setModo({ tipo: 'reprogramar', entrevista: e })}>Reprogramar</Button>
+                    <Button size="small" danger onClick={() => setModo({ tipo: 'cancelar', entrevista: e })}>Cancelar</Button>
+                  </Space>
+                ) : null)}
+              />
             </section>
 
             {abierta && !enEtapa && (
@@ -219,31 +237,12 @@ function PanelEntrevista({ id, onCambio, onCerrar }) {
               />
             )}
 
-            {gestiona && (
-              <Space wrap className="candidato-acciones">
-                <Button onClick={() => setModo({ tipo: 'otra' })}>Agendar otra entrevista</Button>
-                {sinCupos ? (
-                  <Tooltip title="Ya no quedan cupos en esta oferta. Edítala para agregar más.">{botonSeleccionar}</Tooltip>
-                ) : (
-                  <Popconfirm
-                    title="¿Seleccionar a este candidato?"
-                    description={`Usará 1 de los ${p.offer.remaining_slots} cupos libres. No se puede deshacer.`}
-                    okText="Seleccionar"
-                    cancelText="Cancelar"
-                    onConfirm={() => ejecutar(() => companyInterviewsApi.decide(p.id, { state: 'selected' }), 'Candidato seleccionado. Le avisamos por correo.')}
-                  >
-                    {botonSeleccionar}
-                  </Popconfirm>
-                )}
-                <Button danger onClick={() => setModo({ tipo: 'rechazo' })}>Rechazar</Button>
-              </Space>
-            )}
           </div>
 
           {puedeVerApuntes && <ApuntesCandidato postulacionId={p.id} />}
         </div>
       )}
-    </Card>
+    </ModalApp>
   )
 }
 
