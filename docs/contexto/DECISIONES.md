@@ -126,7 +126,7 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   revisores la pidan.
 
 - **Filtros de empresa** (2026-12-15, inspirados en la "opción 2" de `ideas_de_context_filters_conectasv.html`):
-  componente `components/empresa/BarraFiltros.jsx` en Candidatos, Entrevistas, Mis Ofertas y
+  componente `BarraFiltros` en Candidatos, Entrevistas, Mis Ofertas y
   Documentos SS. Buscador + un botón por faceta que abre su lista con conteos + fila "Filtros
   activos" con ✕ y "Limpiar todo". Facetas en la URL (`useFiltrosUrl`); el buscador no.
   - Candidatos: buscador (nombre o carrera), oferta, estado (varios; sin elegir = todos menos
@@ -147,6 +147,7 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   roles), Explorar, Mis postulaciones, Usuarios y Empresas del admin (el servidor pagina, máx. 50),
   detalle de empresa y Catálogos. Sin paginar: Inicio (resúmenes con tope), Mensajes y Soporte
   (listas con su propio scroll).
+  La paginación deja libre la esquina derecha para que el botón del chatbot no la tape.
 ## Postulaciones
 
 Decididas el 2026-12-07.
@@ -215,6 +216,9 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   que cierran en 7 días, conteo de postulaciones por estado con últimas novedades, y "Completa tu
   perfil" (foto, "Sobre mí", 5+ habilidades; desaparece cuando está todo). Explorar ya no tiene el
   banner de saludo.
+- **Tarjeta compacta de postulación** (2026-12-15, mockup `tarjeta_de_postulaci_n_compacta_conectasv.html`):
+  en "Mis postulaciones" la cabecera va en una fila y las entrevistas se muestran compactas (una
+  línea por entrevista). Pendiente de decidir si las pantallas de empresa usan el mismo formato.
 
 ## KPIs de empresa
 

@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-15 (PC de escritorio: pestaña Entrevistas, **sin commit todavía**)
+**Última actualización:** 2026-12-15 (PC de escritorio: Entrevistas, filtros y paginación, en commit 8941754)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -73,10 +73,12 @@ navegador con cuentas temporales `tmp-*` (ya borradas). Reglas en [DECISIONES.md
   `SESSION_LIFETIME` / `SESSION_ENCRYPT` si están), reiniciar Vite y volver a correr el
   `DemoSeeder` si se quieren los roles de demo (Gabriela = "Reclutador", Lucía = sin rol).
 
-## Sesión 2026-12-15, PC de escritorio (sin commit)
+## Sesión 2026-12-15, PC de escritorio (en commit 8941754)
+
+Verificado al cierre: **141 tests** pasan, `pnpm lint` y `pnpm build` OK.
 
 Pestaña **Entrevistas** (paso 6), reglas en [DECISIONES.md](DECISIONES.md#entrevistas). Verificado:
-**140 tests** pasan, `pnpm lint` y `pnpm build` OK, probado en el navegador con cuentas `tmp-*` (ya
+140 tests pasaban, `pnpm lint` y `pnpm build` OK, probado en el navegador con cuentas `tmp-*` (ya
 borradas): lista y filtros, panel con apuntes, agendar otra (presencial), reprogramar, cancelar
 (pasa a En proceso), Candidatos, matriz de roles, vista del estudiante y miembro de solo lectura.
 
@@ -90,6 +92,18 @@ borradas): lista y filtros, panel con apuntes, agendar otra (presencial), reprog
   Mis postulaciones e Inicio muestran todas las entrevistas. KPI "Entrevistas próximas" enlaza aquí.
 - **En la laptop:** `git pull`, `php artisan migrate` (3 migraciones nuevas; mueven las entrevistas
   existentes a la tabla nueva) y volver a correr el `DemoSeeder` si se quieren los datos de demo nuevos.
+- Ajustes posteriores de la misma sesión (probados en el navegador con cuentas `tmp-*`, ya borradas):
+  - Entrevistas: el panel cambia la vista de lista a detalle a todo el ancho ("← Volver a la lista").
+    Cancelar la única entrevista devuelve al candidato a "En revisión" (la postulación demo de
+    Valeria, id 74, se movió así con permiso del usuario).
+  - El filtro de oferta en Candidatos y Entrevistas solo lista ofertas activas. Candidatos se ordena
+    por compatibilidad descendente.
+  - **Filtros nuevos** (`BarraFiltros` + `useFiltrosUrl`) en empresa, estudiante y admin, y
+    **paginación adaptada al alto de la pantalla** en todas las listas (`usePorPagina`,
+    `usePaginacion`, `Paginacion`, `TablaPaginada`). Ver [DECISIONES.md](DECISIONES.md#frontend).
+  - El botón del chatbot ya no tapa la paginación.
+  - Mis postulaciones: tarjeta compacta con entrevistas en una línea (`EntrevistasCompactas`).
+  - `/inicio` levanta backend y frontend; `/cierre` los apaga.
 
 ## Sesión 2026-12-09/12 (laptop)
 
@@ -114,7 +128,7 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
 **Fase 2, proceso de selección:**
-6. ~~Pestaña "Entrevistas"~~ hecho el 2026-12-15 (falta commit).
+6. ~~Pestaña "Entrevistas"~~ hecho (8941754).
 7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias). **Siguiente.**
    Antes: preguntas de producto y sus permisos de rol.
 
@@ -134,11 +148,13 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 La migración completa a Ant Design espera a que el usuario la pida.
 
 **Después:** mensajes entre empresa y estudiante, lazy-load del panel admin, pantalla de admin
-para suspender ofertas, filtros más compactos.
+para suspender ofertas.
 
 ## Trabajo a medias
 
 Nada. Detalles sin decidir (no bloquean):
+- ¿Usar también las entrevistas compactas en los paneles de empresa (Candidatos y Entrevistas)?
+  Se ofreció y el usuario no respondió.
 - La vista Roles del admin ya no cabe completa en 1400×900 tras sumar Documentos SS y Mensajes
   (el usuario dijo "así está bien").
 - Las pantallas Documentos SS y Mensajes de empresa siguen con datos de ejemplo.
