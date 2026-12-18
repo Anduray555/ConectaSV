@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-18 (laptop: Seguimiento, parte 1 de 3)
+**Última actualización:** 2026-12-18 (laptop: Seguimiento, parte 1 de 3, en commit fbfd911)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -150,7 +150,7 @@ cada cambio. Cada ajuste se probó en el navegador con cuentas `tmp-*` (ya borra
   - Mis postulaciones › detalle: dos columnas, estado junto al tipo, habilidades coincidentes en
     verde (el backend manda `matched_tag_ids` en `student/applications`).
 
-## Sesión 2026-12-16/18, laptop: Seguimiento, parte 1 (base)
+## Sesión 2026-12-16/18, laptop: Seguimiento, parte 1 (base) (en commit fbfd911)
 
 Especificación: nota de Obsidian "Especificaciones de funciones/Seguimientos y Bitácoras.md" más las
 respuestas del usuario, todo en [DECISIONES.md › Seguimiento](DECISIONES.md#seguimiento).
