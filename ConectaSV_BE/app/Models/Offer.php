@@ -13,6 +13,16 @@ class Offer extends Model
 {
     public const MODALITIES = ['presencial', 'remoto', 'hibrido'];
 
+    /**
+     * Tipo de seguimiento de una oferta de servicio social (DECISIONES.md › Seguimiento):
+     *   - time_log: el estudiante registra sus horas en una bitácora y la empresa las valida.
+     *   - deliverables: la empresa define tareas con horas equivalentes y valida las entregas.
+     * Empleos y prácticas no tienen seguimiento (null).
+     */
+    public const TRACKING_TIME_LOG = 'time_log';
+    public const TRACKING_DELIVERABLES = 'deliverables';
+    public const TRACKING_TYPES = [self::TRACKING_TIME_LOG, self::TRACKING_DELIVERABLES];
+
     /** Nombre del catálogo offer_statuses -> clave que usa la API (draft, published...). */
     public const STATUS_KEYS = [
         OfferStatus::DRAFT => 'draft',
@@ -24,7 +34,7 @@ class Offer extends Model
     protected $fillable = [
         'company_id', 'created_by', 'offer_type_id', 'offer_status_id',
         'title', 'description', 'modality', 'department', 'municipality', 'salary',
-        'hours_per_week', 'total_hours', 'start_date', 'end_date', 'application_deadline',
+        'hours_per_week', 'total_hours', 'tracking_type', 'start_date', 'end_date', 'application_deadline',
         'slots', 'published_at', 'closed_at',
     ];
 
@@ -72,7 +82,7 @@ class Offer extends Model
 
     /**
      * Agrega applications_count (postulaciones sin contar retiradas) y selected_count
-     * (seleccionados, que son los cupos usados).
+     * (seleccionados y finalizados, que son los cupos usados).
      */
     public function scopeWithApplicationCounts(Builder $query): Builder
     {
@@ -89,7 +99,7 @@ class Offer extends Model
     {
         return [
             'applications as applications_count' => fn (Builder $q) => $q->where('application_state_id', '!=', ApplicationState::idOf(ApplicationState::WITHDRAWN)),
-            'applications as selected_count' => fn (Builder $q) => $q->where('application_state_id', ApplicationState::idOf(ApplicationState::SELECTED)),
+            'applications as selected_count' => fn (Builder $q) => $q->inStates(Application::PLACED),
         ];
     }
 
@@ -99,7 +109,7 @@ class Offer extends Model
      */
     public function remainingSlots(): int
     {
-        $selected = $this->selected_count ?? $this->applications()->inStates([ApplicationState::SELECTED])->count();
+        $selected = $this->selected_count ?? $this->applications()->inStates(Application::PLACED)->count();
 
         return max(0, $this->slots - $selected);
     }
@@ -112,6 +122,20 @@ class Offer extends Model
         return $offerTagIds->isEmpty()
             ? 0
             : (int) round($offerTagIds->intersect($studentTagIds)->count() / $offerTagIds->count() * 100);
+    }
+
+    public function isSocialService(): bool
+    {
+        return $this->offer_type_id === OfferType::idOf(OfferType::SOCIAL_SERVICE);
+    }
+
+    /**
+     * El tipo de seguimiento se puede cambiar mientras nadie esté seleccionado: después ya hay
+     * registros de horas o entregas que dependen de él (decisión del 2026-12-16).
+     */
+    public function trackingLocked(): bool
+    {
+        return ($this->selected_count ?? $this->applications()->inStates(Application::PLACED)->count()) > 0;
     }
 
     public function hasStatus(string $name): bool

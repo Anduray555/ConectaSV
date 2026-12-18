@@ -136,13 +136,17 @@ class OfferTest extends TestCase
         $this->as($this->owner)->postJson('/api/company/offers', $this->payload(['offer_type_id' => OfferType::idOf(OfferType::INTERNSHIP)]))
             ->assertUnprocessable()->assertJsonValidationErrors(['total_hours', 'end_date']);
 
-        // Servicio social: el salario se ignora.
-        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([
+        // Servicio social: el salario se ignora y el tipo de seguimiento es obligatorio.
+        $social = [
             'offer_type_id' => OfferType::idOf(OfferType::SOCIAL_SERVICE),
             'total_hours' => 500,
             'end_date' => today()->addMonths(7)->toDateString(),
             'salary' => 300,
-        ]))->assertCreated()->assertJsonPath('data.salary', null)->assertJsonPath('data.total_hours', 500);
+        ];
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload($social))
+            ->assertUnprocessable()->assertJsonValidationErrors(['tracking_type']);
+        $this->as($this->owner)->postJson('/api/company/offers', $this->payload([...$social, 'tracking_type' => 'time_log']))
+            ->assertCreated()->assertJsonPath('data.salary', null)->assertJsonPath('data.total_hours', 500);
 
         // Remoto: sin ubicación. Presencial: departamento obligatorio.
         $this->as($this->owner)->postJson('/api/company/offers', $this->payload(['modality' => 'remoto']))

@@ -259,6 +259,50 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   Roles que ya existían: con "Ver candidatos" recibieron "Ver entrevistas"; con "Cambiar estado",
   todos los de Entrevistas.
 
+## Seguimiento
+
+Especificación del usuario: nota de Obsidian "Apuntes Darunay/ConectaSV/Especificaciones de
+funciones/Seguimientos y Bitácoras.md" (entregada el 2026-12-16), más estas respuestas del mismo día.
+Se programa en tres partes: 1) base (hecha el 2026-12-16), 2) bitácora, 3) entregables y Gantt.
+
+Parte 1, detalles que eligió Claude (sin confirmar con el usuario):
+- `offers.tracking_type` = `time_log` | `deliverables`. Las ofertas de SS que ya existían quedaron
+  con bitácora. En el formulario va en la columna derecha (en la izquierda ya no cabía sin scroll);
+  con seleccionados se muestra como texto, no como botón deshabilitado.
+- "Finalizado" sigue ocupando el cupo (como Seleccionado) y cuenta en el KPI de seleccionados.
+- Estudiante: "Seguimiento" sale en el menú con el mismo criterio que Documentos SS (interés en
+  Servicio Social).
+
+- **Solo servicio social.** Empleos y prácticas no tienen Seguimiento por ahora.
+- **Tipo de control por oferta:** Bitácora (control de tiempo) o Entregables. Se elige al crear la
+  oferta de SS (lo ve el estudiante) y se puede cambiar mientras la oferta no tenga ningún
+  seleccionado; después queda fijo. La oferta aparece en Seguimiento desde que se guarda (también
+  como borrador), para que la empresa arme las tareas antes de seleccionar.
+- **Estudiantes del seguimiento:** los de postulaciones "Seleccionado" de esa oferta.
+- **Bitácora:** el estudiante registra en la app cada actividad (fecha, horas, actividad y evidencia
+  opcional). Fecha entre el inicio de la oferta y hoy, horas en medios puntos, **máximo 12 h por
+  día** sumando registros. Los registros se agrupan por mes y se envían a validar. La empresa valida
+  uno a uno o **todos los del mes**; si no acepta uno, lo **devuelve con comentario** para que el
+  estudiante lo corrija y reenvíe. Un registro validado ya no se edita.
+- **Reporte mensual** (bitácora): PDF generado por la plataforma, solo cuando todos los registros del
+  mes están validados. El estudiante lo descarga.
+- **Entregables:** la empresa crea las tareas del proyecto (nombre, descripción, fecha inicio/fin
+  dentro de las fechas de la oferta, horas equivalentes) en un modal. **La suma de horas no puede
+  pasar de las horas totales de la oferta**; se muestra cuántas faltan por asignar. Las tareas son
+  del proyecto (iguales para todos los seleccionados). El **estudiante sube su entrega** (archivo o
+  enlace y comentario); la empresa la revisa y marca "Terminado", y ahí se suman las horas. Por tarea
+  y estudiante: subir un reporte (archivo) o generarlo en PDF.
+- **Gantt** en los proyectos con Entregables (empresa y estudiante), con el avance de cada estudiante.
+- **Quién valida:** cualquier miembro con el permiso, en cualquier proyecto de la empresa (no hay
+  responsable asignado).
+- **Finalizar:** al completar las horas totales se avisa a la empresa, que confirma y pasa la
+  postulación al estado nuevo **"Finalizado"** (ya no se registran horas ni entregas).
+- **Reportes en PDF** con dompdf (dependencia nueva del backend).
+- **Permisos** (pantalla "Seguimiento"): Ver seguimientos · Gestionar tareas · Validar horas y
+  entregas · Generar y subir reportes. El rol "Reclutador" de demo recibe solo Ver.
+- El estudiante tiene su pestaña Seguimiento: ve su avance, registra bitácora o sube entregas, y
+  descarga los reportes.
+
 ## Estudiante
 
 - **2026-12-07:** "Documentos SS" solo aparece en el menú si el estudiante marcó interés en

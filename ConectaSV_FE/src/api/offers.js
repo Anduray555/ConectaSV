@@ -3,9 +3,10 @@ import api from './client'
 // Ofertas. Cada oferta llega así:
 //   { id, title, description, type: { id, name }, status: 'draft'|'published'|'closed'|'suspended',
 //     modality: 'presencial'|'remoto'|'hibrido', department, municipality, salary,
-//     hours_per_week, total_hours, start_date, end_date, application_deadline, slots,
+//     hours_per_week, total_hours, tracking_type ('time_log'|'deliverables', solo servicio social), start_date, end_date, application_deadline, slots,
 //     tags: [{ id, name }], published_at, closed_at, created_at, created_by?, company? }
-// La empresa recibe además applications_count (sin retiradas) y remaining_slots (cupos libres).
+// La empresa recibe además applications_count (sin retiradas), remaining_slots (cupos libres) y
+// tracking_locked (hay seleccionados: el tipo de seguimiento ya no se cambia).
 
 // Empresa: owner y reclutadores manejan todas las ofertas de su empresa.
 export const companyOffersApi = {

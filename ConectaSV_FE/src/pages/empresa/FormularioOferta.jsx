@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, App, Button, Col, Form, Input, InputNumber, Row, Segmented, Select, Tooltip } from 'antd'
+import { Alert, App, Button, Col, Form, Input, InputNumber, Radio, Row, Segmented, Select, Tooltip } from 'antd'
 import ModalApp, { SeccionModal } from '../../components/dashboard/ModalApp'
 import SelectorHabilidades from '../../components/empresa/SelectorHabilidades'
 import { IconHibrido, IconPin, IconPresencial, IconProyecto, IconRemoto } from '../../assets/icons/dashboard/Iconos'
 import { catalogApi } from '../../api/catalogs'
 import { companyOffersApi } from '../../api/offers'
 import { parseApiError } from '../../api/errors'
-import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../../utils/ofertas'
+import { DEPARTAMENTOS, MODALIDADES, TIPOS_SEGUIMIENTO, claveTipo, hoyIso, sumarFecha } from '../../utils/ofertas'
 
 // Formulario de oferta en un modal (plantilla ModalApp), con los campos agrupados en secciones.
 //   oferta: null = cerrado, {} = nueva, { id, ... } = editar,
@@ -18,7 +18,8 @@ import { DEPARTAMENTOS, MODALIDADES, claveTipo, hoyIso, sumarFecha } from '../..
 // Los campos cambian según el tipo:
 //   Empleo -> horas por semana y salario mensual; la fecha de fin es opcional.
 //   Práctica / Servicio social -> total de horas y fecha de fin; horas por semana opcional.
-//   Servicio social no lleva pago. Remoto no lleva ubicación.
+//   Servicio social no lleva pago y elige su tipo de seguimiento (bitácora o entregables), que ya
+//   no se cambia cuando hay seleccionados (tracking_locked). Remoto no lleva ubicación.
 
 const MAX_TAGS = 15
 
@@ -63,6 +64,21 @@ const reglaFin = reglaFecha((v, campo) => {
   return null
 })
 
+// Tipo de seguimiento (servicio social). Con seleccionados ya no se cambia: se muestra como texto,
+// porque un botón deshabilitado no deja ver bien cuál está elegido. Form.Item pasa value y onChange.
+function SelectorSeguimiento({ value, onChange, fijo }) {
+  if (fijo) return <strong className="form-valor-fijo">{TIPOS_SEGUIMIENTO[value]?.texto ?? 'Sin definir'}</strong>
+  return (
+    <Radio.Group
+      value={value}
+      onChange={onChange}
+      optionType="button"
+      buttonStyle="solid"
+      options={Object.entries(TIPOS_SEGUIMIENTO).map(([v, t]) => ({ value: v, label: t.texto }))}
+    />
+  )
+}
+
 const valoresDe = (o) => ({
   title: o.title,
   offer_type_id: o.type?.id,
@@ -73,6 +89,7 @@ const valoresDe = (o) => ({
   salary: o.salary ?? null,
   hours_per_week: o.hours_per_week ?? null,
   total_hours: o.total_hours ?? null,
+  tracking_type: o.tracking_type ?? undefined,
   start_date: o.start_date ?? '',
   end_date: o.end_date ?? '',
   application_deadline: o.application_deadline ?? '',
@@ -113,6 +130,8 @@ function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardad
   const tipo = claveTipo(tipos.find((t) => t.id === tipoId)?.name)
   const empleo = tipo === 'empleo'
   const servicio = tipo === 'servicio'
+  const seguimiento = Form.useWatch('tracking_type', form)
+  const seguimientoFijo = editando && Boolean(oferta.tracking_locked)
 
   const opcionesTags = useMemo(
     () => categorias.map((c) => ({ label: c.name, options: c.tags.map((t) => ({ value: t.id, label: t.name })) })),
@@ -335,6 +354,21 @@ function FormularioOferta({ oferta, puedePublicar, permisos, onCerrar, onGuardad
             <SelectorHabilidades opciones={opcionesTags} max={MAX_TAGS} />
           </Form.Item>
         </SeccionModal>
+
+        {servicio && (
+          <SeccionModal titulo="Seguimiento del servicio social">
+            <Form.Item
+              name="tracking_type"
+              label="Tipo de seguimiento"
+              rules={[requerido('Elige cómo se dará seguimiento al servicio social.')]}
+              extra={seguimientoFijo
+                ? 'Ya hay estudiantes seleccionados: el tipo de seguimiento no se puede cambiar.'
+                : TIPOS_SEGUIMIENTO[seguimiento]?.descripcion ?? 'El estudiante lo verá en el detalle de la oferta.'}
+            >
+              <SelectorSeguimiento fijo={seguimientoFijo} />
+            </Form.Item>
+          </SeccionModal>
+        )}
         </div>
         </div>
 

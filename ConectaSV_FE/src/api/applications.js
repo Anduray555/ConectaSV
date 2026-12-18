@@ -1,7 +1,7 @@
 import api from './client'
 
 // Postulaciones. Estados (state): 'pending' | 'reviewing' | 'interview' | 'in_process' | 'selected' |
-// 'rejected' | 'withdrawn'. 'in_process' se pone solo cuando pasa la hora de su última entrevista.
+// 'rejected' | 'withdrawn' | 'finished' (servicio social terminado). 'in_process' se pone solo cuando pasa la hora de su última entrevista.
 // `interviews`: todas sus entrevistas, de la más antigua a la más reciente (formato en api/interviews.js).
 
 // Estudiante. Cada postulación llega así:

@@ -15,6 +15,8 @@ class ApplicationState extends Model
     public const SELECTED = 'Seleccionado';
     public const REJECTED = 'Rechazado';
     public const WITHDRAWN = 'Retirado';
+    // Servicio social: el seleccionado completó sus horas y la empresa lo confirmó.
+    public const FINISHED = 'Finalizado';
 
     protected $fillable = ['name'];
 

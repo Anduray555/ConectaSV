@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *     empresa agenda otra, vuelve a "Entrevista" (como si esperara la primera).
  *   - La empresa puede saltarse pasos (p. ej. de Pendiente a Rechazado).
  *   - Seleccionado y Rechazado son definitivos: así un cupo usado nunca se devuelve.
+ *   - Servicio social: Seleccionado -> Finalizado cuando completa sus horas y la empresa lo confirma.
  *   - El estudiante puede retirarse mientras siga en proceso (Retirado también es definitivo).
  */
 class Application extends Model
@@ -29,7 +30,14 @@ class Application extends Model
         ApplicationState::SELECTED => 'selected',
         ApplicationState::REJECTED => 'rejected',
         ApplicationState::WITHDRAWN => 'withdrawn',
+        ApplicationState::FINISHED => 'finished',
     ];
+
+    /**
+     * Ocupan un cupo de la oferta: los seleccionados y los que ya finalizaron su servicio social
+     * (terminar no libera el cupo: la convocatoria ya se llenó con esa persona).
+     */
+    public const PLACED = [ApplicationState::SELECTED, ApplicationState::FINISHED];
 
     /** Estados "en proceso": todavía se pueden mover o retirar. */
     public const IN_PROGRESS = [ApplicationState::PENDING, ApplicationState::REVIEWING, ApplicationState::INTERVIEW, ApplicationState::IN_PROCESS];
@@ -98,7 +106,7 @@ class Application extends Model
      */
     public function contactVisible(): bool
     {
-        if ($this->state->name === ApplicationState::SELECTED) {
+        if (in_array($this->state->name, self::PLACED, true)) {
             return true;
         }
 

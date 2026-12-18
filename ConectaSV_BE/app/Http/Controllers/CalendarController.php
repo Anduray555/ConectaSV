@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
-use App\Models\ApplicationState;
 use App\Models\Interview;
 use App\Models\Offer;
 use App\Models\OfferStatus;
@@ -95,7 +94,7 @@ class CalendarController extends Controller
 
         // Inicio y fin: solo de las ofertas en las que lo seleccionaron.
         $period = $applications
-            ->filter(fn (Application $a) => $a->hasState(ApplicationState::SELECTED))
+            ->filter(fn (Application $a) => in_array($a->state->name, Application::PLACED, true))
             ->flatMap(fn (Application $a) => $this->periodEvents($a->offer, $from, $to, ['kind' => 'application', 'id' => $a->id]));
 
         return $interviews->concat($deadlines)->concat($period);

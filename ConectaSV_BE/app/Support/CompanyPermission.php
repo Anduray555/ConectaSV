@@ -33,6 +33,11 @@ final class CompanyPermission
     public const NOTES_UPDATE = 'notes.update';
     public const NOTES_DELETE = 'notes.delete';
 
+    public const TRACKING_VIEW = 'tracking.view';
+    public const TRACKING_TASKS = 'tracking.tasks';
+    public const TRACKING_VALIDATE = 'tracking.validate';
+    public const TRACKING_REPORTS = 'tracking.reports';
+
     public const DOCUMENTS_VIEW = 'documents.view';
     public const DOCUMENTS_MANAGE = 'documents.manage';
 
@@ -70,6 +75,12 @@ final class CompanyPermission
             self::NOTES_UPDATE => 'Editar sus apuntes',
             self::NOTES_DELETE => 'Borrar sus apuntes',
         ]],
+        ['screen' => 'Seguimiento', 'description' => 'Avance de los seleccionados en servicio social: bitácoras y entregables', 'permissions' => [
+            self::TRACKING_VIEW => 'Ver seguimientos',
+            self::TRACKING_TASKS => 'Gestionar tareas (entregables)',
+            self::TRACKING_VALIDATE => 'Validar horas y entregas',
+            self::TRACKING_REPORTS => 'Generar y subir reportes',
+        ]],
         ['screen' => 'Documentos SS', 'description' => 'Expedientes de servicio social de los estudiantes', 'permissions' => [
             self::DOCUMENTS_VIEW => 'Ver documentos',
             self::DOCUMENTS_MANAGE => 'Generar y cargar documentos',
@@ -100,6 +111,9 @@ final class CompanyPermission
         self::NOTES_CREATE => self::NOTES_VIEW,
         self::NOTES_UPDATE => self::NOTES_VIEW,
         self::NOTES_DELETE => self::NOTES_VIEW,
+        self::TRACKING_TASKS => self::TRACKING_VIEW,
+        self::TRACKING_VALIDATE => self::TRACKING_VIEW,
+        self::TRACKING_REPORTS => self::TRACKING_VIEW,
         self::DOCUMENTS_MANAGE => self::DOCUMENTS_VIEW,
         self::MESSAGES_SEND => self::MESSAGES_VIEW,
     ];

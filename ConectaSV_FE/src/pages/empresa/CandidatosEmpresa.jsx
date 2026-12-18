@@ -21,7 +21,7 @@ import DetalleCandidato from './DetalleCandidato'
 // vez y se filtra aquí; las facetas viven en la URL para poder enlazarlas (Mis Ofertas, Dashboard).
 // Sin elegir estado no se muestran las retiradas (se ven marcando "Retirado").
 
-const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'rejected', 'withdrawn']
+const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'finished', 'rejected', 'withdrawn']
 const COMPATIBILIDAD = [
   { value: '50', label: '50% o más', corto: '50%+' },
   { value: '70', label: '70% o más', corto: '70%+' },

@@ -21,12 +21,14 @@ use App\Http\Controllers\Company\OfferController as CompanyOfferController;
 use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\Company\TeamRoleController;
+use App\Http\Controllers\Company\TrackingController as CompanyTrackingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
 use App\Http\Controllers\Student\OnboardingController;
 use App\Http\Controllers\Student\StudentTagController;
+use App\Http\Controllers\Student\TrackingController as StudentTrackingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', fn () => response()->json([
@@ -156,6 +158,12 @@ Route::middleware(['auth:sanctum', 'role:company'])->prefix('company')->group(fu
     });
 });
 
+// Pestaña Seguimiento: proyectos de servicio social y sus seleccionados.
+Route::prefix('company/tracking')->middleware(['auth:sanctum', 'role:company', 'company.can:tracking.view'])->controller(CompanyTrackingController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/{offer}', 'show');
+});
+
 // Invitaciones, PÚBLICAS: quien abre el link aún no tiene cuenta.
 // throttle: evita que alguien pruebe tokens al azar.
 Route::prefix('invitations')->middleware('throttle:20,1')->group(function () {
@@ -176,6 +184,9 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
     Route::get('/applications', [StudentApplicationController::class, 'index']);
     Route::post('/applications', [StudentApplicationController::class, 'store'])->middleware('throttle:30,1');
     Route::patch('/applications/{application}/withdraw', [StudentApplicationController::class, 'withdraw']);
+
+    // Seguimiento: sus servicios sociales (donde lo seleccionaron).
+    Route::get('/tracking', [StudentTrackingController::class, 'index']);
 });
 
 // Panel de administración: requiere sesión (auth:sanctum) y rol admin (role:admin).

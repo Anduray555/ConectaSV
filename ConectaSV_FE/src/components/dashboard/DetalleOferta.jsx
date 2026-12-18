@@ -2,7 +2,7 @@ import { Avatar, Button, Descriptions } from 'antd'
 import ModalApp from './ModalApp'
 import { IconProyecto } from '../../assets/icons/dashboard/Iconos'
 import { tiposOferta } from '../../data/dashboard'
-import { claveTipo, colorMatch, fechaCorta, haceCuanto, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
+import { claveTipo, colorMatch, fechaCorta, haceCuanto, textoHoras, textoPago, textoSeguimiento, textoUbicacion } from '../../utils/ofertas'
 
 // Todo el detalle de una oferta tal como lo ve el estudiante. Lo usan el modal de Explorar e Inicio
 // (con compatibilidad) y el detalle de una postulación (sin el %, pero con las habilidades que coinciden).
@@ -44,6 +44,8 @@ export function CuerpoOferta({ oferta: o, insignia = null }) {
       <Descriptions column={1} size="small" bordered styles={{ label: { width: 170 } }}>
         <Descriptions.Item label="Modalidad">{textoUbicacion(o)}</Descriptions.Item>
         {textoHoras(o) ? <Descriptions.Item label="Horas">{textoHoras(o)}</Descriptions.Item> : null}
+        {/* Servicio social: cómo se controlará su avance (se elige al crear la oferta). */}
+        {textoSeguimiento(o) ? <Descriptions.Item label="Seguimiento">{textoSeguimiento(o)}</Descriptions.Item> : null}
         {textoPago(o) ? <Descriptions.Item label={tipo === 'empleo' ? 'Salario' : 'Pago'}>{textoPago(o)}</Descriptions.Item> : null}
         <Descriptions.Item label="Periodo">
           {o.end_date ? `Del ${fechaCorta(o.start_date)} al ${fechaCorta(o.end_date)}` : `Inicia el ${fechaCorta(o.start_date)}`}

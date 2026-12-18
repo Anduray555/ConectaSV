@@ -10,7 +10,7 @@ import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnifi
 import ModalApp from '../../components/dashboard/ModalApp'
 import useAuth from '../../hooks/useAuth'
 import useFiltrosUrl from '../../hooks/useFiltrosUrl'
-import { ESTADOS_OFERTA, MODALIDADES, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoUbicacion } from '../../utils/ofertas'
+import { ESTADOS_OFERTA, MODALIDADES, fechaCorta, haceCuanto, hoyIso, textoHoras, textoPago, textoSeguimiento, textoUbicacion } from '../../utils/ofertas'
 import FormularioOferta from './FormularioOferta'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
@@ -158,6 +158,7 @@ function DetalleOfertaEmpresa({ oferta: o, onCerrar, ...acciones }) {
             <Descriptions.Item label="Tipo">{TIPOS[o.type.name] ?? o.type.name}</Descriptions.Item>
             <Descriptions.Item label="Modalidad">{textoUbicacion(o)}</Descriptions.Item>
             {textoHoras(o) ? <Descriptions.Item label="Horas">{textoHoras(o)}</Descriptions.Item> : null}
+            {textoSeguimiento(o) ? <Descriptions.Item label="Seguimiento">{textoSeguimiento(o)}</Descriptions.Item> : null}
             {pago ? <Descriptions.Item label="Pago">{pago}</Descriptions.Item> : null}
             <Descriptions.Item label="Periodo">
               {o.end_date ? `Del ${fechaCorta(o.start_date)} al ${fechaCorta(o.end_date)}` : `Inicia el ${fechaCorta(o.start_date)}`}

@@ -1886,6 +1886,8 @@ button.calendario-evento:hover { border-color: #1a5bfa; background: #eff4ff66; }
 /* Formulario de oferta en dos columnas; en pantallas angostas, una sola. */
 .form-oferta-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
 .form-oferta-columna { min-width: 0; }
+/* Valor que ya no se puede cambiar (tipo de seguimiento con seleccionados): texto en vez de campo. */
+.form-valor-fijo { display: inline-block; padding: 5px 0; color: #1f2937; font-weight: 600; }
 .form-oferta-columna > .modal-seccion:last-child > :last-child.ant-form-item,
 .form-oferta-columna > .modal-seccion:last-child > :last-child .ant-form-item { margin-bottom: 0; }
 @media (max-width: 900px) {

@@ -88,7 +88,7 @@ class SummaryController extends Controller
             'upcoming_interviews' => Interview::active()->where('scheduled_at', '>', now())
                 ->whereHas('application', fn ($q) => $q->inStates(Application::IN_PROGRESS)->whereHas('offer', fn ($o) => $o->where('company_id', $companyId)))
                 ->count(),
-            'selected' => $base()->inStates([ApplicationState::SELECTED])->count(),
+            'selected' => $base()->inStates(Application::PLACED)->count(),
         ];
     }
 

@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-16 (laptop: puesta al día y ajustes de diseño, en commit 51bb533)
+**Última actualización:** 2026-12-18 (laptop: Seguimiento, parte 1 de 3)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -150,6 +150,25 @@ cada cambio. Cada ajuste se probó en el navegador con cuentas `tmp-*` (ya borra
   - Mis postulaciones › detalle: dos columnas, estado junto al tipo, habilidades coincidentes en
     verde (el backend manda `matched_tag_ids` en `student/applications`).
 
+## Sesión 2026-12-16/18, laptop: Seguimiento, parte 1 (base)
+
+Especificación: nota de Obsidian "Especificaciones de funciones/Seguimientos y Bitácoras.md" más las
+respuestas del usuario, todo en [DECISIONES.md › Seguimiento](DECISIONES.md#seguimiento).
+Verificado: **159 tests** pasan (10 nuevos en `TrackingTest`), `pnpm lint` y `pnpm build` OK, probado
+en el navegador con una empresa y una estudiante `tmp-*` (ya borradas): lista y detalle de proyectos,
+tipo bloqueado al editar una oferta con seleccionada, campo obligatorio en una oferta nueva y la vista
+del estudiante.
+
+- Backend: `offers.tracking_type` (`time_log` | `deliverables`, obligatorio en servicio social y fijo
+  cuando hay seleccionados), estado "Finalizado" (ocupa cupo; todavía nada lo asigna), permisos
+  `tracking.view|tasks|validate|reports`, `GET /api/company/tracking(/{offer})` y
+  `GET /api/student/tracking`. DemoSeeder: tipos en las ofertas de SS y "Ver seguimientos" al Reclutador.
+- Frontend: campo en el formulario de oferta (columna derecha), fila "Seguimiento" en los detalles de
+  oferta, `pages/empresa/SeguimientoEmpresa.jsx` y `pages/estudiante/Seguimiento.jsx`, `api/tracking.js`,
+  `IconSeguimiento`, "Finalizado" en los filtros de estado.
+- **En la PC de escritorio:** `git pull` y `php artisan migrate` (1 migración: las ofertas de SS que
+  ya existan quedan con bitácora). Volver a correr el `DemoSeeder` si se quieren los tipos de demo.
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -172,16 +191,15 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 5. ~~Roles y permisos por empresa + módulo del admin~~ hecho (dccc117).
    Extra de la misma sesión: edición de perfiles e Inicio del estudiante.
 
-**Antes de seguir con el paso 7:** el usuario siguió con ajustes de diseño el 2026-12-16. Preguntarle
-si quedan más antes de retomar.
-
 **Fase 2, proceso de selección:**
 6. ~~Pestaña "Entrevistas"~~ hecho (8941754).
-7. Seguimiento de seleccionados en práctica / servicio social (bitácora y evidencias). **Siguiente.**
-   Antes: preguntas de producto y sus permisos de rol. Idea del 2026-12-16: un **diagrama de Gantt**
-   del avance; para eso las tareas deben tener fechas planificadas (plan) y la bitácora registrar
-   horas por tarea, no solo por día. Decidir quién crea las tareas, si aplica también a prácticas y
-   si el Gantt va en los documentos SS.
+7. Seguimiento del servicio social, en tres partes (reglas en [DECISIONES.md](DECISIONES.md#seguimiento)):
+   - ~~Parte 1, base~~ hecha el 2026-12-16/18 (tipo de control, Finalizado, permisos, pestañas).
+   - **Parte 2, bitácora. Siguiente.** Registros del estudiante (fecha, horas, actividad, evidencia;
+     máx. 12 h/día), envío por mes, validar uno a uno o todo el mes, devolver con comentario,
+     reporte mensual en PDF (dompdf, dependencia nueva) y pasar a Finalizado al completar horas.
+   - Parte 3, entregables: tareas de la empresa (la suma no pasa del total de horas), entregas del
+     estudiante, "Terminado" + subir/generar reporte por tarea y estudiante, y el Gantt.
 
 **Fase 3, servicio social:**
 8. Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
@@ -205,6 +223,8 @@ para suspender ofertas.
 ## Trabajo a medias
 
 Nada. Detalles sin decidir (no bloquean):
+- Seguimiento parte 1: revisar los detalles que eligió Claude (DECISIONES.md › Seguimiento): ofertas
+  de SS existentes con bitácora, Finalizado ocupa cupo, el menú del estudiante solo con interés en SS.
 - Admin: Usuarios y Empresas piden la lista dos veces al abrir (`usePorPagina` empieza en 10 y luego
   ajusta). Se ofreció arreglarlo el 2026-12-16; sin respuesta.
 - Calendario del admin: es provisional; llevarlo a la próxima revisión para pedir feedback.

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Company;
 
-use App\Models\ApplicationState;
+use App\Models\Application;
 use App\Models\Offer;
 use App\Models\OfferType;
 use App\Support\Departments;
@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
  *   - Práctica y servicio social: total de horas y fecha de fin obligatorios; horas/semana opcionales.
  *   - Servicio social: sin salario (se ignora si llega).
  *   - Remoto: sin departamento ni municipio.
+ *   - Servicio social: tipo de seguimiento obligatorio (bitácora o entregables), que se puede
+ *     cambiar mientras no haya seleccionados. En empleos y prácticas se guarda null.
  * Al editar, los cupos no pueden ser menos que los candidatos ya seleccionados.
  * `publish: true` guarda y publica en el mismo paso (requiere empresa aprobada).
  */
@@ -39,7 +41,7 @@ class SaveOfferRequest extends FormRequest
         $offer = $this->route('offer');
 
         return $offer instanceof Offer
-            ? $offer->applications()->inStates([ApplicationState::SELECTED])->count()
+            ? $offer->applications()->inStates(Application::PLACED)->count()
             : 0;
     }
 
@@ -59,6 +61,16 @@ class SaveOfferRequest extends FormRequest
             'salary' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'hours_per_week' => [$isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:60'],
             'total_hours' => [$type && ! $isJob ? 'required' : 'nullable', 'integer', 'min:1', 'max:2000'],
+            'tracking_type' => [
+                $type === OfferType::SOCIAL_SERVICE ? 'required' : 'nullable',
+                Rule::in(Offer::TRACKING_TYPES),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $offer = $this->route('offer');
+                    if ($offer instanceof Offer && $offer->tracking_type !== null && $value !== $offer->tracking_type && $this->selectedCount() > 0) {
+                        $fail('Ya hay estudiantes seleccionados en esta oferta: el tipo de seguimiento no se puede cambiar.');
+                    }
+                },
+            ],
             // Fechas YYYY-MM-DD con año de 4 cifras (evita años como 20266 al teclear) y un
             // horizonte razonable: la convocatoria y el inicio, a más tardar en un año; el periodo,
             // de hasta 3 años. Lo más lejano casi siempre es un error de dedo.
@@ -77,6 +89,8 @@ class SaveOfferRequest extends FormRequest
         return [
             'hours_per_week.required' => 'Indica cuántas horas por semana son.',
             'total_hours.required' => 'Indica el total de horas a cumplir.',
+            'tracking_type.required' => 'Elige cómo se dará seguimiento al servicio social.',
+            'tracking_type.in' => 'Elige bitácora de horas o entregables.',
             'end_date.required' => 'Indica cuándo termina.',
             'end_date.after' => 'La fecha de fin debe ser posterior a la de inicio.',
             'application_deadline.after_or_equal' => 'La fecha límite no puede estar en el pasado.',
@@ -97,6 +111,7 @@ class SaveOfferRequest extends FormRequest
             'title' => 'título', 'description' => 'descripción', 'offer_type_id' => 'tipo',
             'modality' => 'modalidad', 'department' => 'departamento', 'municipality' => 'municipio',
             'salary' => 'salario', 'hours_per_week' => 'horas por semana', 'total_hours' => 'total de horas',
+            'tracking_type' => 'tipo de seguimiento',
             'start_date' => 'fecha de inicio', 'end_date' => 'fecha de fin',
             'application_deadline' => 'fecha límite', 'slots' => 'cupos', 'tags' => 'habilidades',
         ];
@@ -129,6 +144,8 @@ class SaveOfferRequest extends FormRequest
         }
         if ($type === OfferType::SOCIAL_SERVICE) {
             $this->merge(['salary' => null]);
+        } else {
+            $this->merge(['tracking_type' => null]); // solo el servicio social tiene seguimiento
         }
         if ($type === OfferType::JOB) {
             $this->merge(['total_hours' => null]);

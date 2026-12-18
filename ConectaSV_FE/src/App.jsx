@@ -15,6 +15,7 @@ import MisPostulaciones from './pages/estudiante/MisPostulaciones'
 import Mensajes from './pages/estudiante/Mensajes'
 import InicioEstudiante from './pages/estudiante/InicioEstudiante'
 import DocumentosSS from './pages/estudiante/DocumentosSS'
+import Seguimiento from './pages/estudiante/Seguimiento'
 import MiPerfil from './pages/estudiante/MiPerfil'
 
 import DashboardEmpresa from './pages/empresa/DashboardEmpresa'
@@ -22,6 +23,7 @@ import OfertasEmpresa from './pages/empresa/OfertasEmpresa'
 import CandidatosEmpresa from './pages/empresa/CandidatosEmpresa'
 import EntrevistasEmpresa from './pages/empresa/EntrevistasEmpresa'
 import DocumentosEmpresa from './pages/empresa/DocumentosEmpresa'
+import SeguimientoEmpresa from './pages/empresa/SeguimientoEmpresa'
 import MensajesEmpresa from './pages/empresa/MensajesEmpresa'
 import PerfilEmpresa from './pages/empresa/PerfilEmpresa'
 import MiPerfilEmpresa from './pages/empresa/MiPerfilEmpresa'
@@ -69,6 +71,7 @@ function App() {
             <Route path="postulaciones" element={<MisPostulaciones />} />
             <Route path="calendario" element={<Calendario rol="student" />} />
             <Route path="mensajes" element={<Mensajes />} />
+            <Route path="seguimiento" element={<Seguimiento />} />
             <Route path="documentos" element={<DocumentosSS />} />
             <Route path="perfil" element={<MiPerfil />} />
           </Route>
@@ -88,6 +91,7 @@ function App() {
             <Route path="candidatos" element={<CandidatosEmpresa />} />
             <Route path="entrevistas" element={<EntrevistasEmpresa />} />
             <Route path="calendario" element={<Calendario rol="company" />} />
+            <Route path="seguimiento" element={<SeguimientoEmpresa />} />
             <Route path="documentos" element={<DocumentosEmpresa />} />
             <Route path="mensajes" element={<MensajesEmpresa />} />
             <Route path="perfil" element={<PerfilEmpresa />} />

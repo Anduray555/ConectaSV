@@ -143,8 +143,9 @@ class TeamRoleTest extends TestCase
             ->assertJsonPath('permissions.0.screen', 'Mis Ofertas')
             ->assertJsonPath('permissions.0.description', 'Vacantes de empleo, prácticas y servicio social')
             ->assertJsonPath('permissions.2.screen', 'Entrevistas')
-            ->assertJsonPath('permissions.3.screen', 'Documentos SS')
-            ->assertJsonPath('permissions.4.screen', 'Mensajes');
+            ->assertJsonPath('permissions.3.screen', 'Seguimiento')
+            ->assertJsonPath('permissions.4.screen', 'Documentos SS')
+            ->assertJsonPath('permissions.5.screen', 'Mensajes');
 
         // Lo que un permiso requiere se agrega solo (publicar implica ver ofertas).
         $id = $this->as($this->owner)->postJson('/api/company/roles', ['name' => '  Reclutador   Jr. ', 'permissions' => [P::OFFERS_DRAFT]])

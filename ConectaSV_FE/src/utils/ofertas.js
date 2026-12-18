@@ -18,6 +18,20 @@ export const ESTADOS_OFERTA = {
   suspended: { texto: 'Suspendida', clase: 'estado-rechazado' },
 }
 
+// Tipo de seguimiento de una oferta de servicio social (DECISIONES.md › Seguimiento).
+export const TIPOS_SEGUIMIENTO = {
+  time_log: {
+    texto: 'Bitácora de horas',
+    descripcion: 'El estudiante registra sus horas y actividades; la empresa las valida cada mes.',
+    paraEstudiante: 'Registrarás tus horas y actividades, y la empresa las validará cada mes.',
+  },
+  deliverables: {
+    texto: 'Entregables',
+    descripcion: 'La empresa define tareas con horas equivalentes; el estudiante entrega cada una.',
+    paraEstudiante: 'La empresa define las tareas y sus horas; tú entregas cada una para que la valide.',
+  },
+}
+
 // Nombre del tipo en la API -> clave usada por los filtros y los colores de las tarjetas.
 const CLAVES_TIPO = { Trabajo: 'empleo', Práctica: 'practica', 'Servicio Social': 'servicio' }
 export const claveTipo = (nombre) => CLAVES_TIPO[nombre] ?? 'empleo'
@@ -32,6 +46,8 @@ export function textoUbicacion(o) {
   const lugar = [o.municipality, o.department].filter(Boolean).join(', ')
   return lugar ? `${modalidad} · ${lugar}` : modalidad
 }
+
+export const textoSeguimiento = (o) => TIPOS_SEGUIMIENTO[o.tracking_type]?.texto ?? ''
 
 export function textoHoras(o) {
   if (o.total_hours) {

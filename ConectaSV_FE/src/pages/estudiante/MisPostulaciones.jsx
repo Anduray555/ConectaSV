@@ -23,7 +23,7 @@ const SITUACIONES = [
   { value: 'proceso', label: 'En proceso' },
   { value: 'finalizadas', label: 'Finalizadas' },
 ]
-const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'rejected', 'withdrawn']
+const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'finished', 'rejected', 'withdrawn']
 
 function BotonRetirar({ postulacion, onRetirar, size = 'small' }) {
   if (!postulacion.can_withdraw) return null

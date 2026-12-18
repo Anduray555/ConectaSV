@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Alert, Button, Tooltip } from 'antd'
 import SolicitarRevision from '../components/dashboard/SolicitarRevision'
 import AgenteIA from '../components/dashboard/AgenteIA'
-import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo, IconCalendario, IconCalendarioMes } from '../assets/icons/dashboard/Iconos'
+import { IconInicio, IconExplorar, IconEnviar, IconMensajes, IconDocumentos, IconPerfil, IconProyecto, IconEmpresa, IconEquipo, IconCatalogo, IconCalendario, IconCalendarioMes, IconSeguimiento } from '../assets/icons/dashboard/Iconos'
 import { Logo } from '../components/Logo'
 import MenuUsuario from '../components/dashboard/MenuUsuario'
 // TODO API: hidratar estos estados iniciales desde el backend.
@@ -37,8 +37,9 @@ const DASHBOARDS = {
       { to: '/dashboard/explorar', texto: 'Explorar', titulo: 'Explorar Oportunidades', icono: <IconExplorar /> },
       { to: '/dashboard/postulaciones', texto: 'Postulaciones', titulo: 'Mis Postulaciones', icono: <IconEnviar /> },
       { to: '/dashboard/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes /> },
-      // Solo para quien marcó interés en Servicio Social: no todos buscan hacer horas sociales
-      // (pedido de los revisores). Se actualiza si cambia sus intereses en Mi Perfil.
+      // Seguimiento y Documentos SS, solo para quien marcó interés en Servicio Social: no todos
+      // buscan hacer horas sociales (pedido de los revisores). Se actualiza si cambia sus intereses.
+      { to: '/dashboard/seguimiento', texto: 'Seguimiento', titulo: 'Seguimiento', icono: <IconSeguimiento />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
       { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
     ],
     perfilRuta: '/dashboard/perfil',
@@ -70,6 +71,7 @@ const DASHBOARDS = {
       { to: '/empresa/ofertas', texto: 'Mis Ofertas', titulo: 'Mis Ofertas', icono: <IconProyecto />, mostrar: (user) => tienePermiso(user, PERMISO.VER_OFERTAS) },
       { to: '/empresa/candidatos', texto: 'Candidatos', titulo: 'Candidatos', icono: <IconPerfil />, mostrar: (user) => tienePermiso(user, PERMISO.VER_CANDIDATOS) },
       { to: '/empresa/entrevistas', texto: 'Entrevistas', titulo: 'Entrevistas', icono: <IconCalendario />, mostrar: (user) => tienePermiso(user, PERMISO.VER_ENTREVISTAS) },
+      { to: '/empresa/seguimiento', texto: 'Seguimiento', titulo: 'Seguimiento', icono: <IconSeguimiento />, mostrar: (user) => tienePermiso(user, PERMISO.VER_SEGUIMIENTO) },
       // Calendario: muestra entrevistas y fechas de ofertas, así que no tiene permiso propio; se ve
       // con cualquiera de los dos permisos de "ver" (el backend filtra cada tipo de evento).
       { to: '/empresa/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes />, mostrar: (user) => tieneAlguno(user, [PERMISO.VER_OFERTAS, PERMISO.VER_ENTREVISTAS]) },

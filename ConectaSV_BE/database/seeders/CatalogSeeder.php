@@ -30,8 +30,8 @@ class CatalogSeeder extends Seeder
             [ApplicationState::class, [
                 'Pendiente', 'En revisión', 'Entrevista',
                 'Seleccionado', 'Rechazado', 'Retirado',
-                // Al final para que los ids coincidan con las bases que lo recibieron por migración.
-                'En proceso',
+                // Al final para que los ids coincidan con las bases que los recibieron por migración.
+                'En proceso', 'Finalizado',
             ]],
             [Sector::class, [
                 'Tecnología', 'Salud', 'Educación', 'Comercio',

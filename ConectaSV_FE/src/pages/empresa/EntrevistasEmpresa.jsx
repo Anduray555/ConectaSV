@@ -27,8 +27,8 @@ const SITUACIONES = ['upcoming', 'done', 'cancelled']
 // Estado de la postulación del candidato. Sin elegir ninguno no se muestran las entrevistas de
 // quienes ya fueron seleccionados, rechazados o se retiraron (proceso terminado; pedido del
 // 2026-12-15): se ven marcándolos en el filtro "Candidato".
-const ESTADOS = ['reviewing', 'interview', 'in_process', 'selected', 'rejected', 'withdrawn']
-const TERMINADOS = ['selected', 'rejected', 'withdrawn']
+const ESTADOS = ['reviewing', 'interview', 'in_process', 'selected', 'finished', 'rejected', 'withdrawn']
+const TERMINADOS = ['selected', 'finished', 'rejected', 'withdrawn']
 
 // '15 dic' y '10:00 a. m.' en la hora del navegador.
 const dia = (iso) => new Date(iso).toLocaleDateString('es-SV', { day: 'numeric', month: 'short' })

@@ -113,6 +113,18 @@ export const IconProyecto = () => (
   </Icono>
 )
 
+// Lista con marcas: pestaña Seguimiento (avance del servicio social).
+export const IconSeguimiento = () => (
+  <Icono>
+    <path d="M3.5 5.5l1.5 1.5l2.5 -2.5" />
+    <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" />
+    <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" />
+    <path d="M11 6l9 0" />
+    <path d="M11 12l9 0" />
+    <path d="M11 18l9 0" />
+  </Icono>
+)
+
 export const IconCalendario = () => (
   <Icono>
     <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />

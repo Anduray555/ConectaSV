@@ -26,6 +26,8 @@ class OfferResource extends JsonResource
             'salary' => $this->salary !== null ? (float) $this->salary : null,
             'hours_per_week' => $this->hours_per_week,
             'total_hours' => $this->total_hours,
+            // Servicio social: time_log (bitácora) o deliverables (entregables). Null en los demás.
+            'tracking_type' => $this->tracking_type,
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
             'application_deadline' => $this->application_deadline?->toDateString(),
@@ -55,6 +57,8 @@ class OfferResource extends JsonResource
             // Solo para la empresa (withApplicationCounts): postulaciones y cupos usados.
             'applications_count' => $this->when(isset($this->applications_count), fn () => (int) $this->applications_count),
             'remaining_slots' => $this->when(isset($this->selected_count), fn () => $this->remainingSlots()),
+            // Con seleccionados, el tipo de seguimiento ya no se cambia (el formulario lo bloquea).
+            'tracking_locked' => $this->when(isset($this->selected_count), fn () => $this->selected_count > 0),
         ];
     }
 }

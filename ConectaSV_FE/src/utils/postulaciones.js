@@ -9,6 +9,8 @@ export const ESTADOS_POSTULACION = {
   selected: { texto: 'Seleccionado', clase: 'estado-aceptado' },
   rejected: { texto: 'Rechazado', clase: 'estado-rechazado' },
   withdrawn: { texto: 'Retirado', clase: '' },
+  // Servicio social: completó sus horas y la empresa lo confirmó (pestaña Seguimiento).
+  finished: { texto: 'Finalizado', clase: 'estado-aceptado' },
 }
 
 // Timestamp de la API -> '10 dic 2026, 3:00 p. m.' en la hora del navegador.

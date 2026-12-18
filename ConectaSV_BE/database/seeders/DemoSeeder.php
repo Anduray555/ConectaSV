@@ -43,7 +43,10 @@ use RuntimeException;
  *                              fue seleccionado en una oferta que ya se llenó.
  *   carlos.mendez@novatech.demo        owner de NovaTech, con candidatos por revisar.
  *   gabriela.flores@novatech.demo      rol "Reclutador" de NovaTech (borradores, candidatos, entrevistas,
- *                                      apuntes, mensajes; no publica). Kevin está "En proceso" en Soporte.
+ *                                      apuntes, mensajes, ver seguimientos; no publica). Kevin está
+ *                                      "En proceso" en Soporte.
+ *   Seguimiento (servicio social): Camila, seleccionada en Vida Plena (bitácora), y Laura, en
+ *   Educa Futuro (entregables).
  *   lucia.portillo@educafuturo.demo    Miembro sin rol: ve el aviso de esperar rol (y Mauricio, el
  *                                      owner, el de asignarlo).
  *   rocio.alvarado@cafemontana.demo    owner de una empresa pendiente de aprobación (para el admin).
@@ -147,6 +150,8 @@ class DemoSeeder extends Seeder
                     CompanyPermission::NOTES_UPDATE,
                     CompanyPermission::NOTES_DELETE,
                     CompanyPermission::MESSAGES_SEND,
+                    // Seguimiento: solo ver (decisión del 2026-12-16); validar queda para el owner.
+                    CompanyPermission::TRACKING_VIEW,
                 ]),
             ]);
 
@@ -241,7 +246,7 @@ class DemoSeeder extends Seeder
             'digitalizacion' => ['NovaTech Soluciones', 'carlos.mendez@novatech.demo', $social, OfferStatus::PUBLISHED, [
                 'title' => 'Servicio social: digitalización de procesos para ONG',
                 'description' => "Proyecto de servicio social en el que apoyarás a organizaciones sin fines de lucro aliadas a digitalizar sus formularios y reportes con herramientas web sencillas.\n\nSe trabaja de forma remota con reuniones semanales de seguimiento.",
-                'modality' => 'remoto', 'hours_per_week' => 10, 'total_hours' => 300,
+                'modality' => 'remoto', 'hours_per_week' => 10, 'total_hours' => 300, 'tracking_type' => Offer::TRACKING_DELIVERABLES,
                 'start_date' => $d(20), 'end_date' => $d(20 + 210), 'application_deadline' => $d(18), 'slots' => 3,
             ], ['HTML', 'CSS', 'JavaScript', 'Google Workspace', 'Comunicación efectiva']],
 
@@ -279,7 +284,7 @@ class DemoSeeder extends Seeder
                 'title' => 'Servicio social: promoción de la salud comunitaria',
                 'description' => "Jornadas de salud en comunidades de Soyapango: toma de signos vitales, charlas preventivas y seguimiento de pacientes crónicos.\n\nSe proporciona transporte desde la clínica.",
                 'modality' => 'presencial', 'department' => 'San Salvador', 'municipality' => 'San Salvador Este',
-                'hours_per_week' => 12, 'total_hours' => 500, 'start_date' => $d(15), 'end_date' => $d(15 + 270),
+                'hours_per_week' => 12, 'total_hours' => 500, 'tracking_type' => Offer::TRACKING_TIME_LOG, 'start_date' => $d(15), 'end_date' => $d(15 + 270),
                 'application_deadline' => $d(10), 'slots' => 4,
             ], ['Promoción de la salud', 'Atención primaria', 'Signos vitales', 'Comunicación efectiva']],
 
@@ -295,14 +300,14 @@ class DemoSeeder extends Seeder
                 'title' => 'Servicio social: tutorías de matemáticas y computación',
                 'description' => "Refuerzo escolar para estudiantes de tercer ciclo y bachillerato en centros escolares de Santa Ana. Los sábados por la mañana.\n\nNo se requiere experiencia docente: damos una inducción al inicio.",
                 'modality' => 'hibrido', 'department' => 'Santa Ana', 'municipality' => 'Santa Ana Centro',
-                'hours_per_week' => 8, 'total_hours' => 300, 'start_date' => $d(18), 'end_date' => $d(18 + 260),
+                'hours_per_week' => 8, 'total_hours' => 300, 'tracking_type' => Offer::TRACKING_TIME_LOG, 'start_date' => $d(18), 'end_date' => $d(18 + 260),
                 'application_deadline' => $d(6), 'slots' => 5,
             ], ['Comunicación efectiva', 'Trabajo en equipo', 'Excel', 'Orientación y consejería']],
 
             'material' => ['Fundación Educa Futuro', 'lucia.portillo@educafuturo.demo', $social, OfferStatus::PUBLISHED, [
                 'title' => 'Servicio social: diseño de material educativo',
                 'description' => 'Diseño de guías, infografías y publicaciones para redes sociales de nuestros programas educativos.',
-                'modality' => 'remoto', 'hours_per_week' => 6, 'total_hours' => 250,
+                'modality' => 'remoto', 'hours_per_week' => 6, 'total_hours' => 250, 'tracking_type' => Offer::TRACKING_DELIVERABLES,
                 'start_date' => $d(14), 'end_date' => $d(14 + 280), 'application_deadline' => $d(9), 'slots' => 2,
             ], ['Canva', 'Illustrator', 'Identidad visual', 'Redes sociales']],
 
