@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-21 (PC de escritorio: Seguimiento, partes 2 y 3)
+**Última actualización:** 2026-12-21 (PC de escritorio: Seguimiento, partes 2 y 3, en commit c0fe300)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -169,7 +169,7 @@ del estudiante.
 - **En la PC de escritorio:** `git pull` y `php artisan migrate` (1 migración: las ofertas de SS que
   ya existan quedan con bitácora). Volver a correr el `DemoSeeder` si se quieren los tipos de demo.
 
-## Sesión 2026-12-21, PC de escritorio: Seguimiento, partes 2 y 3 (commit de este cierre)
+## Sesión 2026-12-21, PC de escritorio: Seguimiento, partes 2 y 3 (en commit c0fe300)
 
 Reglas en [DECISIONES.md › Seguimiento](DECISIONES.md#seguimiento). Verificado: **183 tests** pasan
 (`TimeLogTest` y `DeliveryTest` nuevos), `pnpm lint` y `pnpm build` OK, y probado en el navegador en los
