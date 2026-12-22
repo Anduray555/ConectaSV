@@ -9,6 +9,7 @@ use App\Support\Departments;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Crear o editar una oferta (POST/PUT /api/company/offers).
@@ -82,6 +83,43 @@ class SaveOfferRequest extends FormRequest
             'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
             'publish' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * Una oferta con tareas (entregables) no puede quedar sin sitio para ellas: ni menos horas que
+     * las asignadas, ni un periodo que las deje fuera, ni otro tipo de seguimiento.
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $offer = $this->route('offer');
+            if (! $offer instanceof Offer || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $tasks = $offer->tasks()->get();
+            if ($tasks->isEmpty()) {
+                return;
+            }
+
+            if ($this->input('tracking_type') !== Offer::TRACKING_DELIVERABLES) {
+                $field = $this->typeName() === OfferType::SOCIAL_SERVICE ? 'tracking_type' : 'offer_type_id';
+                $validator->errors()->add($field, 'Esta oferta ya tiene tareas en Seguimiento: bórralas antes de cambiar esto.');
+
+                return;
+            }
+            $assigned = (float) $tasks->sum('hours');
+            if ((float) $this->input('total_hours') < $assigned) {
+                $validator->errors()->add('total_hours', "Las tareas de Seguimiento ya suman {$assigned} h: el total no puede ser menor.");
+            }
+            $first = $tasks->min('start_date');
+            if ($this->input('start_date') > $first->toDateString()) {
+                $validator->errors()->add('start_date', "Hay una tarea de Seguimiento que empieza el {$first->format('d/m/Y')}.");
+            }
+            $last = $tasks->max('end_date');
+            if ($this->input('end_date') < $last->toDateString()) {
+                $validator->errors()->add('end_date', "Hay una tarea de Seguimiento que termina el {$last->format('d/m/Y')}.");
+            }
+        }];
     }
 
     public function messages(): array

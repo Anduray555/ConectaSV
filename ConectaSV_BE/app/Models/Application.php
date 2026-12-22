@@ -85,6 +85,18 @@ class Application extends Model
         return $this->hasMany(Interview::class)->orderBy('scheduled_at')->orderBy('id');
     }
 
+    /** Bitácora del servicio social (solo ofertas con tracking_type = time_log). */
+    public function timeLogs(): HasMany
+    {
+        return $this->hasMany(TimeLog::class);
+    }
+
+    /** Entregas de tareas (solo ofertas con tracking_type = deliverables). */
+    public function taskSubmissions(): HasMany
+    {
+        return $this->hasMany(TaskSubmission::class);
+    }
+
     public function hasState(string $name): bool
     {
         return $this->application_state_id === ApplicationState::idOf($name);

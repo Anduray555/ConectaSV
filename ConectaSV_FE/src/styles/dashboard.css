@@ -1928,3 +1928,116 @@ button.calendario-evento:hover { border-color: #1a5bfa; background: #eff4ff66; }
 .acordeon-entrevistas .ant-collapse-content-box { padding: 0 !important; }
 .entrevista-datos.sin-cabecera { border-radius: 0; background: transparent; padding: 10px 14px 12px; }
 .acordeon-entrevistas-nota { display: block; margin-top: 6px; color: #64748b; font-size: 12px; }
+
+/* ── Bitácora de servicio social (Seguimiento, parte 2) ── */
+.bitacora { display: grid; gap: 16px; }
+.bitacora-resumen { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8faff; }
+.bitacora-resumen-cifras { display: flex; align-items: baseline; gap: 6px; }
+.bitacora-resumen-cifras strong { font-size: 22px; color: #0b1c30; }
+.bitacora-resumen-cifras span { color: #64748b; }
+.bitacora-resumen .ant-progress { margin: 4px 0 2px; }
+.bitacora-resumen-extra { margin: 0; font-size: 12px; color: #64748b; }
+.bitacora-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bitacora-barra p { margin: 0; font-size: 13px; color: #64748b; }
+.bitacora-mes-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bitacora-mes-horas { color: #64748b; font-size: 13px; }
+.bitacora-mes-cabecera .empresa-estado { padding: 2px 8px; }
+.bitacora-mes-acciones { display: flex; gap: 6px; }
+.bitacora-lista { border: 1px solid #e2e8f0; border-radius: 12px; }
+.bitacora-meses.ant-collapse { border: 0; }
+.bitacora-meses .ant-collapse-header { align-items: center !important; }
+.bitacora-registros { display: grid; gap: 8px; }
+.bitacora-registro { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.bitacora-registro-returned { border-color: #fecdd3; }
+.bitacora-fecha { display: grid; justify-items: center; padding: 4px 0; border-radius: 8px; background: #edf2ff; color: #1a5bfa; line-height: 1.1; }
+.bitacora-fecha span { font-size: 10px; text-transform: uppercase; }
+.bitacora-fecha strong { font-size: 18px; }
+.bitacora-registro-cuerpo { min-width: 0; display: grid; gap: 6px; }
+.bitacora-actividad { margin: 0; color: #0b1c30; white-space: pre-line; overflow-wrap: anywhere; }
+.bitacora-registrado { margin: 4px 0 0; font-size: 11px; color: #94a3b8; }
+.bitacora-registro-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; color: #64748b; }
+.bitacora-horas { font-weight: 600; color: #0b1c30; }
+.bitacora-enlace { padding: 0; border: 0; background: none; color: var(--azul); cursor: pointer; font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bitacora-enlace:hover { text-decoration: underline; }
+.bitacora-devuelto { margin: 0; padding: 6px 10px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; font-size: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.estado-borrador { background: #f1f5f9; color: #475569; }
+.bitacora-registro-lado { display: grid; justify-items: end; gap: 6px; }
+.bitacora-botones { display: flex; gap: 4px; }
+.bitacora-volver { justify-self: start; align-self: flex-start; padding: 0; height: auto; }
+.bitacora-cita { margin: 0 0 12px; font-size: 13px; color: #475569; }
+.form-registro-fila { display: grid; grid-template-columns: 1fr 220px; gap: 12px; }
+/* Modal con bitácora: mismo tamaño, pero el scroll va solo en la lista de meses. El alto baja por toda
+   la cadena (cuerpo > pestañas > panel > bitácora > lista), por eso cada nivel es flex con min-height: 0.
+   En celular no hay alto para dejar fijo lo demás: ahí sigue el scroll de todo el cuerpo. */
+@media (min-width: 641px) {
+  .modal-app-cuerpo:has(.bitacora), .modal-app-cuerpo:has(.bitacora) > .ant-tabs,
+  .modal-app-cuerpo:has(.bitacora) .ant-tabs-body-holder, .modal-app-cuerpo:has(.bitacora) .ant-tabs-body,
+  .modal-app-cuerpo .ant-tabs-content-active:has(.bitacora), .modal-app-cuerpo .bitacora { display: flex; flex-direction: column; min-height: 0; }
+  .modal-app-cuerpo:has(.bitacora) > *, .modal-app-cuerpo .bitacora > *, .modal-app-cuerpo:has(.bitacora) .ant-tabs-nav { flex-shrink: 0; }
+  .modal-app-cuerpo:has(.bitacora) > .ant-tabs, .modal-app-cuerpo:has(.bitacora) > .bitacora { flex-shrink: 1; }
+  .modal-app-cuerpo:has(.bitacora) .ant-tabs-content-active { min-height: 0; overflow-y: auto; } /* pestaña Oferta */
+  .modal-app-cuerpo .bitacora > .bitacora-lista { flex-shrink: 1; min-height: 140px; overflow-y: auto; }
+}
+.form-registro-archivo { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; font-size: 13px; }
+@media (max-width: 640px) {
+  .bitacora-registro { grid-template-columns: 44px 1fr; }
+  .bitacora-registro-lado { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; justify-content: space-between; }
+  .bitacora-barra { flex-direction: column; align-items: stretch; }
+  .modal-app-cuerpo > .bitacora, .bitacora > * { min-width: 0; }
+  /* Los botones del mes bajan a su propia línea. !important: Ant Design fija nowrap con más peso. */
+  .bitacora-meses .ant-collapse-header { flex-wrap: wrap !important; row-gap: 8px; }
+  .bitacora-meses .ant-collapse-title { flex: 1 1 0 !important; }
+  .bitacora-meses .ant-collapse-extra { flex-basis: 100%; }
+  .form-registro-fila { grid-template-columns: 1fr; }
+}
+
+/* ── Entregables y Gantt (Seguimiento, parte 3). Reutiliza .bitacora y .bitacora-lista ── */
+.proyecto-resumen { display: grid; gap: 24px; }
+.entregables-nota { margin: 0; font-size: 13px; color: #92400e; }
+.entregable { display: grid; gap: 10px; padding: 14px 16px; }
+.entregable + .entregable { border-top: 1px solid #e2e8f0; }
+.entregable header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.entregable header > div:first-child { min-width: 0; }
+.entregable h4 { margin: 0; overflow-wrap: anywhere; }
+.entregable header p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+.entregable-lado { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.entregable-descripcion { margin: 0; font-size: 13px; color: #475569; white-space: pre-line; overflow-wrap: anywhere; }
+.entrega { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #f8faff; }
+.entrega-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #64748b; }
+.entrega-titulo strong { color: #0b1c30; }
+.entrega-historial summary { cursor: pointer; font-size: 12px; color: var(--azul); }
+.entrega-historial .entrega { margin-top: 8px; }
+.entrega-reportes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #64748b; }
+.form-tarea-fila { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+.gantt-proyecto, .gantt { display: grid; gap: 12px; min-width: 0; }
+.gantt-scroll { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+.gantt-tabla { min-width: 620px; }
+.gantt-fila { display: grid; grid-template-columns: 210px 1fr; border-top: 1px solid #eef2f7; }
+.gantt-cabecera { border-top: 0; background: #f8faff; font-size: 12px; font-weight: 600; color: #475569; }
+.gantt-cabecera > span { padding: 8px 12px; }
+.gantt-nombre { display: grid; padding: 8px 12px; min-width: 0; border-right: 1px solid #eef2f7; }
+.gantt-nombre strong { font-size: 13px; color: #0b1c30; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt-nombre span { font-size: 11px; color: #64748b; }
+.gantt-pista { position: relative; overflow: hidden; }
+.gantt-mes { position: absolute; top: 8px; padding-left: 4px; white-space: nowrap; font-weight: 500; }
+.gantt-linea { position: absolute; top: 0; bottom: 0; width: 1px; background: #eef2f7; }
+.gantt-hoy { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--azul); }
+.gantt-barra { position: absolute; top: 50%; height: 18px; min-width: 6px; transform: translateY(-50%); border-radius: 6px; overflow: hidden; }
+.gantt-barra:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.gantt-barra > i { display: block; height: 100%; background: #10b981; }
+.gantt-pending { background: #cbd5e1; }
+.gantt-submitted { background: #fbbf24; }
+.gantt-returned { background: #fb923c; }
+.gantt-accepted { background: #10b981; }
+.gantt-overdue { background: #e11d48; }
+.gantt-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #64748b; }
+.gantt-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.gantt-leyenda i { width: 12px; height: 12px; border-radius: 3px; }
+.gantt-leyenda .gantt-muestra-hoy { width: 2px; background: var(--azul); }
+@media (max-width: 640px) {
+  .entregable header { flex-direction: column; }
+  .entregable-lado { justify-content: flex-start; }
+  .form-tarea-fila { grid-template-columns: 1fr; }
+  .gantt-fila { grid-template-columns: 130px 1fr; }
+}

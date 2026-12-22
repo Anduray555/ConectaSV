@@ -93,6 +93,12 @@ class User extends Authenticatable
         $this->notify(new ResetPasswordNotification($token));
     }
 
+    /** Nombres y apellidos, sin los que estén vacíos. */
+    public function fullName(): string
+    {
+        return collect([$this->first_name, $this->second_name, $this->first_surname, $this->second_surname])->filter()->implode(' ');
+    }
+
     /** URL pública de la foto de perfil, o null si no tiene. */
     public function avatarUrl(): ?string
     {

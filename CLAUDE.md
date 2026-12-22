@@ -53,7 +53,8 @@ reportes/       Reportes de avance que entrega el usuario
   primer campo y el botón del pie con `htmlType="submit" form="<id>"` o `form.submit()`.
   Grupos de campos con `SeccionModal`.
 - Fechas en formularios: `<Input type="date">` con strings `YYYY-MM-DD`. `dayjs` está instalado solo
-  porque lo pide el `Calendar` de Ant Design (locale `es` en `main.jsx`); no usarlo en formularios.
+  porque lo pide Ant Design (locale `es` en `main.jsx`); no usarlo en formularios. Excepción: si hay que
+  bloquear días o elegir el mes en que abre, `DatePicker` guardando el string (`FormRegistro`, `FormTarea`).
 - **Listas:** `components/dashboard/ListaUnificada` + `FilaLista` (filas de alto fijo, paginación
   según el alto de la pantalla, clic en la fila = detalle en `ModalApp`), con
   `components/dashboard/BarraFiltros` en `filtros`. Nada de `Table`. Toda lista nueva va así
@@ -107,6 +108,11 @@ en el otro.
   usan tokens Bearer (`createToken`) para cambiar rápido de usuario, aunque la API ya no los emite.
 - `env()` lee `$_SERVER`/`$_ENV` (donde se carga el `.env`) antes que `getenv()`: en tests, un
   `putenv()` solo no pisa lo que tenga el `.env` del equipo (ver `DemoSeederTest`).
+- Vite usa **React Compiler**: puede leer `estado.campo` al renderizar aunque solo se use en un callback.
+  Con estado que puede ser `null`, usar `estado?.campo` (si no, página en blanco).
+- Tests en procesos paralelos: los que usan `Storage::fake` comparten carpeta y fallan entre sí; van
+  todos en un mismo proceso (`grep -l 'Storage::fake' tests/Feature/*Test.php`).
+- La app corre en UTC: para "hoy" o vencimientos de cara al usuario, usar `America/El_Salvador`.
 - En la PC de escritorio no está instalado `gh`: un PR se abre desde la web de GitHub. Se trabaja
   directo en `main` salvo que el usuario pida una rama.
 - Editar `use App\...` de PHP con la herramienta Edit, no con sed/Python (se comen las `\`).

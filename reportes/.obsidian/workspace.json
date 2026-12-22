@@ -1,0 +1,201 @@
+{
+  "main": {
+    "id": "df217b93b3dc47df",
+    "type": "split",
+    "children": [
+      {
+        "id": "8854103e9b8c5a47",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "8e2fcb97066915a3",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Allan Anduray-Registro de horas 07-12-2026.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Allan Anduray-Registro de horas 07-12-2026"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "09b7e7fdfe4e94e9",
+    "type": "split",
+    "children": [
+      {
+        "id": "84bc3f6f92e44e09",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3d9eb4be9144cc69",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de archivos"
+            }
+          },
+          {
+            "id": "f0b42316e3b720bd",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Buscar"
+            }
+          },
+          {
+            "id": "58ab3b208b2ba304",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "ea9ccb62ec3b0342",
+    "type": "split",
+    "children": [
+      {
+        "id": "00ad4a6a9a2dfa22",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ae129f055cc4d378",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Allan Anduray-Registro de horas 07-12-2026.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Enlaces entrantes"
+            }
+          },
+          {
+            "id": "fafe0c1805155170",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Allan Anduray-Registro de horas 07-12-2026.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Enlaces salientes"
+            }
+          },
+          {
+            "id": "43eca8e9d3a792a4",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "b008f4aa28f22bce",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas las propiedades"
+            }
+          },
+          {
+            "id": "045448f3bf861f99",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Allan Anduray-Registro de horas 07-12-2026.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Esquema"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir selector rápido": false,
+      "graph:Abrir vista gráfica": false,
+      "canvas:Crear nuevo lienzo": false,
+      "daily-notes:Abrir la nota de hoy": false,
+      "templates:Insertar plantilla": false,
+      "command-palette:Abrir paleta de comandos": false,
+      "bases:Crear nueva base": false
+    }
+  },
+  "active": "8e2fcb97066915a3",
+  "lastOpenFiles": [
+    "Allan Anduray-Registro de horas 08 al 16-12-2026.md",
+    "Allan Anduray-Registro de horas 08 al 15-12-2026.md",
+    "Allan Anduray-Registro de horas 08 al 15-12-2026.md.tmp.23764.a60660880d45",
+    "Allan Anduray-Registro de horas 09 al 15-12-2026.md",
+    "Allan Anduray-Registro de horas 10 al 15-12-2026.md",
+    "Allan Anduray-Registro de horas 07-12-2026.md",
+    "Allan Anduray-Registro de horas 30-11 al 03-12-2026.md"
+  ]
+}

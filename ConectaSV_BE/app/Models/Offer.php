@@ -80,6 +80,12 @@ class Offer extends Model
         return $this->hasMany(Application::class);
     }
 
+    /** Tareas del proyecto (solo servicio social con entregables), en el orden del plan. */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(ProjectTask::class)->orderBy('start_date')->orderBy('end_date')->orderBy('id');
+    }
+
     /**
      * Agrega applications_count (postulaciones sin contar retiradas) y selected_count
      * (seleccionados y finalizados, que son los cupos usados).

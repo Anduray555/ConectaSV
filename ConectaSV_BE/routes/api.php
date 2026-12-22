@@ -1,33 +1,38 @@
 <?php
 
+use App\Http\Controllers\Account\AvatarController;
+use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\CompanyTeamController as AdminCompanyTeamController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Account\AvatarController;
-use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\InvitationAcceptController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Company\ApplicationController as CompanyApplicationController;
 use App\Http\Controllers\Company\CandidateNoteController;
-use App\Http\Controllers\Company\InterviewController;
 use App\Http\Controllers\Company\CompanyLogoController;
 use App\Http\Controllers\Company\CompanyOnboardingController;
 use App\Http\Controllers\Company\CompanyProfileController;
+use App\Http\Controllers\Company\DeliveryController as CompanyDeliveryController;
+use App\Http\Controllers\Company\InterviewController;
 use App\Http\Controllers\Company\InvitationController;
 use App\Http\Controllers\Company\MemberController;
 use App\Http\Controllers\Company\OfferController as CompanyOfferController;
+use App\Http\Controllers\Company\ProjectTaskController;
 use App\Http\Controllers\Company\ReviewRequestController;
 use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\Company\TeamRoleController;
+use App\Http\Controllers\Company\TimeLogController as CompanyTimeLogController;
 use App\Http\Controllers\Company\TrackingController as CompanyTrackingController;
-use App\Http\Controllers\CalendarController;
-use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
+use App\Http\Controllers\Student\DeliveryController as StudentDeliveryController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
 use App\Http\Controllers\Student\OnboardingController;
 use App\Http\Controllers\Student\StudentTagController;
+use App\Http\Controllers\Student\TimeLogController as StudentTimeLogController;
 use App\Http\Controllers\Student\TrackingController as StudentTrackingController;
 use Illuminate\Support\Facades\Route;
 
@@ -164,6 +169,44 @@ Route::prefix('company/tracking')->middleware(['auth:sanctum', 'role:company', '
     Route::get('/{offer}', 'show');
 });
 
+// Bitácora de cada estudiante (Seguimiento, parte 2). Los borradores del estudiante no se ven aquí.
+Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.can:tracking.view'])->controller(CompanyTimeLogController::class)->group(function () {
+    Route::get('/tracking/applications/{application}', 'show');
+    Route::get('/time-logs/{timeLog}/evidence', 'evidence');
+    Route::patch('/time-logs/{timeLog}/validate', 'validateLog')->middleware('company.can:tracking.validate');
+    Route::patch('/time-logs/{timeLog}/return', 'returnLog')->middleware('company.can:tracking.validate');
+    Route::post('/tracking/applications/{application}/months/{month}/validate', 'validateMonth')->middleware('company.can:tracking.validate');
+    Route::post('/tracking/applications/{application}/finish', 'finish')->middleware('company.can:tracking.validate');
+    Route::get('/tracking/applications/{application}/months/{month}/report', 'report')->middleware('company.can:tracking.reports');
+});
+
+// Entregables (Seguimiento, parte 3): tareas del proyecto, y entregas y reportes de cada estudiante.
+Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.can:tracking.view'])->group(function () {
+    Route::controller(ProjectTaskController::class)->middleware('company.can:tracking.tasks')->group(function () {
+        Route::post('/tracking/{offer}/tasks', 'store');
+        Route::put('/tasks/{task}', 'update');
+        Route::delete('/tasks/{task}', 'destroy');
+    });
+
+    Route::controller(CompanyDeliveryController::class)->group(function () {
+        Route::get('/tracking/applications/{application}/deliveries', 'show');
+        Route::get('/submissions/{submission}/file', 'file');
+        Route::get('/tracking/applications/{application}/tasks/{task}/report', 'reportFile');
+
+        Route::middleware('company.can:tracking.validate')->group(function () {
+            Route::patch('/submissions/{submission}/accept', 'accept');
+            Route::patch('/submissions/{submission}/return', 'giveBack');
+            Route::post('/tracking/applications/{application}/deliveries/finish', 'finish');
+        });
+
+        Route::middleware('company.can:tracking.reports')->group(function () {
+            Route::post('/tracking/applications/{application}/tasks/{task}/report', 'uploadReport')->middleware('throttle:60,1');
+            Route::delete('/tracking/applications/{application}/tasks/{task}/report', 'deleteReport');
+            Route::get('/tracking/applications/{application}/tasks/{task}/report/pdf', 'reportPdf');
+        });
+    });
+});
+
 // Invitaciones, PÚBLICAS: quien abre el link aún no tiene cuenta.
 // throttle: evita que alguien pruebe tokens al azar.
 Route::prefix('invitations')->middleware('throttle:20,1')->group(function () {
@@ -187,6 +230,27 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
 
     // Seguimiento: sus servicios sociales (donde lo seleccionaron).
     Route::get('/tracking', [StudentTrackingController::class, 'index']);
+
+    // Bitácora: registros (borrador), envío del mes, reporte PDF y evidencia.
+    Route::controller(StudentTimeLogController::class)->group(function () {
+        Route::get('/tracking/{application}', 'show');
+        Route::post('/tracking/{application}/time-logs', 'store')->middleware('throttle:60,1');
+        Route::post('/time-logs/{timeLog}', 'update')->middleware('throttle:60,1');
+        Route::delete('/time-logs/{timeLog}', 'destroy');
+        Route::post('/time-logs/{timeLog}/submit', 'submit');
+        Route::get('/time-logs/{timeLog}/evidence', 'evidence');
+        Route::post('/tracking/{application}/months/{month}/submit', 'submitMonth');
+        Route::get('/tracking/{application}/months/{month}/report', 'report');
+    });
+
+    // Entregables: subir entregas, bajar sus archivos y los reportes de cada tarea.
+    Route::controller(StudentDeliveryController::class)->group(function () {
+        Route::get('/tracking/{application}/deliveries', 'show');
+        Route::post('/tracking/{application}/tasks/{task}/submissions', 'store')->middleware('throttle:60,1');
+        Route::get('/submissions/{submission}/file', 'file');
+        Route::get('/tracking/{application}/tasks/{task}/report', 'reportFile');
+        Route::get('/tracking/{application}/tasks/{task}/report/pdf', 'reportPdf');
+    });
 });
 
 // Panel de administración: requiere sesión (auth:sanctum) y rol admin (role:admin).

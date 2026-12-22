@@ -39,7 +39,9 @@ const DASHBOARDS = {
       { to: '/dashboard/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes /> },
       // Seguimiento y Documentos SS, solo para quien marcó interés en Servicio Social: no todos
       // buscan hacer horas sociales (pedido de los revisores). Se actualiza si cambia sus intereses.
-      { to: '/dashboard/seguimiento', texto: 'Seguimiento', titulo: 'Seguimiento', icono: <IconSeguimiento />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
+      // Seguimiento también sale si ya lo seleccionaron en un servicio social (has_social_service):
+      // ahí lleva su bitácora aunque no haya marcado el interés.
+      { to: '/dashboard/seguimiento', texto: 'Seguimiento', titulo: 'Seguimiento', icono: <IconSeguimiento />, mostrar: (user) => user?.student_profile?.has_social_service || user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
       { to: '/dashboard/documentos', texto: 'Documentos SS', titulo: 'Servicio Social', icono: <IconDocumentos />, mostrar: (user) => user?.student_profile?.interests?.some((i) => i.name === 'Servicio Social') },
     ],
     perfilRuta: '/dashboard/perfil',

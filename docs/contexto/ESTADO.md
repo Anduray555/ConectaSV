@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-18 (laptop: Seguimiento, parte 1 de 3, en commit fbfd911)
+**Última actualización:** 2026-12-21 (PC de escritorio: Seguimiento, partes 2 y 3)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -169,6 +169,22 @@ del estudiante.
 - **En la PC de escritorio:** `git pull` y `php artisan migrate` (1 migración: las ofertas de SS que
   ya existan quedan con bitácora). Volver a correr el `DemoSeeder` si se quieren los tipos de demo.
 
+## Sesión 2026-12-21, PC de escritorio: Seguimiento, partes 2 y 3 (commit de este cierre)
+
+Reglas en [DECISIONES.md › Seguimiento](DECISIONES.md#seguimiento). Verificado: **183 tests** pasan
+(`TimeLogTest` y `DeliveryTest` nuevos), `pnpm lint` y `pnpm build` OK, y probado en el navegador en los
+dos roles con cuentas `tmp-*` (ya borradas).
+
+- **Bitácora (parte 2):** tabla `time_logs` (una fecha por registro), envío de un registro o del mes,
+  validar o devolver, reporte mensual en PDF y Finalizar. `App\Support\TimeLogBook`, `TimeLogController`
+  (Student y Company), `components/seguimiento/Bitacora.jsx` y `FormRegistro.jsx`.
+- **Entregables (parte 3):** tablas `project_tasks`, `task_submissions` y `task_reports`; tareas, entregas
+  con historial, reporte por tarea (subido o PDF) y Gantt. `App\Support\DeliveryBook`,
+  `ProjectTaskController`, `DeliveryController` (Student y Company), `components/seguimiento/`.
+- Dependencia nueva del backend: `barryvdh/laravel-dompdf`.
+- Se borraron, con permiso del usuario, los 4 registros de bitácora de prueba que había en esta PC.
+- **En la laptop:** `git pull`, `composer install` (dompdf) y `php artisan migrate` (3 migraciones).
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -193,16 +209,12 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 
 **Fase 2, proceso de selección:**
 6. ~~Pestaña "Entrevistas"~~ hecho (8941754).
-7. Seguimiento del servicio social, en tres partes (reglas en [DECISIONES.md](DECISIONES.md#seguimiento)):
-   - ~~Parte 1, base~~ hecha el 2026-12-16/18 (tipo de control, Finalizado, permisos, pestañas).
-   - **Parte 2, bitácora. Siguiente.** Registros del estudiante (fecha, horas, actividad, evidencia;
-     máx. 12 h/día), envío por mes, validar uno a uno o todo el mes, devolver con comentario,
-     reporte mensual en PDF (dompdf, dependencia nueva) y pasar a Finalizado al completar horas.
-   - Parte 3, entregables: tareas de la empresa (la suma no pasa del total de horas), entregas del
-     estudiante, "Terminado" + subir/generar reporte por tarea y estudiante, y el Gantt.
+7. ~~Seguimiento del servicio social~~ hecho: base (fbfd911), bitácora y entregables (2026-12-21).
+   Falta, cuando el usuario termine sus pruebas: **quitar las fechas futuras en la bitácora** (ver
+   Trabajo a medias).
 
 **Fase 3, servicio social:**
-8. Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
+8. **Siguiente.** Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
    generados desde plantillas HTML con los datos de la plataforma, avisando qué campo falta;
    formato propio del estudiante si la universidad no acepta el modelo. Requiere preguntas antes.
 
@@ -211,7 +223,7 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
    Incluir la notificación en la app al **reprogramar una entrevista** (pedida el 2026-12-15; ver
    el comentario PENDIENTE en `app/Notifications/InterviewNotification.php`).
 10. ~~Calendario~~ hecho el 2026-12-15 (falta definir el del admin con los revisores y sumar las
-    entregas de seguimiento/SS cuando existan).
+    fechas de las tareas de Seguimiento, que ya existen).
 11. Ordenamiento en todos los CRUDs (p. ej. por % de compatibilidad).
 
 **Continuo:** framer motion + skeletons/loaders en cada pantalla que se toque.
@@ -222,9 +234,17 @@ para suspender ofertas.
 
 ## Trabajo a medias
 
-Nada. Detalles sin decidir (no bloquean):
+Nada a medio programar. Un cambio temporal que hay que revertir:
+- **Bitácora, fechas futuras:** para poder probar, el estudiante puede registrar cualquier fecha del
+  periodo del servicio, también futura (pedido del usuario el 2026-12-21, "de momento"). La regla
+  original es hasta hoy. Buscar "fechas futuras" en `SaveTimeLogRequest`; el rango lo revisa
+  `Student/TimeLogController` y lo bloquea en pantalla `FormRegistro.jsx`. Preguntar antes de quitarlo.
+
+Detalles sin decidir (no bloquean):
+- El `DemoSeeder` todavía no crea registros de bitácora ni tareas de entregables.
+- Al duplicar una oferta con entregables no se copian sus tareas.
 - Seguimiento parte 1: revisar los detalles que eligió Claude (DECISIONES.md › Seguimiento): ofertas
-  de SS existentes con bitácora, Finalizado ocupa cupo, el menú del estudiante solo con interés en SS.
+  de SS existentes con bitácora y Finalizado ocupa cupo.
 - Admin: Usuarios y Empresas piden la lista dos veces al abrir (`usePorPagina` empieza en 10 y luego
   ajusta). Se ofreció arreglarlo el 2026-12-16; sin respuesta.
 - Calendario del admin: es provisional; llevarlo a la próxima revisión para pedir feedback.

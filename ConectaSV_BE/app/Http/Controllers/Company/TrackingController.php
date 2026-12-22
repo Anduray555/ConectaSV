@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\ApplicationState;
 use App\Models\Offer;
 use App\Models\OfferType;
+use App\Models\TimeLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -19,8 +20,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  * borrador: así la empresa puede preparar las tareas (entregables) antes de seleccionar a nadie.
  * Los estudiantes del proyecto son sus seleccionados y los que ya finalizaron.
  *
- * Esta es la base (parte 1): lista de proyectos y detalle con los estudiantes. La bitácora, los
- * entregables y los reportes se agregan en las partes 2 y 3.
+ * Aquí van la lista y el detalle con los estudiantes y las tareas (con su avance, para el Gantt).
+ * La bitácora está en TimeLogController; tareas y entregas, en ProjectTaskController y
+ * DeliveryController.
  */
 class TrackingController extends Controller
 {
@@ -51,9 +53,15 @@ class TrackingController extends Controller
             'status',
             'applications' => fn ($q) => $q->inStates(Application::PLACED)
                 ->with(['state', 'studentProfile.user', 'studentProfile.university', 'studentProfile.career'])
+                ->withSum(['timeLogs as validated_hours' => fn ($l) => $l->where('status', TimeLog::VALIDATED)], 'hours')
+                ->withSum(['timeLogs as submitted_hours' => fn ($l) => $l->where('status', TimeLog::SUBMITTED)], 'hours')
                 ->orderBy('decided_at')
                 ->orderBy('id'),
         ])->loadCount(self::studentCounts());
+
+        if ($offer->tracking_type === Offer::TRACKING_DELIVERABLES) {
+            $offer->load('tasks.submissions');
+        }
 
         return new TrackingProjectResource($offer);
     }

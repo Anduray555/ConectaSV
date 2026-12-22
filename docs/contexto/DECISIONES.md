@@ -263,15 +263,35 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
 
 Especificación del usuario: nota de Obsidian "Apuntes Darunay/ConectaSV/Especificaciones de
 funciones/Seguimientos y Bitácoras.md" (entregada el 2026-12-16), más estas respuestas del mismo día.
-Se programa en tres partes: 1) base (hecha el 2026-12-16), 2) bitácora, 3) entregables y Gantt.
+Se programa en tres partes: 1) base (2026-12-16), 2) bitácora y 3) entregables y Gantt (2026-12-21). Las tres están hechas.
 
 Parte 1, detalles que eligió Claude (sin confirmar con el usuario):
 - `offers.tracking_type` = `time_log` | `deliverables`. Las ofertas de SS que ya existían quedaron
   con bitácora. En el formulario va en la columna derecha (en la izquierda ya no cabía sin scroll);
   con seleccionados se muestra como texto, no como botón deshabilitado.
 - "Finalizado" sigue ocupando el cupo (como Seleccionado) y cuenta en el KPI de seleccionados.
-- Estudiante: "Seguimiento" sale en el menú con el mismo criterio que Documentos SS (interés en
-  Servicio Social).
+- Estudiante: "Seguimiento" sale en el menú si marcó interés en Servicio Social **o si ya lo
+  seleccionaron** en uno (ampliado el 2026-12-21; si no, no podría llevar su bitácora).
+
+Decididas el 2026-12-21, al programar las partes 2 y 3 (**mandan sobre la lista de abajo**):
+- **Bitácora:**
+  - Un solo registro por fecha: una fecha ya registrada sale bloqueada en el calendario.
+  - Se puede enviar un registro solo, además de todo el mes.
+  - El estudiante edita sus borradores; la empresa no los ve hasta que los envía.
+  - La empresa ve cuándo se hizo cada registro (fecha y hora).
+  - **Temporal, para pruebas:** se permiten fechas futuras dentro del periodo del servicio.
+- **Entregables:**
+  - Una entrega se puede devolver con comentario y se conserva el **historial de versiones**.
+  - Se entrega en cualquier momento; después de la fecha de fin queda marcada como **"Tardía"** (hora
+    de El Salvador).
+  - Una tarea con entregas se edita en todo **menos las horas**, y no se puede borrar.
+  - El Gantt de la empresa es **general, con filtro por estudiante**.
+  - Una oferta con tareas no puede bajar sus horas ni acortar su periodo dejando tareas fuera, ni
+    cambiar de tipo de control.
+  - Las fechas de dos tareas **sí pueden cruzarse** (una puede empezar mientras se desarrolla otra). Se
+    probó bloquear cruces y huecos y el usuario lo deshizo el mismo día: no volver a proponerlo.
+  - Una tarea nueva propone el inicio de la última registrada, y el calendario de fin abre en el mes
+    del inicio.
 
 - **Solo servicio social.** Empleos y prácticas no tienen Seguimiento por ahora.
 - **Tipo de control por oferta:** Bitácora (control de tiempo) o Entregables. Se elige al crear la

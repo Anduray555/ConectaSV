@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Application;
+use App\Models\OfferType;
 use App\Support\CompanyPermission;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +32,12 @@ class UserResource extends JsonResource
                 'about' => $this->studentProfile->about,
                 // null = aún no pasa por "Completa tu perfil"; el frontend la muestra.
                 'onboarded_at' => $this->studentProfile->onboarded_at?->toIso8601String(),
+                // Lo seleccionaron (o ya finalizó) en un servicio social: ve "Seguimiento" aunque
+                // no haya marcado el interés en Servicio Social (si no, no podría llevar su bitácora).
+                'has_social_service' => $this->studentProfile->applications()
+                    ->inStates(Application::PLACED)
+                    ->whereHas('offer', fn ($q) => $q->where('offer_type_id', OfferType::idOf(OfferType::SOCIAL_SERVICE)))
+                    ->exists(),
             ]),
             'company_member' => $this->whenLoaded('companyMember', fn () => [
                 'phone' => $this->companyMember->phone,
