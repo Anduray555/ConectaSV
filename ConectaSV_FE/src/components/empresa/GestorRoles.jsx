@@ -423,7 +423,11 @@ function DetalleRol({ tipo, base, rol, aviso, miembros, catalogo, puedeDar, solo
 
           {errorPermisos && <Alert type="error" showIcon title={errorPermisos} />}
 
-          <Table rowKey="screen" columns={columnas} dataSource={catalogo} pagination={false} size="small" bordered scroll={{ x: 560 }} />
+          {/* El scroll va aquí y no en la página (pedido del 2026-12-27): nombre, encabezado y Guardar
+              quedan siempre a la vista. Ver .roles-matriz en dashboard.css. */}
+          <div className="roles-matriz">
+            <Table rowKey="screen" columns={columnas} dataSource={catalogo} pagination={false} size="small" bordered scroll={{ x: 400 }} />
+          </div>
 
           {!soloLectura && todosLosPermisos(catalogo).some((p) => !puedeDar(p)) && (
             <Typography.Text type="secondary">Las casillas deshabilitadas son permisos que tu propio rol no tiene: no se pueden dar.</Typography.Text>

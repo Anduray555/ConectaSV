@@ -18,9 +18,9 @@ const MAX_POR_DIA = 2
 
 // Una línea por evento dentro de la celda del día ("10:00 Entrevista: Ana..."); el detalle completo
 // está en la agenda de la derecha.
-function PildoraEvento({ evento: e }) {
+function PildoraEvento({ evento: e, className }) {
   return (
-    <li className={`cal-pildora ${TIPOS_EVENTO[e.type].clase}`} title={e.title}>
+    <li className={`cal-pildora ${className} ${TIPOS_EVENTO[e.type].clase}`} title={e.title}>
       {horaCorta(e) && <b>{horaCorta(e)}</b>} {e.title}
     </li>
   )
@@ -49,8 +49,10 @@ function Calendario({ rol }) {
     if (!eventos.length) return null
     return (
       <ul className="cal-pildoras">
-        {eventos.slice(0, MAX_POR_DIA).map((e) => <PildoraEvento key={e.id} evento={e} />)}
-        {eventos.length > MAX_POR_DIA && <li className="cal-mas">+{eventos.length - MAX_POR_DIA} más</li>}
+        {eventos.slice(0, MAX_POR_DIA).map((e, i) => <PildoraEvento key={e.id} evento={e} className={i > 0 ? 'cal-segunda' : ''} />)}
+        {/* Según el alto de la pantalla caben dos eventos o uno: el CSS muestra el conteo que toca. */}
+        {eventos.length > MAX_POR_DIA && <li className="cal-mas cal-mas-dos">+{eventos.length - MAX_POR_DIA}<span> más</span></li>}
+        {eventos.length > 1 && <li className="cal-mas cal-mas-una">+{eventos.length - 1}<span> más</span></li>}
       </ul>
     )
   }
@@ -61,8 +63,7 @@ function Calendario({ rol }) {
         <Alert
           type="info"
           showIcon
-          title="Calendario provisional"
-          description="Por ahora muestra el cierre de postulaciones y el inicio de las ofertas publicadas en la plataforma. Su contenido se definirá con el feedback de la próxima revisión."
+          title="Calendario provisional: muestra cierres e inicios de ofertas. Su contenido se definirá en la próxima revisión."
         />
       )}
       {error && <Alert type="error" showIcon title={error} />}
@@ -94,7 +95,7 @@ function Calendario({ rol }) {
                       value={fecha.month()}
                       onChange={(m) => setFecha(fecha.month(m))}
                       options={MESES.map((m, i) => ({ value: i, label: m }))}
-                      style={{ width: 130 }}
+                      style={{ width: 120 }}
                     />
                   )}
                   <Button onClick={() => { setFecha(dayjs()); setModo('month') }}>Hoy</Button>

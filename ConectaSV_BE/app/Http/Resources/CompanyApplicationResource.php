@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Offer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,7 @@ class CompanyApplicationResource extends JsonResource
                 'id' => $this->offer->id,
                 'title' => $this->offer->title,
                 'type' => $this->offer->type->name,
+                'status' => Offer::STATUS_KEYS[$this->offer->status->name] ?? $this->offer->status->name,
                 'slots' => $this->offer->slots,
                 'remaining_slots' => $this->offer->remainingSlots(),
             ],

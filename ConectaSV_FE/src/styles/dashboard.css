@@ -1628,7 +1628,7 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .roles-item-titulo small { margin-left: auto; color: var(--suave-d); font-size: 12px; white-space: nowrap; }
 .roles-item-descripcion { color: var(--suave-d); font-size: 13px; line-height: 1.4; }
 .roles-detalle-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--borde-d); }
-.roles-detalle-titulo { display: grid; gap: 4px; min-width: 0; }
+.roles-detalle-titulo { display: grid; flex: 1 1 220px; gap: 4px; min-width: 0; }
 .roles-detalle-titulo .ant-tag { margin: 0; }
 .roles-detalle-cuerpo { display: grid; gap: 12px; padding: 14px 20px; }
 /* Permisos de una pantalla en dos columnas para que la matriz quepa sin desplazarse. */
@@ -1644,8 +1644,45 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .roles-pantalla small { color: var(--suave-d); font-size: 12px; }
 /* Margen derecho amplio: el botón flotante del asistente no tapa Guardar. */
 .roles-detalle-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 84px 10px 20px; border-top: 1px solid var(--borde-d); background: #f7f9fe; border-radius: 0 0 8px 8px; }
-@media (max-width: 1100px) {
+/* Matriz de permisos: se desplaza dentro de su recuadro, con el encabezado siempre fijo arriba (en
+   cualquier ancho). Apilada en una columna no hay un alto que llenar: ahí mide hasta el 70% de la ventana. */
+.roles-matriz { min-width: 0; max-height: 70vh; overflow: auto; border-radius: 8px; }
+/* La tabla trae su propio contenedor con scroll horizontal; sin quitarlo, el encabezado no se fija. */
+.roles-matriz .ant-table-content { overflow: visible !important; }
+.roles-matriz .ant-table-wrapper .ant-table .ant-table-thead > tr > th { position: sticky; top: 0; z-index: 2; }
+@media (max-width: 1200px) {
+  .roles-permisos { grid-template-columns: 1fr; }
+}
+@media (max-width: 1000px) {
   .roles-gestor { grid-template-columns: 1fr; }
+}
+/* Con dos columnas, la pantalla de Roles ocupa justo el alto disponible y solo se desplaza la matriz
+   de permisos. El alto baja por toda la cadena (.contenido > .equipo > pestañas > gestor > tarjeta >
+   formulario > cuerpo > matriz), por eso cada nivel es flex con min-height: 0. En la empresa el gestor
+   va dentro de Tabs (que deja montadas las pestañas ocultas: solo cuenta la activa) y en el admin,
+   directo en .equipo. En ventanas muy bajas manda el min-height y vuelve el scroll de .contenido. */
+@media (min-width: 1001px) {
+  .contenido:has(.ant-tabs-content-active > .roles-gestor, .equipo > .roles-gestor),
+  .contenido .equipo:has(.ant-tabs-content-active > .roles-gestor, > .roles-gestor),
+  .equipo > .ant-tabs:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-body-holder:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-body:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-content-active:has(> .roles-gestor) { display: flex; flex-direction: column; }
+  .contenido .equipo:has(.ant-tabs-content-active > .roles-gestor, > .roles-gestor),
+  .equipo > .ant-tabs:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-body-holder:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-body:has(.ant-tabs-content-active > .roles-gestor),
+  .equipo .ant-tabs-content-active:has(> .roles-gestor) { flex: 1 1 0; min-height: 0; }
+  .roles-gestor { flex: 1 1 0; min-height: 400px; grid-template-rows: minmax(0, 1fr); }
+  .roles-detalle { max-height: 100%; }
+  .roles-detalle, .roles-detalle > .ant-card-body, .roles-detalle .ant-form, .roles-detalle-cuerpo { display: flex; flex-direction: column; min-height: 0; }
+  .roles-detalle > .ant-card-body, .roles-detalle .ant-form, .roles-detalle-cuerpo { flex: 0 1 auto; }
+  .roles-detalle-cabecera, .roles-detalle-pie, .roles-detalle-cuerpo > :not(.roles-matriz) { flex-shrink: 0; }
+  .roles-matriz { flex: 0 1 auto; min-height: 0; max-height: none; }
+}
+/* Más angosto, el nombre del rol y los botones ocupan más líneas: se reserva alto para la matriz. */
+@media (min-width: 1001px) and (max-width: 1200px) {
+  .roles-gestor { min-height: 520px; }
 }
 @media (max-width: 640px) {
   .roles-campos { grid-template-columns: 1fr; }
@@ -1799,6 +1836,12 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .fila-match.alto { background: #dcfce7; color: #166534; }
 .fila-match.medio { background: #fef9c3; color: #854d0e; }
 .fila-match.bajo { background: #f1f5f9; color: #475569; }
+/* Candidatos: aviso en la fila de una oferta y encabezado del panel con sus candidatos. */
+.candidatos-sin-revisar { background: #edf2ff; color: #1a5bfa; }
+.candidatos-oferta { display: grid; gap: 6px; }
+.candidatos-oferta-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.candidatos-oferta h2 { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.candidatos-oferta p { color: var(--suave-d); font-size: 13px; }
 .detalle-estado { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #434655; }
 /* Fecha como avatar en la fila de una entrevista. */
 .fila-fecha { display: grid; place-items: center; align-content: center; width: 40px; height: 40px; border-radius: 8px; background: #e5eeff; color: #003cba; line-height: 1; }
@@ -1849,7 +1892,47 @@ button.calendario-evento:hover { border-color: #1a5bfa; background: #eff4ff66; }
 .calendario-libre svg { width: 26px; height: 26px; }
 .calendario-libre strong { color: #0b1c30; }
 .calendario-libre p { margin: 0; font-size: 13px; }
-@media (max-width: 1100px) { .calendario-cuerpo { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .calendario-cuerpo { grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; } }
+@media (max-width: 700px) { .calendario-cuerpo { grid-template-columns: minmax(0, 1fr); } }
+/* "+N más" tiene dos versiones según cuántos eventos caben en el día (dos o uno). */
+.cal-mas-una { display: none; }
+/* El calendario ocupa justo el alto disponible, sin scroll de la página (pedido del 2026-12-27). Los
+   días se reparten el alto con unidades de contenedor (cqh): 22px son los nombres de los días y 30px
+   el número y los bordes de cada celda. Con muchos eventos se desplaza solo la agenda. En celular
+   (≤700px) sigue el flujo normal de la página. */
+/* Los selectores largos son para ganarle a los estilos de Ant Design. */
+@media (min-width: 701px) {
+  .contenido:has(> .calendario), .calendario, .calendario .calendario-mes .ant-picker-calendar-full,
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-panel, .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-date-panel, .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-month-panel { display: flex; flex-direction: column; }
+  .calendario, .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-panel, .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-date-panel,
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-month-panel, .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-body { flex: 1 1 0; min-height: 0; }
+  .calendario > * { flex-shrink: 0; }
+  .calendario > .calendario-cuerpo { flex: 1 1 0; min-height: 420px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .calendario .calendario-mes .ant-picker-calendar-full { height: 100%; }
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-panel { width: 100%; padding: 6px 16px 8px; }
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-body { padding: 0; container: mes / size; }
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-calendar-date-content { height: calc((100cqh - 23px) / 6 - 30px); overflow: hidden; }
+  .calendario .calendario-mes .ant-picker-calendar-full .ant-picker-month-panel .ant-picker-calendar-date-content { height: calc((100cqh - 1px) / 4 - 30px); }
+  .calendario-barra { padding: 10px 16px; gap: 8px 12px; }
+  .calendario-leyenda { gap: 4px 12px; }
+  .calendario-controles { gap: 6px; }
+  /* La agenda deja libre la esquina del botón del asistente. */
+  .calendario-agenda { align-self: start; display: flex; flex-direction: column; max-height: calc(100% - 68px); }
+  .calendario-agenda > header { flex-shrink: 0; }
+  .calendario-eventos { min-height: 0; overflow-y: auto; }
+}
+/* Días más bajos: "+N" sube junto al número del día y las líneas se compactan. */
+@container mes (max-height: 580px) {
+  .cal-pildoras { gap: 2px; }
+  .cal-pildora { padding-block: 1px; }
+  .cal-mas { position: absolute; top: 6px; left: 8px; padding: 0; line-height: 20px; }
+  .cal-mas span { display: none; }
+}
+/* Solo cabe un evento por día. */
+@container mes (max-height: 430px) {
+  .calendario-mes .cal-pildora.cal-segunda, .cal-mas-dos { display: none; }
+  .cal-mas-una { display: block; }
+}
 
 .mini-calendario { display: grid; gap: 8px; }
 .mini-calendario-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

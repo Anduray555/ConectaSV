@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Avatar } from 'antd'
 import { companyApplicationsApi } from '../../api/applications'
 import { companyOffersApi } from '../../api/offers'
-import { catalogApi } from '../../api/catalogs'
 import { parseApiError } from '../../api/errors'
 import EstadoVacio from '../../components/dashboard/EstadoVacio'
 import BarraFiltros from '../../components/dashboard/BarraFiltros'
@@ -10,40 +9,51 @@ import ListaUnificada, { FilaLista } from '../../components/dashboard/ListaUnifi
 import useAuth from '../../hooks/useAuth'
 import useFiltrosUrl from '../../hooks/useFiltrosUrl'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
-import { IconPerfil } from '../../assets/icons/dashboard/Iconos'
-import { colorMatch, fechaCorta, opcionesOferta } from '../../utils/ofertas'
-import { ESTADOS_POSTULACION, iniciales } from '../../utils/postulaciones'
+import { IconPerfil, IconProyecto } from '../../assets/icons/dashboard/Iconos'
+import { ESTADOS_OFERTA, esEmpleo, fechaCorta } from '../../utils/ofertas'
+import CandidatosOferta from './CandidatosOferta'
 import DetalleCandidato from './DetalleCandidato'
 
-// Candidatos: postulaciones a las ofertas de la empresa (owner y reclutadores), de mayor a menor
-// compatibilidad. Filtros con la barra de empresa (BarraFiltros): buscador por nombre o carrera y
-// facetas de oferta, estado (varios), universidad (varias) y compatibilidad mínima. Se pide todo una
-// vez y se filtra aquí; las facetas viven en la URL para poder enlazarlas (Mis Ofertas, Dashboard).
-// Sin elegir estado no se muestran las retiradas (se ven marcando "Retirado").
+// Candidatos, agrupados por oferta (pedido del 2026-12-27): primero la lista de ofertas y, al hacer
+// clic en una, el panel con quienes postularon a ella (CandidatosOferta). La oferta abierta va en la
+// URL (?oferta=3): se enlaza desde Mis Ofertas y el Dashboard, y "Atrás" del navegador vuelve a la lista.
+// Nunca salen los borradores (nadie puede postular a ellos) y, sin elegir estado, tampoco las cerradas
+// (pedido del 2026-12-27): se ven marcando "Cerrada". Un enlace directo a una cerrada sí abre su panel.
 
-const ESTADOS = ['pending', 'reviewing', 'interview', 'in_process', 'selected', 'finished', 'rejected', 'withdrawn']
-const COMPATIBILIDAD = [
-  { value: '50', label: '50% o más', corto: '50%+' },
-  { value: '70', label: '70% o más', corto: '70%+' },
-  { value: '80', label: '80% o más', corto: '80%+' },
-  { value: '100', label: '100%', corto: '100%' },
-]
+const ESTADOS = ['published', 'closed', 'suspended']
+const TIPOS = ['Trabajo', 'Práctica', 'Servicio Social']
+const textoTipo = (nombre) => (esEmpleo(nombre) ? 'Empleo' : nombre)
 
-const nombreUniversidad = (u) => u.short_name ?? u.name
+// Filtros propios del panel de una oferta: se borran al entrar y al salir de ella.
+const SIN_FILTROS_PANEL = { estado: [], universidad: [], compat: '' }
 
-function FilaCandidato({ postulacion: p, onAbrir }) {
-  const estado = ESTADOS_POSTULACION[p.state]
+// id de oferta -> sus postulaciones, en el orden en que llegan (compatibilidad).
+function agrupar(postulaciones) {
+  const grupos = new Map()
+  postulaciones.forEach((p) => grupos.set(p.offer.id, [...(grupos.get(p.offer.id) ?? []), p]))
+  return grupos
+}
+
+const datosOferta = (o) => [
+  textoTipo(o.type.name),
+  `${o.remaining_slots} de ${o.slots} ${o.slots === 1 ? 'cupo libre' : 'cupos libres'}`,
+  o.application_deadline && `Hasta el ${fechaCorta(o.application_deadline)}`,
+].filter(Boolean).join(' · ')
+
+function FilaOferta({ oferta: o, candidatos, sinRevisar, onAbrir }) {
+  const estado = ESTADOS_OFERTA[o.status]
 
   return (
     <FilaLista
-      onAbrir={() => onAbrir(p.id)}
-      avatar={<Avatar src={p.student.avatar_url}>{iniciales(p.student.name)}</Avatar>}
-      titulo={p.student.name}
-      meta={`${p.student.career.name} · ${nombreUniversidad(p.student.university)} · ${p.offer.title} · postuló el ${fechaCorta(p.created_at)}`}
+      onAbrir={onAbrir}
+      etiqueta={`Ver candidatos de ${o.title}`}
+      avatar={<Avatar shape="square" icon={<IconProyecto />} style={{ background: '#edf2ff', color: '#1a5bfa' }} />}
+      titulo={o.title}
+      meta={`${candidatos} ${candidatos === 1 ? 'candidato' : 'candidatos'} · ${datosOferta(o)}`}
       lado={(
         <>
-          <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>
-          <span className={`fila-match ${colorMatch(p.match)}`}>{p.match}% compatible</span>
+          {sinRevisar > 0 && <span className="fila-match candidatos-sin-revisar">{sinRevisar} sin revisar</span>}
+          {estado && <span className={`empresa-estado ${estado.clase}`}>{estado.texto}</span>}
         </>
       )}
     />
@@ -51,32 +61,34 @@ function FilaCandidato({ postulacion: p, onAbrir }) {
 }
 
 function CandidatosEmpresa() {
-  // La lista de ofertas (para mostrar solo las publicadas) pide "Ver ofertas"; sin ese permiso, el
-  // filtro usa las ofertas de los propios candidatos.
+  // La lista de ofertas pide "Ver ofertas". Sin ese permiso se arma con las ofertas de los propios
+  // candidatos: sin fecha límite, y sin las que no tienen postulaciones.
   const verOfertas = tienePermiso(useAuth().user, PERMISO.VER_OFERTAS)
   const filtrosUrl = useFiltrosUrl()
   const ofertaId = filtrosUrl.texto('oferta')
-  const estados = filtrosUrl.lista('estado').filter((e) => ESTADOS.includes(e))
-  const universidades = filtrosUrl.lista('universidad')
-  const compatUrl = filtrosUrl.texto('compat')
-  const compat = COMPATIBILIDAD.some((c) => c.value === compatUrl) ? compatUrl : ''
+  const estados = filtrosUrl.lista('estadoOferta').filter((e) => ESTADOS.includes(e))
+  const tipos = filtrosUrl.lista('tipo').filter((t) => TIPOS.includes(t))
   const [busqueda, setBusqueda] = useState('')
 
-  const [ofertas, setOfertas] = useState([])
-  const [catalogoUniversidades, setCatalogoUniversidades] = useState([])
+  const [ofertas, setOfertas] = useState(null) // null = cargando
   const [postulaciones, setPostulaciones] = useState(null) // null = cargando
   const [error, setError] = useState('')
   const [abierta, setAbierta] = useState(null) // id de la postulación abierta en el modal
   const [version, setVersion] = useState(0) // sube tras un cambio para recargar sin esqueleto
 
+  // También se recarga tras un cambio: seleccionar usa un cupo y puede cerrar la oferta.
   useEffect(() => {
-    if (verOfertas) companyOffersApi.list().then(setOfertas).catch(() => {})
-  }, [verOfertas])
-
-  // Todas las universidades registradas, aunque todavía no haya candidatos de alguna (con 0).
-  useEffect(() => {
-    catalogApi.universities().then(setCatalogoUniversidades).catch(() => {})
-  }, [])
+    if (!verOfertas) return undefined
+    let vigente = true
+    companyOffersApi.list()
+      .then((lista) => vigente && setOfertas(lista))
+      .catch((err) => {
+        if (!vigente) return
+        setError(parseApiError(err).message)
+        setOfertas((lista) => lista ?? [])
+      })
+    return () => { vigente = false }
+  }, [verOfertas, version])
 
   useEffect(() => {
     let vigente = true
@@ -85,100 +97,117 @@ function CandidatosEmpresa() {
       .catch((err) => {
         if (!vigente) return
         setError(parseApiError(err).message)
-        setPostulaciones([])
+        setPostulaciones((lista) => lista ?? [])
       })
     return () => { vigente = false }
   }, [version])
 
   // El detalle avisa cada cambio (incluido Pendiente -> En revisión al abrirlo): se actualiza la
-  // tarjeta al momento y se vuelve a pedir la lista.
+  // fila al momento y se vuelve a pedir la lista.
   const alCambiar = useCallback((actualizada) => {
     setPostulaciones((lista) => lista?.map((x) => (x.id === actualizada.id ? actualizada : x)) ?? lista)
     setVersion((v) => v + 1)
   }, [])
 
-  // ---------- Filtros (en el navegador) ----------
-  const todas = postulaciones ?? []
+  const cargando = postulaciones === null || (verOfertas && ofertas === null)
+
+  // ---------- Agrupar por oferta ----------
+  const porOferta = agrupar(postulaciones ?? [])
+  const grupos = [...new Map([
+    ...[...porOferta.values()].map(([p]) => [p.offer.id, { ...p.offer, type: { name: p.offer.type } }]),
+    ...(ofertas ?? []).filter((o) => o.status !== 'draft').map((o) => [o.id, o]),
+  ]).values()]
+    .map((oferta) => {
+      const suyas = porOferta.get(oferta.id) ?? []
+      return {
+        id: oferta.id,
+        oferta,
+        postulaciones: suyas,
+        candidatos: suyas.filter((p) => p.state !== 'withdrawn').length,
+        sinRevisar: suyas.filter((p) => p.state === 'pending').length,
+      }
+    })
+    // Primero las publicadas; dentro de cada grupo, la más reciente arriba.
+    .sort((a, b) => (b.oferta.status === 'published') - (a.oferta.status === 'published') || b.id - a.id)
+
+  const abiertaOferta = cargando ? null : grupos.find((g) => String(g.id) === ofertaId)
+
+  // ---------- Filtros de la lista de ofertas ----------
   const texto = busqueda.trim().toLowerCase()
   const pasa = {
-    oferta: (p) => !ofertaId || String(p.offer.id) === ofertaId,
-    // Sin estado elegido: todas menos las retiradas.
-    estado: (p) => (estados.length ? estados.includes(p.state) : p.state !== 'withdrawn'),
-    universidad: (p) => !universidades.length || universidades.includes(String(p.student.university.id)),
-    compat: (p) => !compat || p.match >= Number(compat),
-    texto: (p) => !texto || `${p.student.name} ${p.student.career.name}`.toLowerCase().includes(texto),
+    texto: ({ oferta }) => !texto || oferta.title.toLowerCase().includes(texto),
+    estado: ({ oferta }) => (estados.length ? estados.includes(oferta.status) : oferta.status !== 'closed'),
+    tipo: ({ oferta }) => !tipos.length || tipos.includes(oferta.type.name),
   }
-  // Para los conteos de cada faceta se aplican los demás filtros, pero no el suyo.
-  const conFiltros = (excepto) => todas.filter((p) => Object.entries(pasa).every(([k, f]) => k === excepto || f(p)))
-  const lista = conFiltros(null)
-  const contar = (excepto, clave) => conFiltros(excepto).reduce((c, p) => ({ ...c, [clave(p)]: (c[clave(p)] ?? 0) + 1 }), {})
-
-  const porEstado = contar('estado', (p) => p.state)
-  const porOferta = contar('oferta', (p) => String(p.offer.id))
-  const porUniversidad = contar('universidad', (p) => String(p.student.university.id))
-  // Catálogo completo más las de los candidatos (por si el catálogo no cargó).
-  const universidadesDisponibles = [...new Map([
-    ...catalogoUniversidades.map((u) => [String(u.id), u]),
-    ...todas.map((p) => [String(p.student.university.id), p.student.university]),
-  ]).entries()].sort(([, a], [, b]) => nombreUniversidad(a).localeCompare(nombreUniversidad(b)))
-
+  const hayFiltros = Boolean(estados.length || tipos.length || texto)
+  // Los conteos de cada faceta aplican los demás filtros, no el suyo.
+  const conFiltros = (excepto) => grupos.filter((g) => Object.entries(pasa).every(([k, f]) => k === excepto || f(g)))
   const facetas = [
     {
-      clave: 'oferta', etiqueta: 'Oferta', valor: ofertaId, todas: 'Todas las ofertas', ancho: 280,
-      onChange: (v) => filtrosUrl.poner({ oferta: v }),
-      opciones: (verOfertas
-        ? opcionesOferta(ofertas, ofertaId)
-        : [...new Map(todas.map((p) => [String(p.offer.id), { value: String(p.offer.id), label: p.offer.title }])).values()]
-      ).map((o) => ({ ...o, conteo: porOferta[o.value] ?? 0 })),
-    },
-    {
       clave: 'estado', etiqueta: 'Estado', multiple: true, valor: estados,
-      onChange: (v) => filtrosUrl.poner({ estado: v }),
-      opciones: ESTADOS.map((e) => ({ value: e, label: ESTADOS_POSTULACION[e].texto, conteo: porEstado[e] ?? 0 })),
+      onChange: (v) => filtrosUrl.poner({ estadoOferta: v }),
+      opciones: ESTADOS.map((e) => ({ value: e, label: ESTADOS_OFERTA[e].texto, conteo: conFiltros('estado').filter((g) => g.oferta.status === e).length })),
     },
     {
-      clave: 'universidad', etiqueta: 'Universidad', multiple: true, valor: universidades,
-      onChange: (v) => filtrosUrl.poner({ universidad: v }),
-      opciones: universidadesDisponibles.map(([id, u]) => ({ value: id, label: nombreUniversidad(u), conteo: porUniversidad[id] ?? 0 })),
-    },
-    {
-      clave: 'compat', etiqueta: 'Compatibilidad', valor: compat, todas: 'Cualquiera',
-      onChange: (v) => filtrosUrl.poner({ compat: v }),
-      opciones: COMPATIBILIDAD,
+      clave: 'tipo', etiqueta: 'Tipo', multiple: true, valor: tipos,
+      onChange: (v) => filtrosUrl.poner({ tipo: v }),
+      opciones: TIPOS.map((t) => ({ value: t, label: textoTipo(t), conteo: conFiltros('tipo').filter((g) => g.oferta.type.name === t).length })),
     },
   ]
+
+  // Sin filtros y con grupos, lo único que puede faltar son las cerradas, ocultas por defecto.
+  const vacio = grupos.length === 0
+    ? { titulo: 'Aún no tienes candidatos', texto: 'Cuando publiques una oferta aparecerá aquí, con los estudiantes que postulen a ella.' }
+    : hayFiltros
+      ? { titulo: 'Sin ofertas con estos filtros', texto: 'Prueba quitando algún filtro. Las ofertas cerradas se ven marcando "Cerrada" en Estado.' }
+      : { titulo: 'No tienes ofertas abiertas', texto: 'Para ver los candidatos de las cerradas, marca "Cerrada" en el filtro Estado.' }
 
   return (
     <section className="empresa-vista">
       {error && <Alert type="error" showIcon closable title={error} onClose={() => setError('')} />}
 
-      {/* Ordenados de mayor a menor compatibilidad (lo hace el backend). */}
-      <ListaUnificada
-        items={lista}
-        clave={`${ofertaId}|${estados}|${universidades}|${compat}|${texto}`}
-        cargando={postulaciones === null}
-        unidad={['candidato', 'candidatos']}
-        filtros={(
-          <BarraFiltros
-            busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar estudiante o carrera...' }}
-            facetas={facetas}
-            onLimpiar={() => {
-              filtrosUrl.poner({ oferta: '', estado: [], universidad: [], compat: '' })
-              setBusqueda('')
-            }}
-          />
-        )}
-        fila={(p) => <FilaCandidato postulacion={p} onAbrir={setAbierta} />}
-        vacio={(
-          <EstadoVacio
-            Icono={IconPerfil}
-            titulo={todas.length === 0 ? 'Aún no tienes candidatos' : 'Sin candidatos con estos filtros'}
-            texto={todas.length === 0
-              ? 'Cuando los estudiantes postulen a tus ofertas publicadas, aparecerán aquí con su compatibilidad.'
-              : 'Prueba quitando algún filtro.'}
-          />
-        )}
-      />
+      {abiertaOferta ? (
+        <CandidatosOferta
+          key={abiertaOferta.id}
+          oferta={abiertaOferta.oferta}
+          datos={datosOferta(abiertaOferta.oferta)}
+          postulaciones={abiertaOferta.postulaciones}
+          onAbrir={setAbierta}
+          onVolver={() => filtrosUrl.poner({ oferta: '', ...SIN_FILTROS_PANEL }, { historial: true })}
+        />
+      ) : (
+        <ListaUnificada
+          key="ofertas"
+          items={cargando ? [] : conFiltros(null)}
+          clave={`${estados}|${tipos}|${texto}`}
+          cargando={cargando}
+          unidad={['oferta', 'ofertas']}
+          filtros={(
+            <BarraFiltros
+              busqueda={{ valor: busqueda, onChange: setBusqueda, placeholder: 'Buscar oferta...' }}
+              facetas={facetas}
+              onLimpiar={() => {
+                filtrosUrl.poner({ estadoOferta: [], tipo: [] })
+                setBusqueda('')
+              }}
+            />
+          )}
+          fila={(g) => (
+            <FilaOferta
+              oferta={g.oferta}
+              candidatos={g.candidatos}
+              sinRevisar={g.sinRevisar}
+              onAbrir={() => filtrosUrl.poner({ ...SIN_FILTROS_PANEL, oferta: String(g.id) }, { historial: true })}
+            />
+          )}
+          vacio={(
+            <EstadoVacio
+              Icono={IconPerfil}
+              {...vacio}
+            />
+          )}
+        />
+      )}
 
       <DetalleCandidato id={abierta} onCerrar={() => setAbierta(null)} onCambio={alCambiar} />
     </section>

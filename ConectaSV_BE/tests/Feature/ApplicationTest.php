@@ -225,6 +225,7 @@ class ApplicationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.state', 'pending')
             ->assertJsonPath('data.0.match', 50)
+            ->assertJsonPath('data.0.offer.status', 'published')
             ->assertJsonPath('data.0.student.email', null)
             ->assertJsonPath('meta.counts.pending', 1);
 

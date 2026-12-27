@@ -7,6 +7,7 @@ use App\Http\Requests\Company\UpdateApplicationStatusRequest;
 use App\Http\Resources\CompanyApplicationResource;
 use App\Models\Application;
 use App\Models\ApplicationState;
+use App\Models\Offer;
 use App\Notifications\ApplicationStatusNotification;
 use App\Notifications\InterviewNotification;
 use App\Support\ApplicationFlow;
@@ -38,6 +39,7 @@ class ApplicationController extends Controller
             'state' => ['nullable', Rule::in([...array_values(Application::STATE_KEYS), 'all'])],
         ]);
         $companyId = $this->companyId($request);
+        Offer::closeExpired($companyId); // Candidatos oculta las ofertas cerradas: el estado debe estar al día
         $stateName = array_search($request->input('state'), Application::STATE_KEYS, true);
 
         $base = Application::query()
@@ -125,7 +127,7 @@ class ApplicationController extends Controller
     {
         return [
             'state', 'decider', 'interviews',
-            'offer' => fn ($q) => $q->withApplicationCounts()->with(['type', 'tags:id']),
+            'offer' => fn ($q) => $q->withApplicationCounts()->with(['type', 'status', 'tags:id']),
             'studentProfile' => fn ($q) => $q->with(['user', 'university', 'career', 'tags']),
         ];
     }
