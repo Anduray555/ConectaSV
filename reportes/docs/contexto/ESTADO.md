@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-27 (PC de escritorio: cambios en las pantallas de empresa, pendiente de commit)
+**Última actualización:** 2026-12-27 (PC de escritorio: cambios en las pantallas de empresa, en commit 63d5c6a)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -185,7 +185,7 @@ dos roles con cuentas `tmp-*` (ya borradas).
 - Se borraron, con permiso del usuario, los 4 registros de bitácora de prueba que había en esta PC.
 - **En la laptop:** `git pull`, `composer install` (dompdf) y `php artisan migrate` (3 migraciones).
 
-## Sesión 2026-12-27, PC de escritorio: pantallas de empresa (pendiente de commit)
+## Sesión 2026-12-27, PC de escritorio: pantallas de empresa (en commit 63d5c6a)
 
 Reglas en [DECISIONES.md › Frontend](DECISIONES.md#frontend) y [Calendario](DECISIONES.md#calendario).
 Verificado: **183 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el navegador con cuentas
