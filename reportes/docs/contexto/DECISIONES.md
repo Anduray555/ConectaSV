@@ -129,7 +129,14 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
   componente `BarraFiltros` en Candidatos, Entrevistas, Mis Ofertas y
   Documentos SS. Buscador + un botón por faceta que abre su lista con conteos + fila "Filtros
   activos" con ✕ y "Limpiar todo". Facetas en la URL (`useFiltrosUrl`); el buscador no.
-  - Candidatos: buscador (nombre o carrera), oferta, estado (varios; sin elegir = todos menos
+  - **Candidatos agrupados por oferta** (2026-12-27): la pantalla lista las ofertas (sin borradores,
+    publicadas primero) con su número de candidatos y cuántos están sin revisar; clic en una abre su
+    panel de candidatos en la misma pantalla (`?oferta=`, "← Volver a las ofertas" o Atrás). Excepción
+    a "clic en la fila = modal": el modal queda para el detalle del candidato. Filtros de la lista:
+    buscador por título, estado y tipo; los de abajo van dentro del panel. Sin elegir estado no se
+    muestran las cerradas (se ven marcando "Cerrada"). Sin "Ver ofertas" se listan solo las ofertas
+    con postulaciones, sin fecha.
+  - Candidatos: buscador (nombre o carrera), estado (varios; sin elegir = todos menos
     retirados), universidad (varias; salen todas las registradas, con 0 si no hay candidatos) y
     compatibilidad mínima (50/70/80/100 %).
   - Entrevistas: buscador, oferta y situación (varias). Mis Ofertas: buscador por título, estado,
@@ -140,6 +147,10 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
     (Usuarios: buscador + rol + estado; Empresas: buscador + estado; Soporte: buscador + estado +
     usuario). En admin el buscador consulta al servidor tras 350 ms sin escribir.
   - Sin barra: Mensajes (solo un buscador dentro de la lista de chats) y Catálogos del admin.
+- **Roles** (Equipo y detalle de empresa del admin, 2026-12-27): la pantalla ocupa el alto disponible y
+  solo se desplaza la matriz "Permisos por pantalla", con su encabezado fijo; el nombre del rol y Guardar
+  quedan siempre a la vista. En ventanas de 1000 px o menos (una columna) o muy bajas sigue además el
+  scroll de la página; el encabezado de la matriz queda fijo en cualquier ancho.
 - **Paginación de todas las listas** (2026-12-15): se adapta al alto de la pantalla (las filas que
   caben sin scroll, contando la paginación), va solo abajo y se oculta si todo cabe en una página.
   Se recalcula al cambiar el tamaño de la ventana; vuelve a la página 1 al cambiar un filtro.
@@ -182,6 +193,9 @@ funciones/Roles.md" (entregada el 2026-12-14). Decisiones tomadas con él ese d�
 
 - **2026-12-15:** pantalla "Calendario" en el menú de los tres roles (mes o año + agenda del día) y
   una versión pequeña en Inicio, Dashboard de empresa y Panel admin.
+- **2026-12-27:** el calendario ocupa justo el alto de la pantalla, sin scroll de la página, en los tres
+  roles (menos en celular). Los días se achican con la ventana (dos eventos por día o uno, y "+N") y con
+  muchos eventos solo se desplaza la agenda del día.
 - **Solo eventos automáticos** (sin eventos personales ni "Agendar evento"): entrevistas, cierre de
   postulaciones, inicio y fin de ofertas.
   - Estudiante: sus entrevistas no canceladas; la fecha límite de las ofertas a las que postuló

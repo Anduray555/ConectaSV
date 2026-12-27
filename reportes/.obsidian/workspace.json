@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Allan Anduray-Registro de horas 07-12-2026.md",
+                "file": "docs/GUIA_TECNICA.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Allan Anduray-Registro de horas 07-12-2026"
+              "title": "GUIA_TECNICA"
             }
           }
         ]
@@ -190,12 +190,17 @@
   },
   "active": "8e2fcb97066915a3",
   "lastOpenFiles": [
+    "Allan Anduray-Registro de horas 07-12-2026.md",
+    "docs/contexto/ESTADO.md",
+    "docs/contexto/DECISIONES.md",
+    "docs/GUIA_TECNICA.md",
+    "docs/contexto",
+    "docs",
     "Allan Anduray-Registro de horas 08 al 16-12-2026.md",
     "Allan Anduray-Registro de horas 08 al 15-12-2026.md",
     "Allan Anduray-Registro de horas 08 al 15-12-2026.md.tmp.23764.a60660880d45",
     "Allan Anduray-Registro de horas 09 al 15-12-2026.md",
     "Allan Anduray-Registro de horas 10 al 15-12-2026.md",
-    "Allan Anduray-Registro de horas 07-12-2026.md",
     "Allan Anduray-Registro de horas 30-11 al 03-12-2026.md"
   ]
 }

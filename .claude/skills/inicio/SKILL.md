@@ -1,12 +1,12 @@
 ---
 name: inicio
-description: Inicio de sesión de ConectaSV. Trae lo último de GitHub, lee el estado del proyecto (docs/contexto), levanta backend y frontend, y propone con qué seguir. Úsalo cuando el usuario escriba /inicio o abra un chat nuevo preguntando en qué íbamos.
+description: Inicio de sesión de ConectaSV. Trae lo último de GitHub, lee el estado del proyecto (reportes/docs/contexto), levanta backend y frontend, y propone con qué seguir. Úsalo cuando el usuario escriba /inicio o abra un chat nuevo preguntando en qué íbamos.
 ---
 
 # Inicio de sesión
 
 El usuario abre un chat nuevo en cada sesión y trabaja en dos equipos (PC de escritorio y laptop).
-El contexto viaja con git en `docs/contexto/`. Responder en español.
+El contexto viaja con git en `reportes/docs/contexto/`. Responder en español.
 
 ## 1. Traer lo último
 
@@ -21,8 +21,8 @@ Desde la raíz del repo:
 
 ## 2. Leer el contexto
 
-- `docs/contexto/ESTADO.md`: dónde quedamos, qué falta y el orden de los siguientes pasos.
-- `docs/contexto/DECISIONES.md`: solo las secciones del tema que toque hoy.
+- `reportes/docs/contexto/ESTADO.md`: dónde quedamos, qué falta y el orden de los siguientes pasos.
+- `reportes/docs/contexto/DECISIONES.md`: solo las secciones del tema que toque hoy.
 - Fíjate en el equipo de "Última actualización". Si fue en el otro equipo y el trabajo siguiente
   depende de la base de datos, recordar que la BD de este equipo es otra (puede faltar
   `php artisan migrate` o datos de demo).

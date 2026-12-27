@@ -1,6 +1,6 @@
 ---
 name: cierre
-description: Cierre de sesión de ConectaSV. Actualiza docs/contexto (estado y decisiones), verifica, ofrece commit y push para que el otro equipo tenga todo, y apaga backend y frontend. Úsalo cuando el usuario escriba /cierre o diga que termina la sesión.
+description: Cierre de sesión de ConectaSV. Actualiza reportes/docs/contexto (estado y decisiones), verifica, ofrece commit y push para que el otro equipo tenga todo, y apaga backend y frontend. Úsalo cuando el usuario escriba /cierre o diga que termina la sesión.
 ---
 
 # Cierre de sesión
@@ -17,7 +17,7 @@ Lo que no se sube a GitHub no llega al otro equipo. Responder en español.
   (en `ConectaSV_BE`) y `pnpm lint` + `pnpm build` (en `ConectaSV_FE`). Anotar el resultado real;
   nunca decir que algo pasa sin haberlo visto.
 
-## 2. Actualizar `docs/contexto/`
+## 2. Actualizar `reportes/docs/contexto/`
 
 **`ESTADO.md`** (reescribir, no solo agregar):
 - "Última actualización": fecha AAAA-MM-DD y equipo. Si no sabes en qué equipo estás, pregunta.
@@ -38,11 +38,11 @@ un comando nuevo. El estado del trabajo NO va ahí.
 ## 4. Memoria local
 
 Si el usuario mostró una preferencia nueva sobre **cómo** trabajar, guardarla en la memoria local
-(nota `forma-de-trabajo`). Lo del proyecto va en `docs/contexto/`, no en la memoria.
+(nota `forma-de-trabajo`). Lo del proyecto va en `reportes/docs/contexto/`, no en la memoria.
 
 ## 5. Commit y push
 
-- Mostrar qué se subiría (código + `docs/contexto/`) y proponer un mensaje en español al estilo del
+- Mostrar qué se subiría (código + `reportes/docs/contexto/`) y proponer un mensaje en español al estilo del
   historial. **Esperar el sí del usuario** antes de hacer commit y antes de hacer push.
 - Si el usuario no quiere commitear el código todavía, avisarle que el otro equipo no tendrá ni el
   código ni el contexto actualizado hasta que lo suba.

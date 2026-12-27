@@ -4,18 +4,19 @@ Plataforma que conecta estudiantes universitarios de El Salvador con empresas: e
 profesionales y servicio social (horas sociales). Proyecto académico con revisiones periódicas.
 
 - **Idioma:** el usuario escribe en español; responder en español. Textos de la UI en español.
-- **Estado del trabajo y decisiones de producto:** en [`docs/contexto/ESTADO.md`](docs/contexto/ESTADO.md)
-  y [`docs/contexto/DECISIONES.md`](docs/contexto/DECISIONES.md). Leerlos antes de proponer trabajo.
+- **Estado del trabajo y decisiones de producto:** en [`reportes/docs/contexto/ESTADO.md`](reportes/docs/contexto/ESTADO.md)
+  y [`reportes/docs/contexto/DECISIONES.md`](reportes/docs/contexto/DECISIONES.md). Leerlos antes de proponer trabajo.
 - **Sesiones:** el usuario abre un chat nuevo por sesión y trabaja en dos equipos (PC de escritorio y
   laptop). Empieza con `/inicio` (git pull + leer el contexto) y termina con `/cierre` (actualizar
-  `docs/contexto/` + commit y push). Lo que no está en GitHub no llega al otro equipo.
+  `reportes/docs/contexto/` + commit y push). Lo que no está en GitHub no llega al otro equipo.
 
 ## Estructura
 
 ```
 ConectaSV_BE/   Laravel 12 (API REST, Sanctum, PostgreSQL en desarrollo, SQLite en memoria en tests)
 ConectaSV_FE/   React 19 + Vite 8 + Ant Design 6 + axios + react-router 7 (pnpm, Node 24)
-reportes/       Reportes de avance que entrega el usuario
+reportes/       Reportes de avance que entrega el usuario (es su bóveda de Obsidian)
+reportes/docs/  Contexto entre sesiones (contexto/) y GUIA_TECNICA.md
 "Detalles que debo de cambiar para e.md"   Lista de cambios pedidos por los revisores
 ```
 

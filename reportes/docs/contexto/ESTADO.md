@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-21 (PC de escritorio: Seguimiento, partes 2 y 3, en commit c0fe300)
+**Última actualización:** 2026-12-27 (PC de escritorio: cambios en las pantallas de empresa, pendiente de commit)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -30,7 +30,7 @@
 - **Datos demo** (ed7898f): `php artisan db:seed --class=DemoSeeder` con `DEMO_PASSWORD` en el `.env`.
   Cuentas protagonistas y detalle en el docblock de `database/seeders/DemoSeeder.php`
   (sofia.ramirez@ues.demo, diego.hernandez@udb.demo, carlos.mendez@novatech.demo...).
-- Contexto entre sesiones: `CLAUDE.md`, `docs/contexto/`, `/inicio` y `/cierre` (1e7e6f9).
+- Contexto entre sesiones: `CLAUDE.md`, `reportes/docs/contexto/`, `/inicio` y `/cierre` (1e7e6f9).
 - **Fase 0 de la revisión del 2026-12-09** (commit del cierre del 2026-12-14):
   - Barra lateral colapsable en los 3 roles: botón "Ocultar menú", solo iconos centrados con
     Tooltip, preferencia en `localStorage.sidebarColapsada`. En móvil no aplica.
@@ -185,6 +185,23 @@ dos roles con cuentas `tmp-*` (ya borradas).
 - Se borraron, con permiso del usuario, los 4 registros de bitácora de prueba que había en esta PC.
 - **En la laptop:** `git pull`, `composer install` (dompdf) y `php artisan migrate` (3 migraciones).
 
+## Sesión 2026-12-27, PC de escritorio: pantallas de empresa (pendiente de commit)
+
+Reglas en [DECISIONES.md › Frontend](DECISIONES.md#frontend) y [Calendario](DECISIONES.md#calendario).
+Verificado: **183 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el navegador con cuentas
+`tmp-*` (ya borradas).
+
+- **`docs/` se movió a `reportes/docs/`** (el usuario lo lee en Obsidian): contexto y la nueva
+  `GUIA_TECNICA.md`. `CLAUDE.md`, `/inicio` y `/cierre` ya usan esa ruta.
+- **Candidatos por oferta:** la pantalla lista las ofertas y cada una abre su panel de candidatos
+  (`CandidatosEmpresa.jsx` y `CandidatosOferta.jsx`). Las cerradas no salen por defecto. El backend manda
+  `offer.status` en cada postulación y cierra las vencidas al listar. `useFiltrosUrl().poner` acepta
+  `{ historial: true }` para que Atrás deshaga el cambio.
+- **Equipo › Roles** (también en el admin): el scroll va dentro de "Permisos por pantalla", con el
+  encabezado de la tabla fijo.
+- **Calendario** (los tres roles): ocupa el alto de la pantalla, sin scroll de la página.
+- **En la laptop:** solo `git pull` (sin migraciones ni dependencias nuevas).
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -198,6 +215,10 @@ dos roles con cuentas `tmp-*` (ya borradas).
   poner `DEMO_PASSWORD` y volver a correr el seeder.
 
 ## Siguientes pasos (en orden)
+
+**Primero:** el usuario está pidiendo cambios en las pantallas de empresa, una por una (desde el
+2026-12-27; van Candidatos, Equipo › Roles y Calendario). Preguntar si sigue con otra pantalla antes de
+pasar al paso 8.
 
 Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Obsidian
 "Apuntes Darunay/ConectaSV/Revisiones/Revisión 9-12-2026.md").
@@ -214,9 +235,12 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
    Trabajo a medias).
 
 **Fase 3, servicio social:**
-8. **Siguiente.** Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
+8. **Siguiente bloque.** Proyecto y documentos SS: solo la empresa edita el proyecto y sube adjuntos; documentos
    generados desde plantillas HTML con los datos de la plataforma, avisando qué campo falta;
-   formato propio del estudiante si la universidad no acepta el modelo. Requiere preguntas antes.
+   formato propio del estudiante si la universidad no acepta el modelo. Requiere respuestas antes
+   (preguntado el 2026-12-27, sin contestar): qué documentos generar y ejemplos reales; qué datos lleva el
+   proyecto además de los de la oferta; quién genera cada documento y cuáles llevan firma o aprobación; y
+   si el estudiante sube su formato vacío o ya lleno.
 
 **Fase 4, transversal:**
 9. Notificaciones (entrevistas pendientes, cambios de estado), junto con el correo en cola.
@@ -260,9 +284,9 @@ De la fase 0, sin respuesta del usuario:
 
 ## Referencias
 
-- Cambios pedidos por los revisores: [`Detalles que debo de cambiar para e.md`](../../Detalles%20que%20debo%20de%20cambiar%20para%20e.md)
+- Cambios pedidos por los revisores: [`Detalles que debo de cambiar para e.md`](../../../Detalles%20que%20debo%20de%20cambiar%20para%20e.md)
   y la nota de Obsidian "Apuntes Darunay/ConectaSV/Revisión 4-12-2026.md". Ya resueltos: enlace de
   entrevista, intereses al registrarse, Explorar ordenado por intereses y compatibilidad, ocultar
   "Documentos SS" a quien no busca horas sociales.
 - Diagramas de flujo por rol y BD preliminar: Claude Doc "Diagramas de flujo por rol — ConectaSV".
-- Reportes de avance y registros de horas: [`reportes/`](../../reportes/).
+- Reportes de avance y registros de horas: [`reportes/`](../../).

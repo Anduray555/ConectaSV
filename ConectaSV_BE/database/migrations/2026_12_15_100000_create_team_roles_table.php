@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Roles internos de cada empresa (especificación del 2026-12-14, ver docs/contexto/DECISIONES.md).
+ * Roles internos de cada empresa (especificación del 2026-12-14, ver reportes/docs/contexto/DECISIONES.md).
  *
  * - company_roles sigue siendo el rol GLOBAL de la cuenta: owner o member. "recruiter" pasa a
  *   llamarse "member": los reclutadores que ya existían quedan como Miembro (sin rol interno)
