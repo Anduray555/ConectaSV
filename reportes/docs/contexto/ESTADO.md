@@ -202,7 +202,7 @@ Verificado: **183 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el 
 - **Calendario** (los tres roles): ocupa el alto de la pantalla, sin scroll de la página.
 - **En la laptop:** solo `git pull` (sin migraciones ni dependencias nuevas).
 
-## Sesión 2026-12-28, PC de escritorio: Mensajes (pendiente de commit)
+## Sesión 2026-12-28, PC de escritorio: Mensajes (en commit ed9721f)
 
 Reglas en [DECISIONES.md › Mensajes](DECISIONES.md#mensajes); explicación completa en
 [GUIA_TECNICA.md › 9.5](../GUIA_TECNICA.md#95-mensajes). Verificado: **200 tests** pasan (`ConversationTest` nuevo),
@@ -223,7 +223,7 @@ vivo, contador, "Visto", historial largo, chat cerrado, celular y Reverb apagado
   `.env` del backend `BROADCAST_CONNECTION=reverb` y las líneas `REVERB_*` de `.env.example` (el secreto, cualquier texto
   largo al azar). Luego levantar `reverb` junto con los otros servidores.
 
-## Sesión 2026-12-29, PC de escritorio (pendiente de commit)
+## Sesión 2026-12-29, PC de escritorio (en commit ed9721f)
 
 Verificado al cierre: **200 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el navegador con cuentas `tmp-*`
 (ya borradas), también en celular y con un rol de solo lectura.
