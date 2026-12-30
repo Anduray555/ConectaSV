@@ -12,9 +12,11 @@ use App\Models\Interview;
 use App\Notifications\ApplicationStatusNotification;
 use App\Notifications\InterviewNotification;
 use App\Support\ApplicationFlow;
+use App\Support\Inbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -31,7 +33,9 @@ use Illuminate\Validation\Rule;
  *     vuelve a "En revisión" y sale de la etapa de entrevistas (pedido del usuario el 2026-12-15);
  *     la siguiente se agenda otra vez desde Candidatos. Si ya tuvo una realizada, queda "En proceso".
  *   - Agendar otra, seleccionar y rechazar desde aquí solo con la postulación en Entrevista o En proceso.
- *   - Al estudiante le llega un correo al agendar, reprogramar o cancelar.
+ *   - Al estudiante le llega un correo y un mensaje en el chat al agendar, reprogramar o cancelar.
+ *     El mensaje sale a nombre de quien lo hace, aunque su rol no tenga "Enviar mensajes", y se
+ *     guarda junto con el cambio: o quedan los dos o ninguno.
  */
 class InterviewController extends Controller
 {
@@ -110,12 +114,17 @@ class InterviewController extends Controller
             return response()->json(['message' => $error], 409);
         }
 
-        $interview->update([...$request->interviewData(), 'times_rescheduled' => $interview->times_rescheduled + 1]);
+        DB::transaction(function () use ($request, $interview) {
+            $before = $interview->scheduled_at->copy();
+            $interview->update([...$request->interviewData(), 'times_rescheduled' => $interview->times_rescheduled + 1]);
 
-        // Una postulación "En proceso" que vuelve a tener una entrevista por delante regresa a "Entrevista".
-        if ($interview->application->hasState(ApplicationState::IN_PROCESS)) {
-            $interview->application->update(['application_state_id' => ApplicationState::idOf(ApplicationState::INTERVIEW)]);
-        }
+            // Una postulación "En proceso" que vuelve a tener una entrevista por delante regresa a "Entrevista".
+            if ($interview->application->hasState(ApplicationState::IN_PROCESS)) {
+                $interview->application->update(['application_state_id' => ApplicationState::idOf(ApplicationState::INTERVIEW)]);
+            }
+
+            Inbox::of($request->user())->send($interview->application, $interview->rescheduledMessage($before));
+        });
 
         $this->notify($interview, InterviewNotification::RESCHEDULED);
 
@@ -133,16 +142,20 @@ class InterviewController extends Controller
         }
 
         $reason = trim($data['reason'] ?? '');
-        $interview->update(['cancelled_at' => now(), 'cancel_reason' => $reason === '' ? null : $reason]);
+        DB::transaction(function () use ($request, $interview, $reason) {
+            $interview->update(['cancelled_at' => now(), 'cancel_reason' => $reason === '' ? null : $reason]);
 
-        $application = $interview->application;
-        if (! $application->interviews()->active()->exists()) {
-            // Sin ninguna otra entrevista: vuelve a "En revisión", como antes de invitarlo.
-            $application->update(['application_state_id' => ApplicationState::idOf(ApplicationState::REVIEWING)]);
-        } else {
-            // Si ya tuvo otra realizada y no le queda ninguna pendiente, pasa a "En proceso".
-            Application::markInProcess();
-        }
+            $application = $interview->application;
+            if (! $application->interviews()->active()->exists()) {
+                // Sin ninguna otra entrevista: vuelve a "En revisión", como antes de invitarlo.
+                $application->update(['application_state_id' => ApplicationState::idOf(ApplicationState::REVIEWING)]);
+            } else {
+                // Si ya tuvo otra realizada y no le queda ninguna pendiente, pasa a "En proceso".
+                Application::markInProcess();
+            }
+
+            Inbox::of($request->user())->send($application, $interview->cancelledMessage());
+        });
 
         $this->notify($interview, InterviewNotification::CANCELLED);
 

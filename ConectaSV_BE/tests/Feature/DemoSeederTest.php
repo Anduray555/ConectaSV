@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Application;
 use App\Models\Company;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\User;
 use Database\Seeders\CareerSeeder;
@@ -62,6 +63,7 @@ class DemoSeederTest extends TestCase
         $this->assertSame(5, Company::count());
         $this->assertSame(12, Offer::count());
         $this->assertSame(22, Application::count());
+        $this->assertSame(1, Conversation::count());
         $this->assertSame(1, Company::where('status', Company::PENDING)->count());
 
         // Las cuentas protagonistas pueden iniciar sesión con DEMO_PASSWORD.

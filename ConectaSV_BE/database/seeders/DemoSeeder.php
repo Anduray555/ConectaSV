@@ -8,6 +8,7 @@ use App\Models\CandidateNote;
 use App\Models\Career;
 use App\Models\Company;
 use App\Models\CompanyRole;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\OfferStatus;
 use App\Models\OfferType;
@@ -360,6 +361,13 @@ class DemoSeeder extends Seeder
             ['web_junior', 'sofia.ramirez@ues.demo', ApplicationState::INTERVIEW, 6, [
                 'cover_letter' => 'Hola, me encanta el desarrollo web y he trabajado con React y Laravel en proyectos de la universidad. Me gustaría aportar y aprender con su equipo.',
                 'decided_by' => 'gabriela.flores@novatech.demo',
+                // Chat: [autor, texto, hace cuántas horas]. La última respuesta de Sofía queda sin leer.
+                'messages' => [
+                    ['gabriela.flores@novatech.demo', 'Hola, Sofía. Gracias por tu tiempo en la entrevista. ¿Podrías venir a nuestras oficinas para conocer al jefe del área?', 30],
+                    ['sofia.ramirez@ues.demo', '¡Hola! Claro que sí, con mucho gusto.', 28],
+                    ['gabriela.flores@novatech.demo', 'Perfecto, ya te agendé la entrevista presencial. Trae tu DUI para registrarte en la recepción.', 27],
+                    ['sofia.ramirez@ues.demo', 'Muchas gracias. ¿Hay parqueo para visitantes en el edificio?', 2],
+                ],
                 // Ya pasó la de RR. HH. y tiene otra, presencial, con el jefe del área.
                 'interviews' => [
                     [$virtual(-3, 10, 'https://meet.google.com/abc-defg-hij', 'Ten a mano tu portafolio o repositorio de GitHub. La entrevista dura unos 30 minutos.'), 'gabriela.flores@novatech.demo'],
@@ -442,7 +450,8 @@ class DemoSeeder extends Seeder
             $decider = isset($extra['decided_by']) ? $this->users[$extra['decided_by']]->id : null;
             $interviews = $extra['interviews'] ?? [];
             $notes = $extra['notes'] ?? [];
-            unset($extra['decided_by'], $extra['interviews'], $extra['notes']);
+            $messages = $extra['messages'] ?? [];
+            unset($extra['decided_by'], $extra['interviews'], $extra['notes'], $extra['messages']);
             $decided = in_array($state, [ApplicationState::SELECTED, ApplicationState::REJECTED, ...Application::INTERVIEW_STAGE], true);
 
             $application = Application::create([
@@ -469,7 +478,28 @@ class DemoSeeder extends Seeder
                     'rating' => $rating,
                 ]);
             }
+            if ($messages) {
+                $this->conversation($application, $messages);
+            }
         }
+    }
+
+    private function conversation(Application $application, array $messages): void
+    {
+        $conversation = Conversation::create(['application_id' => $application->id]);
+        foreach ($messages as [$email, $body, $hoursAgo]) {
+            $sender = $this->users[$email];
+            $message = $conversation->messages()->make([
+                'sender_id' => $sender->id,
+                'from_company' => $sender->id !== $application->studentProfile->user_id,
+                'body' => $body,
+            ]);
+            $message->created_at = now()->subHours($hoursAgo);
+            $message->save();
+            // Quien escribe ya leyó lo anterior.
+            $conversation->reads()->updateOrCreate(['user_id' => $sender->id], ['last_read_message_id' => $message->id]);
+        }
+        $conversation->update(['last_message_at' => $message->created_at]);
     }
 
     // ── Ayudantes ────────────────────────────────────────────────

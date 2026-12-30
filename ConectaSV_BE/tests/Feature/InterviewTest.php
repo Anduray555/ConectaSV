@@ -137,6 +137,75 @@ class InterviewTest extends TestCase
         return $id;
     }
 
+    // ── Mensaje en el chat ───────────────────────────────────────
+
+    public function test_scheduling_sends_the_interview_details_to_the_chat(): void
+    {
+        $this->travelTo('2026-12-28 12:00:00');
+        $student = $this->student();
+        $id = $this->apply($student, $this->offer());
+        // Puede invitar, pero no escribir en Mensajes: la invitación sale igual.
+        $recruiter = $this->member('rita@empresa.sv', [P::APPLICATIONS_MANAGE, P::INTERVIEWS_MANAGE]);
+
+        $this->as($recruiter)->patchJson("/api/company/applications/{$id}/status", [
+            'state' => 'interview', ...$this->interviewData(3, ['scheduled_at' => '2027-01-05T02:30:00Z', 'notes' => 'Ten a mano tu portafolio.']),
+        ])->assertOk();
+        $this->as($recruiter)->postJson("/api/company/interviews/applications/{$id}", [
+            'modality' => 'presencial', 'location' => 'Torre Futura, nivel 8', 'scheduled_at' => '2027-01-08T16:00:00Z',
+        ])->assertSuccessful();
+
+        $chat = $this->as($student)->getJson('/api/student/conversations')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.unread', 2)->json('data.0');
+        $messages = $this->getJson("/api/student/conversations/{$chat['id']}")->assertOk()
+            ->assertJsonPath('data.messages.0.sender', 'Rita Prueba')->json('data.messages.*.body');
+
+        // Las 02:30 UTC del 5 son las 8:30 PM del 4 en El Salvador.
+        $this->assertSame("Te invitamos a una entrevista para «Desarrollador Junior».\nFecha: lunes 4 de enero de 2027\nHora: 08:30 PM (hora de El Salvador)\nModalidad: virtual\nEnlace: https://meet.example.com/abc\nNota: Ten a mano tu portafolio.", $messages[0]);
+        $this->assertStringContainsString("Modalidad: presencial\nLugar: Torre Futura, nivel 8", $messages[1]);
+        $this->assertStringNotContainsString('Nota:', $messages[1]);
+    }
+
+    public function test_rescheduling_and_cancelling_send_a_message_to_the_chat(): void
+    {
+        $this->travelTo('2026-12-28 12:00:00');
+        $student = $this->student();
+        $id = $this->apply($student, $this->offer());
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", [
+            'state' => 'interview', ...$this->interviewData(3, ['scheduled_at' => '2027-01-05T02:30:00Z']),
+        ])->assertOk();
+        $interviewId = $this->getJson('/api/company/interviews')->json('data.0.id');
+        // Puede gestionar entrevistas, pero no escribir en Mensajes: el aviso sale igual.
+        $recruiter = $this->member('rita@empresa.sv', [P::INTERVIEWS_VIEW, P::INTERVIEWS_MANAGE]);
+
+        $in_person = ['modality' => 'presencial', 'location' => 'Torre Futura', 'scheduled_at' => '2027-01-08T16:00:00Z'];
+        $this->as($recruiter)->putJson("/api/company/interviews/{$interviewId}", $in_person)->assertOk();
+        // Misma fecha, otro lugar: no menciona fecha anterior.
+        $this->putJson("/api/company/interviews/{$interviewId}", [...$in_person, 'location' => 'Torre Quattro'])->assertOk();
+        $this->patchJson("/api/company/interviews/{$interviewId}/cancel", ['reason' => 'Se enfermó el entrevistador'])->assertOk();
+        // Un intento rechazado no escribe nada.
+        $this->patchJson("/api/company/interviews/{$interviewId}/cancel")->assertConflict();
+        $this->putJson("/api/company/interviews/{$interviewId}", $in_person)->assertConflict();
+
+        $chat = $this->as($student)->getJson('/api/student/conversations')->assertJsonPath('data.0.unread', 4)->json('data.0');
+        $messages = $this->getJson("/api/student/conversations/{$chat['id']}")->assertOk()
+            ->assertJsonPath('data.messages.1.sender', 'Rita Prueba')->json('data.messages.*.body');
+
+        $this->assertCount(4, $messages);
+        $this->assertSame("Cambiamos tu entrevista para «Desarrollador Junior». Estos son los datos nuevos:\nFecha: viernes 8 de enero de 2027\nHora: 10:00 AM (hora de El Salvador)\nModalidad: presencial\nLugar: Torre Futura\nFecha anterior: lunes 4 de enero de 2027, 08:30 PM (hora de El Salvador)", $messages[1]);
+        $this->assertStringContainsString('Lugar: Torre Quattro', $messages[2]);
+        $this->assertStringNotContainsString('Fecha anterior', $messages[2]);
+        $this->assertSame("Cancelamos tu entrevista para «Desarrollador Junior».\nEra el viernes 8 de enero de 2027, 10:00 AM (hora de El Salvador)\nMotivo: Se enfermó el entrevistador\nTu postulación sigue abierta; te avisaremos qué sigue.", $messages[3]);
+    }
+
+    public function test_a_failed_invitation_sends_no_message(): void
+    {
+        $id = $this->apply($this->student(), $this->offer());
+        $this->as($this->owner)->patchJson("/api/company/applications/{$id}/status", ['state' => 'rejected'])->assertOk();
+        $this->patchJson("/api/company/applications/{$id}/status", ['state' => 'interview', ...$this->interviewData()])->assertConflict();
+
+        $this->assertDatabaseCount('messages', 0);
+    }
+
     // ── Lista y estado "En proceso" ──────────────────────────────
 
     public function test_list_orders_upcoming_first_filters_and_counts(): void

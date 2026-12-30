@@ -11,6 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Tiempo real: autoriza los canales privados en /api/broadcasting/auth con la misma sesión que el resto de la API.
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']],
+    )
     ->withMiddleware(function (Middleware $middleware): void {
         // Autenticación de SPA de Sanctum: las peticiones que vienen del frontend (ver
         // sanctum.stateful) usan una sesión en cookie httpOnly con protección CSRF, en vez de

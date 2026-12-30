@@ -1,7 +1,7 @@
 # Guía técnica de ConectaSV
 
 Esta guía explica cómo está construido ConectaSV por dentro, para que puedas entenderlo y responder
-cuando te pregunten. Está escrita a partir del código y de la base de datos del **21 de diciembre de 2026**.
+cuando te pregunten. Está escrita a partir del código y de la base de datos del **28 de diciembre de 2026**.
 
 **Cómo usarla**
 
@@ -40,11 +40,11 @@ Si solo memorizas un párrafo, que sea ese. En números:
 
 | Qué | Cuánto |
 |---|---|
-| Tablas | 35: 31 del negocio y 4 técnicas de Laravel |
-| Migraciones (cambios a la base) | 43 |
-| Rutas de la API | 130 (56 de empresa, 32 de admin, 21 de estudiante y 21 comunes o públicas) |
-| Modelos | 27 |
-| Pruebas automáticas del backend | 183, todas pasan |
+| Tablas | 38: 34 del negocio y 4 técnicas de Laravel |
+| Migraciones (cambios a la base) | 44 |
+| Rutas de la API | 143 (63 de empresa, 32 de admin, 26 de estudiante y 22 comunes o públicas) |
+| Modelos | 30 |
+| Pruebas automáticas del backend | 200, todas pasan |
 
 ---
 
@@ -57,12 +57,14 @@ Si solo memorizas un párrafo, que sea ese. En números:
 | **Eloquent** | Backend (viene con Laravel) | Es el ORM: trabajas con objetos PHP en vez de escribir SQL |
 | **Sanctum** | Backend | Autenticación de la aplicación web con cookie |
 | **dompdf** | Backend | Genera los reportes en PDF |
+| **Reverb** | Backend | Servidor de WebSockets: avisa al instante de un mensaje nuevo |
 | **PHPUnit** | Backend | Pruebas automáticas |
 | **React 19** | Frontend | Construye la interfaz con componentes |
 | **Vite 8** | Frontend | Servidor de desarrollo y empaquetador para producción |
 | **React Router 7** | Frontend | Decide qué pantalla mostrar según la URL |
 | **Ant Design 6** | Frontend | Componentes listos: formularios, modales, avisos |
 | **axios** | Frontend | Hace las peticiones a la API |
+| **Laravel Echo + pusher-js** | Frontend | Escuchan los avisos de Reverb en el navegador |
 | **Mailpit** | Solo desarrollo | Atrapa los correos para verlos sin enviarlos de verdad |
 
 ### 2.1 Librerías por módulo
@@ -87,6 +89,7 @@ La tabla muestra lo **adicional** de cada módulo. La columna de Laravel no son 
 | **Calendario** | Ant Design: `Calendar`; **dayjs** (fechas) | – | `Carbon` |
 | **Seguimiento: bitácora** | Ant Design: `DatePicker`, `Upload`, `Progress`; **dayjs** | **dompdf** (PDF mensual) | `Storage` (evidencias), `Carbon` |
 | **Seguimiento: entregables y Gantt** | Ant Design: `DatePicker`, `Upload`, `Tooltip`; **dayjs** | **dompdf** (PDF por tarea) | `Storage` (entregas), `DB` |
+| **Mensajes** | Ant Design: `Input`, `Avatar`, `Skeleton`; **laravel-echo** y **pusher-js** (tiempo real) | **Reverb** (WebSockets) | `Broadcast` (canales y avisos), `DB` |
 | **Administración** | Ant Design: `Form`, `Tabs`, `Popconfirm`, `Descriptions` | – | `Password` y `Notification` (cuenta nueva), `DB` |
 | **Asistente (simulado)** | Ninguna: solo React | – | – |
 
@@ -138,6 +141,8 @@ flowchart LR
     U["Navegador<br/>React"] -->|"/api/..."| V["Vite<br/>localhost:5173"]
     V -->|reenvía| L["Laravel<br/>127.0.0.1:8000"]
     L -->|SQL| P[("PostgreSQL")]
+    V <-->|"WebSocket /app"| R["Reverb<br/>127.0.0.1:8080"]
+    L -->|avisos| R
     L -->|correo| M["Servidor de correo<br/>(Mailpit)"]
     L -->|archivos| D["Disco<br/>storage/app"]
 ```
@@ -242,6 +247,8 @@ erDiagram
     student_profiles ||--o{ applications : envia
     offers ||--o{ applications : recibe
     applications ||--o{ interviews : tiene
+    applications ||--o| conversations : "chat"
+    conversations ||--o{ messages : tiene
     applications ||--o{ time_logs : "bitacora"
     offers ||--o{ project_tasks : "entregables"
     project_tasks ||--o{ task_submissions : recibe
@@ -320,6 +327,14 @@ Desde ahí puedes explicar lo demás. **`applications` es la tabla más importan
 | `task_submissions` | Entregas del estudiante | Con `version`, para conservar el historial |
 | `task_reports` | Reporte que sube la empresa | Uno por tarea y estudiante |
 
+**Mensajes** (cómo funciona, en la [sección 9.5](#95-mensajes))
+
+| Tabla | Qué guarda | Detalles |
+|---|---|---|
+| `conversations` | El chat de una postulación | `application_id` es único: un chat por postulación. `last_message_at` ordena la bandeja |
+| `messages` | Cada mensaje: texto, quién lo escribió y de qué lado salió | No se editan ni se borran |
+| `conversation_reads` | Hasta qué mensaje leyó cada persona | De aquí salen el contador y el "Visto" |
+
 **Preparadas para después:** `social_service_document_types` y `social_service_document_sources`. Son catálogos ya
 cargados para el módulo de Documentos SS, que todavía no existe.
 
@@ -348,6 +363,7 @@ El código valida, pero dos peticiones pueden llegar en el mismo instante. Estos
 | `applications` | oferta + estudiante | Postular dos veces |
 | `time_logs` | postulación + fecha | Dos registros el mismo día |
 | `task_submissions` | tarea + postulación + versión | Duplicar una entrega con doble clic |
+| `conversations` | postulación | Dos chats para el mismo candidato |
 | `team_roles` | empresa + nombre | Dos roles iguales en una empresa |
 | `student_profiles` | universidad + carné | Dos cuentas con el mismo carné |
 
@@ -401,6 +417,7 @@ Esto es lo que se hizo, en orden (la fecha es la del commit):
 | 15 dic | `interviews`, `candidate_notes`, estado "En proceso" | Varias entrevistas por candidato |
 | 18 dic | `offers.tracking_type`, estado "Finalizado" | Elegir bitácora o entregables |
 | 21 dic | `time_logs`, `project_tasks`, `task_submissions`, `task_reports` | Seguimiento del servicio social |
+| 28 dic | `conversations`, `messages`, `conversation_reads` | Mensajes entre empresa y estudiante |
 
 **Tres cambios que vale la pena saber contar:**
 
@@ -454,6 +471,7 @@ ConectaSV_BE/
 - [AuthSession](../../ConectaSV_BE/app/Support/AuthSession.php): iniciar y cerrar sesiones.
 - [TimeLogBook](../../ConectaSV_BE/app/Support/TimeLogBook.php) y [DeliveryBook](../../ConectaSV_BE/app/Support/DeliveryBook.php):
   arman la bitácora y los entregables para el estudiante y para la empresa.
+- [Inbox](../../ConectaSV_BE/app/Support/Inbox.php): la bandeja de mensajes de los dos lados.
 
 **Tres técnicas que aparecen mucho:**
 
@@ -595,6 +613,72 @@ La empresa elige el tipo de control al crear la oferta, y queda fijo cuando hay 
 En ambos casos solo cuentan las horas **aprobadas por la empresa**. Al llegar al total, la empresa confirma y la
 postulación pasa a "Finalizado".
 
+### 9.5 Mensajes
+
+**Las reglas**
+
+- El chat lo abre **siempre la empresa**, desde el detalle de un candidato. El estudiante responde.
+- Hay **un chat por postulación**. Si postula a dos ofertas de la misma empresa, son dos chats.
+- En la empresa la bandeja es **compartida**: la ve todo miembro con "Ver conversaciones", y escribe quien tenga
+  "Enviar mensajes". El estudiante ve el nombre de quien le escribió.
+- Si la postulación queda rechazada, retirada o finalizada, el chat pasa a **solo lectura**.
+- Al **agendar, reprogramar o cancelar una entrevista** se envía solo un mensaje con sus datos, además del correo.
+- Solo texto, de hasta 2000 caracteres. Los mensajes no se editan ni se borran.
+
+**El viaje de un mensaje**
+
+```mermaid
+sequenceDiagram
+    participant E as Empresa (React)
+    participant L as Laravel
+    participant P as PostgreSQL
+    participant R as Reverb
+    participant S as Estudiante (React)
+    S->>R: Al entrar a su panel, se conecta y escucha su canal privado
+    E->>L: POST /api/company/conversations/5/messages
+    L->>L: ¿Sesión, permiso, es de su empresa, sigue abierto?
+    L->>P: Guarda el mensaje
+    L-->>E: 201, el mensaje guardado
+    L->>R: Aviso: "cambió la conversación 5"
+    R-->>S: Reenvía el aviso
+    S->>L: GET /api/student/conversations/5
+    L-->>S: Los mensajes (tras revisar permisos)
+```
+
+**¿Qué es un WebSocket?** En HTTP el navegador pregunta y el servidor responde; el servidor no puede hablar primero.
+Un WebSocket es una conexión que se queda abierta, y por ella el servidor avisa cuando quiera.
+
+**Qué hace cada librería**
+
+| Librería | Dónde | Su papel |
+|---|---|---|
+| **Laravel Reverb** | Backend | El servidor que mantiene abiertas las conexiones. Es un proceso aparte: `php artisan reverb:start` |
+| **pusher-js** | Navegador | Abre el WebSocket y se reconecta solo. Reverb usa el protocolo de Pusher, pero **no** el servicio de esa empresa: nada sale de tu equipo |
+| **laravel-echo** | Navegador | Capa cómoda sobre pusher-js: "escucha este canal y avísame de este evento" |
+
+**Dónde está cada parte**
+
+| Archivo | Qué hace |
+|---|---|
+| [ConversationController](../../ConectaSV_BE/app/Http/Controllers/ConversationController.php) | Atiende las peticiones de los dos lados |
+| [Inbox](../../ConectaSV_BE/app/Support/Inbox.php) | Las reglas: qué ve cada quien, sin leer, "Visto", enviar |
+| [ConversationUpdated](../../ConectaSV_BE/app/Events/ConversationUpdated.php) | El aviso que se manda a Reverb |
+| [channels.php](../../ConectaSV_BE/routes/channels.php) | Quién puede escuchar cada canal |
+| [tiempoReal.js](../../ConectaSV_FE/src/api/tiempoReal.js) | La conexión del navegador |
+| [useMensajeria.js](../../ConectaSV_FE/src/hooks/useMensajeria.js) | Una sola conexión por panel; mantiene el contador |
+| [Bandeja.jsx](../../ConectaSV_FE/src/components/mensajes/Bandeja.jsx) y [Chat.jsx](../../ConectaSV_FE/src/components/mensajes/Chat.jsx) | La pantalla, la misma para estudiante y empresa |
+
+**Tres decisiones que vale la pena saber explicar**
+
+1. **El aviso no lleva el texto del mensaje.** Solo dice qué conversación cambió, y el navegador pide el contenido a
+   la API. Un canal se autoriza una sola vez, al conectarse. Si a alguien le quitan el rol con la pantalla abierta,
+   seguiría recibiendo avisos, pero la API ya no le entrega los mensajes.
+2. **Primero se guarda y después se avisa.** Si Reverb está apagado, el mensaje no se pierde: sin conexión en vivo, el
+   navegador consulta cada 10 segundos (`useMensajeria.js`) y deja de hacerlo al reconectarse.
+3. **"Sin leer" funciona distinto en cada lado.** Para el estudiante, es lo que no ha abierto. En la empresa cada
+   miembro tiene su contador, y se limpia cuando lo abre **o cuando un compañero responde**. Así nadie da por
+   atendido un mensaje que otro solo miró.
+
 ---
 
 ## 10. El frontend
@@ -659,7 +743,7 @@ pantallas, para no depender solo de eso.
 
 **Fechas.** La base guarda las horas en **UTC** y se muestran en hora de El Salvador.
 
-**Pruebas.** Hay 183 en [tests/Feature](../../ConectaSV_BE/tests/Feature). Simulan peticiones reales y revisan la respuesta;
+**Pruebas.** Hay 200 en [tests/Feature](../../ConectaSV_BE/tests/Feature). Simulan peticiones reales y revisan la respuesta;
 por ejemplo, que no se pueda postular dos veces. Usan **SQLite en memoria**, así que no tocan tus datos.
 
 ---
@@ -670,7 +754,7 @@ Conocerlas te da credibilidad: si te preguntan, dilo tú primero.
 
 **Todavía no es real**
 
-- **Documentos SS y Mensajes:** existen las pantallas y sus permisos, pero no hay backend.
+- **Documentos SS:** existe la pantalla y sus permisos, pero no hay backend.
 - **Soporte** del administrador: solo la pantalla.
 - **Asistente de IA:** es una **simulación** con respuestas fijas por palabras clave. No usa ningún modelo. No lo
   presentes como IA real.
@@ -686,6 +770,7 @@ Conocerlas te da credibilidad: si te preguntan, dilo tú primero.
   respondería un error genérico en vez de "Ya postulaste".
 - No se guarda el historial de estados de una postulación, solo el actual y la última decisión.
 - El frontend no tiene una suite de pruebas automáticas integrada.
+- Los mensajes no admiten archivos ni avisan por correo todavía.
 - La bitácora acepta **fechas futuras** de forma temporal, para poder probar. Hay que quitarlo.
 - Todavía no está publicado en internet: corre en tu equipo.
 
@@ -710,12 +795,20 @@ Los datos están muy relacionados: empresas, ofertas, postulaciones, entrevistas
 relaciones con llaves foráneas y transacciones.
 
 **¿Qué librerías usaste?**
-En el frontend: React, React Router, axios, Ant Design y dayjs. En el backend: Laravel, Sanctum para la sesión y dompdf
-para los reportes. El Gantt y las gráficas no usan librería. El detalle por módulo está en la sección 2.1.
+En el frontend: React, React Router, axios, Ant Design, dayjs y Laravel Echo. En el backend: Laravel, Sanctum para la
+sesión, dompdf para los reportes y Reverb para los mensajes en vivo. El Gantt y las gráficas no usan librería. El detalle por módulo está en la sección 2.1.
 
 **¿Cuántas tablas tiene y cuál es la principal?**
-35, de las que 31 son del negocio. La central es `applications`, que une al estudiante con la oferta. De ella cuelgan las
-entrevistas, la bitácora y las entregas.
+38, de las que 34 son del negocio. La central es `applications`, que une al estudiante con la oferta. De ella cuelgan las
+entrevistas, la bitácora, las entregas y el chat.
+
+**¿Cómo llegan los mensajes al instante?**
+Con WebSockets. El navegador mantiene una conexión abierta con Laravel Reverb. Al guardar un mensaje, Laravel manda un
+aviso y el navegador del otro lado pide el contenido a la API.
+
+**¿Alguien puede espiar un chat ajeno?**
+No. Los canales son privados y se autorizan con la sesión, y el aviso ni siquiera lleva el texto. La API revisa en cada
+petición que la conversación sea suya; si no, responde 404. Tampoco los lee el administrador desde la app.
 
 **¿Cómo se calcula la compatibilidad?**
 Es el porcentaje de habilidades de la oferta que tiene el estudiante. Se calcula al momento y no se guarda, así
@@ -741,7 +834,7 @@ En `CompanyPermission`, en la ruta con `company.can` y en `permisos.js` del fron
 Un archivo que describe un cambio a la base. Permite que todos los equipos tengan la misma estructura y deja historial.
 
 **¿Cómo sabes que funciona?**
-Hay 183 pruebas automáticas del backend, y los módulos recientes también se probaron en el navegador.
+Hay 200 pruebas automáticas del backend, y los módulos recientes también se probaron en el navegador.
 
 **¿Usa inteligencia artificial?**
 El asistente que se ve es una demostración con respuestas fijas. La compatibilidad es un cálculo, no IA.
@@ -838,6 +931,8 @@ petición"*. Es mucho más fácil entenderlo por partes que todo al final.
 | **XSS** | Ataque que mete JavaScript ajeno en tu página |
 | **CORS** | Regla del navegador sobre qué sitios pueden llamar a una API |
 | **Proxy** | Intermediario que reenvía peticiones |
+| **WebSocket** | Conexión que queda abierta para que el servidor pueda avisar sin que le pregunten |
+| **Canal privado** | Tema al que solo se suscribe quien el backend autoriza |
 | **Transacción** | Grupo de cambios que se guardan todos o ninguno |
 | **Condición de carrera** | Error cuando dos operaciones simultáneas se estorban |
 | **N+1** | Hacer una consulta extra por cada fila en vez de una sola |

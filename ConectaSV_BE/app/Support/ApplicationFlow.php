@@ -20,7 +20,7 @@ use Throwable;
  *   - Seleccionar usa un cupo; sin cupos libres no se puede. Al usar el último, la oferta se
  *     cierra sola y los demás candidatos quedan como estaban (la empresa decide).
  *   - Agendar una entrevista deja la postulación en "Entrevista" aunque ya estuviera "En proceso"
- *     (como si esperara la primera).
+ *     (como si esperara la primera), y le envía al estudiante un mensaje en el chat con los datos.
  *
  * Los métodos devuelven un mensaje de error (para responder 409) o null si se pudo.
  */
@@ -74,6 +74,10 @@ final class ApplicationFlow
                 'decided_by' => $user->id,
                 'decided_at' => now(),
             ]);
+
+            // Sale a nombre de quien agenda, aunque su rol no tenga "Enviar mensajes": es parte de
+            // invitar, no un mensaje libre. En la misma transacción: o quedan los dos o ninguno.
+            Inbox::of($user)->send($application, $interview->invitationMessage());
 
             return $interview;
         });

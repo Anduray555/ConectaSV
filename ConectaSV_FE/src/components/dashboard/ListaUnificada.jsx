@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Pagination, Skeleton } from 'antd'
 import usePaginacion from '../../hooks/usePaginacion'
 import usePorPagina from '../../hooks/usePorPagina'
@@ -15,14 +16,21 @@ import usePorPagina from '../../hooks/usePorPagina'
 //   fila:     (item) => <FilaLista/>.      unidad: [singular, plural] para los totales.
 //   cargando: muestra filas de esqueleto. vacio:  lo que se ve si no hay elementos.
 //   getKey:   clave de cada elemento (por defecto item.id).
+//   grupo:    (item) => título del grupo (opcional). Los items ya vienen ordenados por grupo; cada
+//             uno lleva un encabezado con su total, que se repite si el grupo sigue en otra página.
 //   servidor: cuando pagina el backend (Usuarios del admin): { ref, porPagina, pagina, total, onCambiar }
 //             con ref y porPagina de usePorPagina({ selector: '.fila-lista', reserva: 80 }), e
 //             `items` ya es la página actual.
+const ALTO_GRUPO = 33 // igual que .lista-u-grupo en dashboard.css
+
 function ListaUnificada({
   items, clave = '', filtros, acciones, fila, unidad = ['resultado', 'resultados'], cargando = false,
-  vacio, getKey = (item) => item.id, className = '', servidor,
+  vacio, getKey = (item) => item.id, className = '', servidor, grupo,
 }) {
-  const [refPropio, porPaginaPropio] = usePorPagina({ selector: '.fila-lista', reserva: 80 })
+  // Total por grupo: { 'Próximas': 2, ... }. Sus encabezados también ocupan alto.
+  const grupos = grupo ? items.reduce((c, item) => ({ ...c, [grupo(item)]: (c[grupo(item)] ?? 0) + 1 }), {}) : {}
+  const altoGrupos = Object.keys(grupos).length * ALTO_GRUPO
+  const [refPropio, porPaginaPropio] = usePorPagina({ selector: '.fila-lista', reserva: 80 + altoGrupos })
   const local = usePaginacion(items, porPaginaPropio, clave)
   const ref = servidor?.ref ?? refPropio
   const porPagina = servidor?.porPagina ?? porPaginaPropio
@@ -53,12 +61,21 @@ function ListaUnificada({
       )}
 
       {/* --filas fija el alto mínimo (filas por página × alto de fila) cuando hay varias páginas. */}
-      <div ref={ref} className="lista-u-filas" style={varias ? { '--filas': porPagina } : undefined} role="list">
+      <div ref={ref} className="lista-u-filas" style={varias ? { '--filas': porPagina, '--alto-grupos': `${altoGrupos}px` } : undefined} role="list">
         {esqueleto
           ? Array.from({ length: 3 }, (_, i) => (
             <div key={i} className="fila-lista fila-lista-cargando"><Skeleton avatar={{ shape: 'square' }} active paragraph={false} /></div>
           ))
-          : paginacion.visibles.map((item) => <div key={getKey(item)} role="listitem">{fila(item)}</div>)}
+          : paginacion.visibles.map((item, i) => {
+            const titulo = grupo?.(item)
+            const abreGrupo = grupo && (i === 0 || titulo !== grupo(paginacion.visibles[i - 1]))
+            return (
+              <Fragment key={getKey(item)}>
+                {abreGrupo && <div role="listitem" className="lista-u-grupo">{titulo} ({grupos[titulo]})</div>}
+                <div role="listitem">{fila(item)}</div>
+              </Fragment>
+            )
+          })}
         {!cargando && items.length === 0 && vacio && <div className="lista-u-vacio">{vacio}</div>}
       </div>
 

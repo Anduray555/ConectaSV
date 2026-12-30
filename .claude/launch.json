@@ -8,6 +8,12 @@
       "port": 8000
     },
     {
+      "name": "reverb",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["ConectaSV_BE/artisan", "reverb:start"],
+      "port": 8080
+    },
+    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "ConectaSV_FE", "run", "dev", "--", "--port", "5173", "--strictPort"],

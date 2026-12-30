@@ -15,7 +15,10 @@
               "state": {
                 "file": "docs/GUIA_TECNICA.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
               "title": "GUIA_TECNICA"

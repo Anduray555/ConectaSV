@@ -52,7 +52,7 @@ Si el usuario mostró una preferencia nueva sobre **cómo** trabajar, guardarla 
 
 El usuario quiere que se apaguen al cerrar (después del commit y push, o de que diga que no).
 
-1. `preview_list`: detener con `preview_stop` el backend y el frontend que aparezcan ahí (los
+1. `preview_list`: detener con `preview_stop` el backend, Reverb y el frontend que aparezcan ahí (los
    levantó `/inicio` o Claude durante la sesión).
 2. Si `curl` a `http://127.0.0.1:8000/api/ping` o `http://localhost:5173/` todavía responde, es un
    servidor que el usuario abrió por su cuenta (p. ej. en su terminal): no matar procesos ajenos,

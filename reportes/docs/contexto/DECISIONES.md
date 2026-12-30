@@ -245,7 +245,25 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   retirados** (proceso terminado); se ven marcándolos en el filtro (2026-12-15).
   ~~Dos vistas con "Volver a la lista"~~: desde el 2026-12-15 el detalle del candidato es un modal
   ancho; desde el 2026-12-16, con las entrevistas y debajo los apuntes en la columna derecha.
-- **Entrevistas en acordeón** (2026-12-15) en los detalles de Entrevistas y Mis postulaciones (el
+- **Rediseño de la pestaña** (2026-12-28, plantilla `entrevistas_mejorada_conectasv` del usuario):
+  - Grupos **Próximas** y **Anteriores**, la próxima con la fecha resaltada, y en cada fila un botón (Unirse, Ver
+    apuntes o Ver detalle) y un menú ⋮ (detalle, enviar mensaje, agendar otra, reprogramar, cancelar) según permisos.
+  - Botón **"Agendar entrevista"**: solo a candidatos en etapa de entrevistas. La primera sigue dándose desde Candidatos.
+  - Selector **Lista | Calendario**: el calendario muestra solo entrevistas y respeta los filtros.
+  - Tarjetas **Hoy, Esta semana** (lunes a domingo, solo por realizar) y **Por decidir** (candidatos "En proceso"); al
+    hacer clic filtran la lista. Filtro nuevo "Fecha".
+  - "En 25 min", "Hoy" y "Mañana" en las cercanas. "Unirse" sigue disponible la primera hora después de empezar
+    (elegido por Claude: la entrevista no guarda duración).
+- **Detalle del candidato en Entrevistas** (2026-12-29, plantilla `modal_detalle_candidato_submodales` del usuario;
+  reemplaza las dos columnas del 2026-12-16):
+  - Cabecera con la persona y su estado, franja de datos, pestañas **Entrevistas, Apuntes y Perfil**, y en el pie solo
+    Rechazar y Seleccionar.
+  - Lo demás abre un **submodal** encima (`SubmodalCandidato`): detalle de una entrevista (con Unirse, Reprogramar y
+    Cancelar), agendar otra, motivo del rechazo y apuntes. Al terminar o cerrarlo se vuelve al detalle.
+  - La entrevista desde la que se abrió va resaltada. "Ver apuntes" de la lista abre directo esa pestaña.
+  - Fecha y hora van en dos campos en todos los formularios de entrevista (`CampoFechaHora`).
+  - El scroll va **solo en la lista** de cada pestaña; cabecera, franja, pestañas y botones quedan fijos.
+- **Entrevistas en acordeón** (2026-12-15; desde el 2026-12-29 solo en Mis postulaciones) en los detalles de Entrevistas y Mis postulaciones (el
   estudiante, en la columna derecha con su mensaje): sin numerarlas; primero las por realizar (la más
   próxima primero), luego las demás (la más reciente primero); una abierta a la vez. En Entrevistas, al
   abrir una se ocultan las demás hasta cerrarla (todas empiezan cerradas); en Mis postulaciones empieza
@@ -260,12 +278,12 @@ funciones/Entrevista.md" (entregada el 2026-12-15), más estas respuestas del mi
   postulación vuelve a **En revisión** y la siguiente se invita otra vez desde Candidatos (cambio del
   2026-12-15); si ya tuvo una realizada, queda En proceso. Una realizada no se toca: para otra, se
   agenda una nueva.
-- **Correo al estudiante** al agendar, reprogramar y cancelar. **Pendiente:** al reprogramar, también
+- **Correo y mensaje en el chat al estudiante** al agendar, reprogramar y cancelar. **Pendiente:** al reprogramar, también
   una notificación dentro de la app (pedida por el usuario; va con el módulo de Notificaciones).
 - **Apuntes** (`candidate_notes`): varios por candidato, con autor, fecha y puntuación opcional de 1 a 5
   estrellas. Son del estudiante dentro de la empresa (se ven en todas sus postulaciones a ella, con
   la oferta de origen). El estudiante nunca los ve. Cada quien edita y borra solo los suyos; el owner
-  puede borrar cualquiera. Se muestran en un Collapse (acordeón) a un lado del panel del candidato.
+  puede borrar cualquiera. Se muestran en un Collapse (acordeón) en la pestaña Apuntes del candidato.
 - **No se asigna entrevistador:** el autor de cada apunte ya dice quién entrevistó.
 - **Permisos** (pantalla "Entrevistas" en la matriz de roles): Ver entrevistas · Agendar otra
   entrevista, reprogramar, cancelar y cambiar estado · Ver apuntes · Crear apuntes · Editar sus
@@ -336,6 +354,31 @@ Decididas el 2026-12-21, al programar las partes 2 y 3 (**mandan sobre la lista 
   entregas · Generar y subir reportes. El rol "Reclutador" de demo recibe solo Ver.
 - El estudiante tiene su pestaña Seguimiento: ve su avance, registra bitácora o sube entregas, y
   descarga los reportes.
+
+## Mensajes
+
+Decididas el 2026-12-28 (el usuario aceptó todas las recomendaciones):
+
+- **Quién escribe primero:** solo la empresa, desde que existe la postulación, con "Enviar mensaje" en el detalle del
+  candidato. El estudiante responde.
+- **Una conversación por postulación.** Pasa a **solo lectura** al quedar rechazada, retirada o finalizada; con el
+  seleccionado sigue abierta.
+- **Empresa:** bandeja compartida, para todo miembro con "Ver conversaciones"; escribir pide "Enviar mensajes". El
+  estudiante ve la empresa y el nombre de quien le escribió.
+- **Invitación a entrevista** (pedido del 2026-12-28): al agendar cualquier entrevista (la primera o las siguientes) se
+  envía también un mensaje en el chat con la oferta, fecha, hora, modalidad, enlace o lugar y nota. Sale a nombre de
+  quien agenda, aunque su rol no tenga "Enviar mensajes", y abre el chat si no existía. **Reprogramar y cancelar**
+  también envían su mensaje: los datos nuevos con la fecha anterior (si cambió), o la fecha cancelada con el motivo.
+- **Solo texto** (2000 caracteres), sin editar ni borrar. Los adjuntos quedan para una segunda parte.
+- **Indicadores:** contador de sin leer y "Visto". Sin "en línea" ni "escribiendo...".
+- **Sin correo** por mensaje nuevo hasta el módulo de Notificaciones. **El admin no lee los chats.**
+- **Respaldo sin Reverb** (2026-12-29): si no hay conexión en vivo, el navegador consulta cada 10 s con la pestaña a la vista.
+- **Tiempo real con Laravel Reverb** (WebSockets propios, sin servicio externo). Los avisos no llevan el texto.
+
+Detalles que eligió Claude (sin confirmar con el usuario):
+- En la empresa el contador es **por persona** y también se limpia cuando un compañero responde. Al estudiante le sale
+  "Visto" cuando lo abre cualquier miembro del equipo.
+- Al entrar a Mensajes no se abre ningún chat solo, para no marcarlo como leído sin querer.
 
 ## Estudiante
 

@@ -10,9 +10,8 @@ namespace App\Support;
  *
  * REGLA: cada pantalla o función nueva de empresa necesita aquí sus permisos (y en GROUPS, en
  * REQUIRES si dependen de "ver", y en ConectaSV_FE/src/utils/permisos.js) para poder darla en los
- * roles. Documentos SS y Mensajes todavía son de demostración en el frontend: sus permisos ya
- * existen para mostrar u ocultar la pantalla y sus acciones, y protegerán sus rutas cuando
- * tengan backend.
+ * roles. Documentos SS todavía es de demostración en el frontend: sus permisos ya existen para
+ * mostrar u ocultar la pantalla y sus acciones, y protegerán sus rutas cuando tenga backend.
  */
 final class CompanyPermission
 {

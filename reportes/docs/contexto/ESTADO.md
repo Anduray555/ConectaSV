@@ -3,7 +3,7 @@
 > Este archivo es el punto de partida de cada sesión. Lo lee `/inicio` y lo actualiza `/cierre`.
 > Viaja con git: al terminar en un equipo, commit + push; al empezar en otro, `git pull`.
 
-**Última actualización:** 2026-12-27 (PC de escritorio: cambios en las pantallas de empresa, en commit 63d5c6a)
+**Última actualización:** 2026-12-29 (PC de escritorio)
 **Próxima presentación a revisores:** por definir (la anterior era el martes 2026-12-08)
 
 ## Hecho y en commit
@@ -202,6 +202,39 @@ Verificado: **183 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el 
 - **Calendario** (los tres roles): ocupa el alto de la pantalla, sin scroll de la página.
 - **En la laptop:** solo `git pull` (sin migraciones ni dependencias nuevas).
 
+## Sesión 2026-12-28, PC de escritorio: Mensajes (pendiente de commit)
+
+Reglas en [DECISIONES.md › Mensajes](DECISIONES.md#mensajes); explicación completa en
+[GUIA_TECNICA.md › 9.5](../GUIA_TECNICA.md#95-mensajes). Verificado: **200 tests** pasan (`ConversationTest` nuevo),
+`pnpm lint` y `pnpm build` OK, y probado en el navegador en los dos roles con cuentas `tmp-*` (ya borradas): mensaje en
+vivo, contador, "Visto", historial largo, chat cerrado, celular y Reverb apagado.
+
+- Backend: tablas `conversations`, `messages` y `conversation_reads`; `App\Support\Inbox`, `ConversationController`,
+  evento `ConversationUpdated` y `routes/channels.php`. DemoSeeder: un chat entre Gabriela y Sofía.
+- Frontend: `components/mensajes/`, `hooks/useMensajeria.js`, `api/messages.js`, `api/tiempoReal.js`.
+- Al agendar una entrevista se envía también un mensaje en el chat (`Interview::invitationMessage`, desde
+  `ApplicationFlow::scheduleInterview`), y otro al reprogramarla o cancelarla (`rescheduledMessage` y
+  `cancelledMessage`, desde `InterviewController`). Los enlaces de los mensajes se pueden abrir con un clic.
+- **Entrevistas de la empresa rediseñada** (solo frontend): `EntrevistasEmpresa`, `components/empresa/{FilaEntrevista,
+  AgendarEntrevista,CalendarioEntrevistas}`, `utils/entrevistas.js`, `hooks/useAhora.js`, y `ListaUnificada` acepta
+  `grupo`. Reglas en [DECISIONES.md › Entrevistas](DECISIONES.md#entrevistas). Probado en 1366, 1024 y celular.
+- Dependencias nuevas: `laravel/reverb` (backend), `laravel-echo` y `pusher-js` (frontend).
+- **En la laptop:** `git pull`, `composer install`, `pnpm install`, `php artisan migrate` (1 migración) y agregar al
+  `.env` del backend `BROADCAST_CONNECTION=reverb` y las líneas `REVERB_*` de `.env.example` (el secreto, cualquier texto
+  largo al azar). Luego levantar `reverb` junto con los otros servidores.
+
+## Sesión 2026-12-29, PC de escritorio (pendiente de commit)
+
+Verificado al cierre: **200 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el navegador con cuentas `tmp-*`
+(ya borradas), también en celular y con un rol de solo lectura.
+
+- **Mensajes sin Reverb:** si no hay conexión en vivo, el navegador consulta cada 10 s (`hooks/useMensajeria.js`).
+- **Modal del candidato en Entrevistas** con pestañas y submodales ([DECISIONES.md](DECISIONES.md#entrevistas)):
+  `PanelEntrevista`, `SubmodalCandidato`, `EntrevistasCandidato`, `ApuntesCandidato`, `PerfilCandidato`, `FormApunte`,
+  `useApuntes`. `ModalApp` acepta `avatar` y `etiqueta`. El scroll va solo en la lista de cada pestaña.
+- **Sin probar en el modal nuevo:** pulsar "Seleccionar" y "Borrar" apunte.
+- `Iniciar ConectaSV.bat` (en el escritorio de esta PC, fuera del repo) no abre Reverb: se ofreció agregarlo; sin respuesta.
+
 ## Sesión 2026-12-09/12 (laptop)
 
 - Laptop preparada: migraciones al día, `DEMO_PASSWORD` en su `.env` y DemoSeeder cargado
@@ -217,7 +250,7 @@ Verificado: **183 tests** pasan, `pnpm lint` y `pnpm build` OK, y probado en el 
 ## Siguientes pasos (en orden)
 
 **Primero:** el usuario está pidiendo cambios en las pantallas de empresa, una por una (desde el
-2026-12-27; van Candidatos, Equipo › Roles y Calendario). Preguntar si sigue con otra pantalla antes de
+2026-12-27; van Candidatos, Equipo › Roles, Calendario, Mensajes y Entrevistas). Preguntar si sigue con otra pantalla antes de
 pasar al paso 8.
 
 Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Obsidian
@@ -244,7 +277,7 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 
 **Fase 4, transversal:**
 9. Notificaciones (entrevistas pendientes, cambios de estado), junto con el correo en cola.
-   Incluir la notificación en la app al **reprogramar una entrevista** (pedida el 2026-12-15; ver
+   Incluir el correo por mensaje nuevo (decidido el 2026-12-28) y la notificación en la app al **reprogramar una entrevista** (pedida el 2026-12-15; ver
    el comentario PENDIENTE en `app/Notifications/InterviewNotification.php`).
 10. ~~Calendario~~ hecho el 2026-12-15 (falta definir el del admin con los revisores y sumar las
     fechas de las tareas de Seguimiento, que ya existen).
@@ -253,7 +286,7 @@ Orden acordado el 2026-12-12 a partir de la revisión del 2026-12-09 (nota de Ob
 **Continuo:** framer motion + skeletons/loaders en cada pantalla que se toque.
 La migración completa a Ant Design espera a que el usuario la pida.
 
-**Después:** mensajes entre empresa y estudiante, lazy-load del panel admin, pantalla de admin
+**Después:** adjuntos en Mensajes, lazy-load del panel admin, pantalla de admin
 para suspender ofertas.
 
 ## Trabajo a medias
@@ -272,7 +305,7 @@ Detalles sin decidir (no bloquean):
 - Admin: Usuarios y Empresas piden la lista dos veces al abrir (`usePorPagina` empieza en 10 y luego
   ajusta). Se ofreció arreglarlo el 2026-12-16; sin respuesta.
 - Calendario del admin: es provisional; llevarlo a la próxima revisión para pedir feedback.
-- Las pantallas Documentos SS y Mensajes siguen con datos de ejemplo (Documentos SS se rehace en la fase 3).
+- La pantalla Documentos SS sigue con datos de ejemplo (se rehace en la fase 3).
 - Queda CSS que ya no se usa en `dashboard.css` (tarjetas viejas de postulación, `entrevistas-compactas`,
   `empresa-candidato`...). Limpiarlo cuando se toque ese archivo.
 - La vista Roles del admin ya no cabe completa en 1400×900 (el usuario dijo "así está bien").

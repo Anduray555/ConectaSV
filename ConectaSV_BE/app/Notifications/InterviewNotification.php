@@ -21,9 +21,6 @@ class InterviewNotification extends Notification
     public const RESCHEDULED = 'rescheduled';
     public const CANCELLED = 'cancelled';
 
-    /** La app guarda en UTC; el correo muestra la hora local del estudiante. */
-    private const TIMEZONE = 'America/El_Salvador';
-
     public function __construct(public Interview $interview, public string $event) {}
 
     public function via(object $notifiable): array
@@ -36,7 +33,7 @@ class InterviewNotification extends Notification
         $interview = $this->interview;
         $offer = $interview->application->offer;
         $company = $offer->company->name;
-        $date = $interview->scheduled_at->timezone(self::TIMEZONE)->format('d/m/Y h:i A').' (hora de El Salvador)';
+        $date = $interview->scheduled_at->timezone(Interview::TIMEZONE)->format('d/m/Y h:i A').' (hora de El Salvador)';
 
         $mail = (new MailMessage)
             ->greeting("Hola, {$notifiable->first_name}")

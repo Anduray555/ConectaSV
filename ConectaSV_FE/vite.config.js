@@ -20,6 +20,9 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': backend,
         '/sanctum': backend,
+        // Mensajes en vivo: la conexión WebSocket con Laravel Reverb (`php artisan reverb:start`).
+        // Es una expresión regular para no atrapar otras rutas que empiecen igual.
+        '^/app/': { target: env.VITE_REVERB_URL || 'http://127.0.0.1:8080', ws: true },
       },
     },
   }

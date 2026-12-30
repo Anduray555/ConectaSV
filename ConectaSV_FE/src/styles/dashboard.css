@@ -385,7 +385,11 @@
   background: #e9f0fb;
 }
 
-.conversaciones .siglas {
+.conversaciones .activo .mensajes-avatar {
+  background: #fff;
+}
+
+.conversaciones .mensajes-avatar {
   grid-row: 1 / span 3;
 }
 
@@ -409,6 +413,7 @@
 }
 
 .conversaciones .insignia {
+  justify-self: end;
   min-width: 22px;
   padding: 2px 7px;
   border-radius: 999px;
@@ -433,10 +438,13 @@
   border-bottom: 1px solid var(--borde-d);
 }
 
-.chat > header .siglas {
+.chat > header .mensajes-avatar {
   grid-row: span 2;
-  width: 42px;
-  height: 42px;
+}
+
+.chat > header .empresa-estado {
+  grid-column: 3;
+  grid-row: 1 / span 2;
 }
 
 .chat > header p {
@@ -444,35 +452,64 @@
   font-size: 14px;
 }
 
-.en-linea {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #d9f5e8;
-  color: #047857;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.en-linea::before {
-  content: '● ';
-  font-size: 10px;
-}
-
 .burbujas {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 14px;
+  width: 100%;
   padding: 22px;
+}
+
+/* El historial empieza abajo, en lo último: con column-reverse el scroll se mide desde el final, así
+   que se queda ahí al llegar mensajes y no salta al cargar los anteriores. */
+.mensajes-historial {
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 0;
   overflow-y: auto;
   background: var(--fondo-d);
+}
+
+.mensajes-avatar {
+  flex: none;
+  border-radius: 10px;
+  background: #edf2ff;
+  color: var(--azul);
+  font-weight: 700;
+}
+
+.mensajes-dia,
+.mensajes-ver-mas {
+  overflow-anchor: none; /* al cargar anteriores, el navegador fija la vista en un mensaje y no en el botón */
+  align-self: center;
+  color: var(--suave-d);
+  font-size: 13px;
+  text-align: center;
+}
+
+.mensajes-cargando,
+.mensajes-sin-chat {
+  padding: 22px;
+}
+
+.mensajes-sin-chat {
+  display: grid;
+  place-items: center;
+}
+
+.mensajes-cerrado {
+  padding: 18px 22px;
+  border-top: 1px solid var(--borde-d);
+  color: var(--suave-d);
+  font-size: 14px;
+  text-align: center;
 }
 
 .burbuja {
   display: grid;
   row-gap: 6px;
-  max-width: 62%;
+  /* En un chat angosto usa casi todo el ancho: los avisos de entrevista son largos. */
+  max-width: max(62%, min(420px, 90%));
 }
 
 .burbuja p {
@@ -480,6 +517,13 @@
   border-radius: 18px;
   font-size: 15px;
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.burbuja p a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .burbuja small {
@@ -504,14 +548,10 @@
   background: #fff;
 }
 
-.burbuja.empresa .siglas {
+.burbuja.empresa .mensajes-avatar {
   grid-column: 1;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   align-self: end;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  font-size: 11px;
 }
 
 .burbuja.yo {
@@ -520,6 +560,7 @@
 }
 
 .burbuja.yo p {
+  justify-self: end;
   border-bottom-right-radius: 6px;
   background: var(--azul);
   color: #fff;
@@ -529,22 +570,17 @@
 .chat > form {
   display: flex;
   gap: 12px;
-  padding: 18px 22px;
+  /* A la derecha queda libre la esquina del botón del chatbot. */
+  padding: 18px 84px 18px 22px;
   border-top: 1px solid var(--borde-d);
 }
 
-.chat > form input {
+.chat > form textarea {
   flex: 1;
-  height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--borde-d);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--texto-d);
+  padding: 12px 16px;
   font-size: 15px;
 }
 
-.chat > form input:focus,
 .docs-form input:focus {
   border-color: var(--celeste);
   outline: 2px solid rgba(26, 91, 250, .25);
@@ -559,6 +595,12 @@
   background: var(--celeste);
   color: #fff;
   font-weight: 700;
+  min-height: 48px;
+}
+
+.btn-enviar:disabled {
+  opacity: .5;
+  cursor: default;
 }
 
 .btn-enviar svg {
@@ -875,7 +917,7 @@
 .dashboard .tarjeta { border-radius: 16px; padding: 24px; box-shadow: 0 3px 12px #173c8505; }
 .explorar .oferta { transition: border-color .2s,box-shadow .2s; }
 .explorar .oferta:hover { border-color: #9ab7fc; box-shadow: 0 8px 24px #173c850b; }
-.dashboard .btn-contorno, .dashboard .buscador, .chat > form input, .btn-enviar { border-radius: 8px; }
+.dashboard .btn-contorno, .dashboard .buscador, .btn-enviar { border-radius: 8px; }
 .perfil-principal header { background-image: linear-gradient(120deg,#154ee0,#4b80ff); }
 @media (max-width: 1000px) { .dashboard { grid-template-columns: 210px minmax(0,1fr); } .docs { grid-template-columns: 1fr; } .docs-vista { position: static; max-width: 480px; } .mensajes { grid-template-columns: 240px minmax(0,1fr); } }
 @media (max-width: 700px) {
@@ -895,8 +937,7 @@
   .conversaciones { max-height: 240px; border-right: 0; }
   .chat { height: 540px; }
   .burbuja { max-width: 90%; }
-  .chat > form { padding: 12px; gap: 8px; }
-  .chat > form input { min-width: 0; }
+  .chat > form { padding: 12px 84px 12px 12px; gap: 8px; }
   .btn-enviar { padding-inline: 12px; }
   .docs-tabs { gap: 8px; }
   .docs-tabs button { padding: 14px 10px; font-size: 12px; }
@@ -1077,9 +1118,6 @@
 .empresa-aviso:empty { display: none; }
 .empresa-preview iframe { width: 100%; height: 600px; border: 1px solid var(--borde-d); }
 .empresa-preview .hoja { max-width: 600px; margin: 16px auto 0; font-size: 14px; }
-.empresa-mensajes { height: calc(100dvh - 205px); min-height: 500px; }
-.empresa-mensajes .burbujas { overflow-wrap: anywhere; }
-.empresa-mensajes .btn-enviar:disabled { opacity: .5; cursor: default; }
 .empresa-perfil .perfil-principal header { padding-top: 200px; }
 .perfil-datos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
 .perfil-datos dt { font-size: 12px; margin-bottom: 6px; }
@@ -1109,12 +1147,6 @@
   .empresa-candidato-estado { grid-column: 2; display: flex; justify-content: space-between; width: 100%; gap: 12px; }
   .empresa-candidato .siglas { width: 36px; height: 36px; font-size: 12px; }
   .empresa-expediente-cabecera { flex-wrap: wrap; }
-  .empresa-mensajes { height: auto; min-height: 0; }
-  .empresa-mensajes .chat { height: 580px; }
-  .empresa-mensajes .chat > header { padding: 14px; gap: 8px; }
-  .empresa-mensajes .chat > header h3 { font-size: 14px; }
-  .empresa-mensajes .en-linea { grid-column: 2; grid-row: auto; justify-self: start; }
-  .empresa-mensajes .burbuja { max-width: 92%; }
 }
 
 
@@ -1478,7 +1510,6 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .entrevista-datos-lugar { word-break: break-word; }
 .entrevista-datos p { margin: 0; color: inherit !important; white-space: pre-line; }
 .entrevista-datos-motivo { font-style: italic; }
-.entrevista-datos-acciones { margin-top: 6px; }
 
 /* Pestaña Entrevistas (empresa): vista de lista o vista de detalle, nunca las dos a la vez.
    Las filas reutilizan el estilo de .roles-item. */
@@ -1503,30 +1534,11 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .entrevista-item.upcoming .entrevista-fecha { background: var(--azul); color: white; }
 .entrevista-item.upcoming .entrevista-fecha small { color: #cbd8f0; }
 
-/* Panel del candidato en Entrevistas: datos a la izquierda, apuntes a la derecha. */
-.entrevista-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; align-items: start; }
-.entrevista-panel.sin-apuntes { grid-template-columns: minmax(0, 1fr); }
-.apuntes { display: grid; gap: 14px; position: sticky; top: 0; }
-/* Columna derecha del detalle en Entrevistas: entrevistas arriba y apuntes debajo. Los apuntes ya no
-   quedan fijos al hacer scroll: con las entrevistas encima, la columna completa es la que se lee. */
-.entrevista-lateral { display: grid; gap: 20px; }
-.entrevista-lateral .apuntes { position: static; }
-.entrevista-seccion { display: grid; gap: 12px; }
-.entrevista-seccion h4 { margin: 0; font-size: 14px; }
-
 /* Modal de detalle en dos columnas (p. ej. Detalle de la postulación del estudiante): la izquierda
    más ancha para la oferta; se apilan cuando el modal es angosto. */
 .detalle-columnas { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .detalle-columna { display: grid; gap: 24px; align-content: start; min-width: 0; }
 @media (max-width: 900px) { .detalle-columnas { grid-template-columns: minmax(0, 1fr); } }
-.apuntes header h4 { margin: 0; font-size: 14px; }
-.apuntes header p { margin: 2px 0 0; color: #8a97aa; font-size: 12px; }
-.apunte-form { padding: 12px; border: 1px solid #dbe3ef; border-radius: 10px; background: #fafbfd; }
-.apunte-form .ant-form-item { margin-bottom: 8px; }
-.apunte-form-pie { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.apunte-form-rate { margin-bottom: 0 !important; }
-.apunte-form-rate .ant-form-item-row { flex-direction: row !important; align-items: center; gap: 8px; }
-.apunte-form-rate .ant-form-item-label { padding: 0 !important; }
 .apunte-cabecera { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .apunte-cabecera span { color: #8a97aa; font-size: 12px; }
 .apunte-estrellas { font-size: 13px; }
@@ -1534,9 +1546,6 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .apunte-cuerpo p { margin: 0; white-space: pre-line; line-height: 1.55; }
 .apunte-cuerpo .apunte-oferta { color: #8a97aa; font-size: 12px; }
 
-@media (max-width: 900px) {
-  .apuntes { position: static; }
-}
 
 @media (max-width: 720px) {
   .postulacion-acciones { width: 100%; justify-content: space-between; }
@@ -1793,6 +1802,71 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
   .modal-app-cuerpo { padding: 16px; }
 }
 
+.modal-app-titulo-etiqueta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.modal-app-cabecera > .ant-avatar { flex-shrink: 0; }
+
+/* Detalle del candidato en Entrevistas (diseño "modal_detalle_candidato_submodales", 2026-12-29):
+   franja de datos, pestañas y submodales. */
+.modal-candidato .modal-app-cuerpo { gap: 16px; padding-top: 0; padding-bottom: 20px; }
+.modal-candidato .modal-app-cuerpo > .ant-skeleton, .modal-candidato .modal-app-cuerpo > .ant-alert:first-child { margin-top: 20px; }
+.modal-candidato .modal-app-titulos p { overflow-wrap: anywhere; }
+.modal-candidato .modal-app-titulos a { color: #1a5bfa; }
+.candidato-franja { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px 16px; margin: 0 -24px; padding: 10px 24px; border-bottom: 1px solid #cbd5e1; background: #eff4ff80; }
+.candidato-franja > div { min-width: 0; }
+.candidato-franja dt { color: #434655; font-size: 12px; font-weight: 600; line-height: 16px; }
+.candidato-franja dd { margin: 2px 0 0; color: #0b1c30; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.candidato-franja .candidato-franja-match { color: #1a5bfa; font-size: 14px; font-weight: 600; }
+.modal-candidato .ant-tabs { margin-top: -16px; }
+.modal-candidato .ant-tabs-nav { margin: 0 -24px 16px; padding: 0 24px; }
+/* Alto mínimo: el modal no salta al cambiar de pestaña. */
+.candidato-pestana { display: grid; gap: 16px; align-content: start; min-height: 230px; }
+.candidato-pestana-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 32px; }
+.candidato-pestana-barra p { margin: 0; color: #434655; font-size: 13px; }
+.candidato-pestana-barra .ant-btn { border-color: #1a5bfa; background: #eff4ff; color: #1a5bfa; font-weight: 600; }
+.candidato-pestana-barra .ant-btn-icon { display: inline-flex; }
+.candidato-pestana-barra .ant-btn svg { width: 16px; height: 16px; }
+.candidato-entrevistas { margin: 0; padding: 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; list-style: none; }
+.candidato-entrevistas li + li { border-top: 1px solid #cbd5e1; }
+.candidato-entrevistas button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 16px; border: 0; background: #fff; color: #434655; font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background .12s ease-out; }
+.candidato-entrevistas button:hover { background: #f6f9ff; }
+.candidato-entrevistas button.elegida { background: #eff4ff; }
+.candidato-entrevistas button:focus-visible { outline: 2px solid #1a5bfa; outline-offset: -2px; }
+.candidato-entrevistas svg { flex-shrink: 0; width: 18px; height: 18px; color: #64748b; }
+.candidato-entrevistas .upcoming > svg:first-child { color: #1a5bfa; }
+.candidato-entrevistas .done > svg:first-child { color: #15803d; }
+.candidato-entrevista-datos { flex: 1; min-width: 0; }
+.candidato-entrevistas strong { color: #0b1c30; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.candidato-entrevistas .done strong, .candidato-entrevistas .cancelled strong { color: #434655; }
+.candidato-entrevistas .ant-tag { margin: 0; }
+.candidato-mas { padding: 0; border: 0; background: none; color: #1a5bfa; font: inherit; font-weight: 600; cursor: pointer; }
+.candidato-mensaje-caja { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8faff; overflow-wrap: anywhere; }
+.candidato-lugar { word-break: break-word; }
+.submodal-candidato .candidato-form { padding: 0; border: 0; background: none; }
+.dashboard a.candidato-unirse.ant-btn-primary, .dashboard a.candidato-unirse.ant-btn-primary:hover { color: #fff; }
+.campo-fecha-hora { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 640px) {
+  .candidato-franja { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 -16px; padding: 10px 16px; }
+  .modal-candidato .ant-tabs-nav { margin: 0 -16px 12px; padding: 0 16px; }
+  .candidato-entrevistas button { flex-wrap: wrap; padding: 10px 12px; }
+  .candidato-entrevista-datos { flex-basis: calc(100% - 60px); }
+  .candidato-entrevista-datos + .ant-tag { margin-left: 26px; }
+  .candidato-entrevistas svg:last-child { margin-left: auto; }
+}
+/* El scroll va solo en la lista de cada pestaña (entrevistas, apuntes; en Perfil, su contenido): la
+   franja, las pestañas y los botones quedan fijos. El alto baja por toda la cadena, por eso cada nivel es
+   flex con min-height: 0. En pantallas muy bajas no cabe lo fijo: ahí se desplaza todo el cuerpo. */
+@media (min-height: 560px) {
+  .modal-candidato .modal-app-cuerpo, .modal-candidato .modal-app-cuerpo > .ant-tabs,
+  .modal-candidato .ant-tabs-body-holder, .modal-candidato .ant-tabs-body,
+  .modal-candidato .ant-tabs-content-active, .modal-candidato .candidato-pestana { display: flex; flex-direction: column; min-height: 0; }
+  .modal-candidato .modal-app-cuerpo > *, .modal-candidato .ant-tabs-nav, .modal-candidato .candidato-pestana > * { flex-shrink: 0; }
+  .modal-candidato .modal-app-cuerpo > .ant-tabs { flex-shrink: 1; min-height: 262px; }
+  .modal-candidato .candidato-pestana { flex: 0 1 auto; min-height: 200px; }
+  .modal-candidato .candidato-pestana > .candidato-entrevistas,
+  .modal-candidato .candidato-pestana > .ant-collapse { flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .modal-candidato .candidato-pestana.candidato-detalle { overflow-y: auto; }
+}
+
 /* ---------- Lista unificada (ListaUnificada + FilaLista, 2026-12-15) ---------- */
 /* Filtros, filas y paginación en una sola superficie. Filas de alto fijo: así la cantidad por
    página es la misma en todas y el contenedor no cambia de tamaño. */
@@ -1801,7 +1875,10 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .lista-u-filtros { flex: 1 1 420px; min-width: 0; }
 .lista-u-lado { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-left: auto; }
 .lista-u-conteo { color: #434655; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lista-u-filas { min-height: calc(var(--filas, 0) * var(--alto-fila)); }
+.lista-u-filas { min-height: calc(var(--filas, 0) * var(--alto-fila) + var(--alto-grupos, 0px)); }
+/* Encabezado de grupo (Próximas, Anteriores). Su alto está también en ListaUnificada (ALTO_GRUPO). */
+.lista-u-grupo { box-sizing: border-box; height: 33px; padding: 0 24px; background: #eff4ff99; color: #434655; font-size: 12px; font-weight: 600; line-height: 32px; }
+.lista-u-grupo:not(:first-child) { border-top: 1px solid #cbd5e1; }
 .lista-u-filas > [role="listitem"] + [role="listitem"] .fila-lista,
 .lista-u-filas > .fila-lista + .fila-lista { border-top: 1px solid #cbd5e1; }
 .lista-u-vacio { padding: 24px; }
@@ -1847,7 +1924,62 @@ button.empresa-candidato:hover { border-color: var(--azul); box-shadow: 0 2px 10
 .fila-fecha { display: grid; place-items: center; align-content: center; width: 40px; height: 40px; border-radius: 8px; background: #e5eeff; color: #003cba; line-height: 1; }
 .fila-fecha strong { font-size: 16px; font-weight: 700; }
 .fila-fecha small { font-size: 11px; text-transform: uppercase; }
-.fila-entrevista.done .fila-fecha, .fila-entrevista.cancelled .fila-fecha { background: #f1f5f9; color: #64748b; }
+.fila-entrevista .fila-fecha { width: 48px; height: 48px; border: 1px solid #cbd5e1; background: #eff4ff; }
+.empresa-vista .fila-entrevista .fila-fecha small { color: inherit; font-weight: 600; }
+.fila-entrevista.done .fila-fecha, .fila-entrevista.cancelled .fila-fecha { background: #f8fafc; color: #64748b; }
+.fila-entrevista.cancelled h3 { color: #64748b; }
+/* La siguiente entrevista por realizar. */
+.fila-entrevista.proxima .fila-fecha { border-color: #1a5bfa; background: #1a5bfa; color: #fff; }
+.fila-entrevista-boton { min-width: 108px; }
+/* "Unirse" es un enlace: que no tome el color de los enlaces de la página. */
+.dashboard a.fila-entrevista-boton.ant-btn-primary, .dashboard a.fila-entrevista-boton.ant-btn-primary:hover { color: #fff; }
+.fila-entrevista-boton svg { width: 17px; height: 17px; }
+.fila-entrevista-boton .ant-btn-icon, .fila-entrevista-menu .ant-btn-icon { display: inline-flex; }
+.fila-entrevista-menu svg { width: 18px; height: 18px; }
+
+/* ---------- Entrevistas de la empresa (diseño "entrevistas_mejorada", 2026-12-28) ---------- */
+.entrevistas-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+/* El texto se angosta antes de mandar los botones a otra línea. */
+.entrevistas-cabecera > :first-child { flex: 1 1 260px; }
+.entrevistas-cabecera h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -.2px; color: #0b1c30; }
+.entrevistas-cabecera p { margin: 0; color: #434655; font-size: 14px; }
+.entrevistas-cabecera-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.entrevistas-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.entrevistas-resumen button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+.entrevistas-resumen button:hover { border-color: #1a5bfa; }
+.entrevistas-resumen button[aria-pressed="true"] { border-color: #1a5bfa; background: #eff4ff; }
+.entrevistas-resumen button:focus-visible { outline: 2px solid #1a5bfa; outline-offset: 2px; }
+.entrevistas-resumen strong { min-width: 22px; color: #003cba; font-size: 24px; font-weight: 600; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.entrevistas-resumen span { display: grid; min-width: 0; color: #0b1c30; font-size: 14px; font-weight: 600; line-height: 19px; }
+.entrevistas-resumen small { font-size: 12px; font-weight: 400; }
+@media (max-width: 1100px) { .entrevistas-resumen small { display: none; } }
+.entrevistas-mes { font-size: 16px; font-weight: 600; color: #0b1c30; }
+.lista-u-solo-barra .lista-u-barra { border-bottom: 0; border-radius: 12px; }
+.evento-entrevista.done { --evento-fondo: #dcfce7; --evento-texto: #166534; }
+.evento-entrevista.cancelled { --evento-fondo: #f1f5f9; --evento-texto: #64748b; }
+.cal-pildora.cancelled { text-decoration: line-through; }
+.entrevistas-calendario .cal-pildora { cursor: pointer; }
+.entrevistas-calendario .cal-pildora:hover { filter: brightness(.95); }
+/* Como la pantalla Calendario: ocupa el alto disponible, sin scroll de la página. */
+@media (min-width: 701px) {
+  .contenido:has(> .entrevistas-calendario), .entrevistas-calendario { display: flex; flex-direction: column; }
+  .entrevistas-calendario { flex: 1 0 auto; }
+  .entrevistas-calendario > .calendario { flex: 1 0 420px; }
+}
+@media (max-width: 720px) {
+  .lista-u-grupo { padding: 0 16px; }
+  .lista-u:has(.fila-entrevista) { --alto-fila: 110px; }
+  .fila-lista-lado .fila-entrevista-reprogramada { display: none; }
+  /* "Empezó hace 14 min" junto a "Unirse" y el menú no cabía y ensanchaba toda la página. */
+  .fila-entrevista .fila-lista-lado { padding-left: 48px; }
+  .fila-entrevista .fila-lista-lado .ant-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fila-entrevista-boton .ant-btn-icon { display: none; }
+  .fila-entrevista-boton { min-width: 0; margin-left: auto; }
+  .entrevistas-resumen { gap: 8px; }
+  .entrevistas-resumen button { display: grid; gap: 4px; align-content: start; padding: 10px; }
+  .entrevistas-resumen strong { text-align: left; }
+  .entrevistas-resumen span { font-size: 13px; line-height: 17px; }
+}
 .fila-lista-lado .ant-tag { margin: 0; }
 .lista-u-recargando .lista-u-filas { opacity: .55; transition: opacity .12s; }
 .lista-u-titulo { display: inline-block; font-size: 16px; font-weight: 600; line-height: 32px; color: #0b1c30; }
@@ -2010,7 +2142,6 @@ button.calendario-evento:hover { border-color: #1a5bfa; background: #eff4ff66; }
 .acordeon-entrevista-etiquetas .ant-tag { margin: 0; }
 .acordeon-entrevistas .ant-collapse-content-box { padding: 0 !important; }
 .entrevista-datos.sin-cabecera { border-radius: 0; background: transparent; padding: 10px 14px 12px; }
-.acordeon-entrevistas-nota { display: block; margin-top: 6px; color: #64748b; font-size: 12px; }
 
 /* ── Bitácora de servicio social (Seguimiento, parte 2) ── */
 .bitacora { display: grid; gap: 16px; }

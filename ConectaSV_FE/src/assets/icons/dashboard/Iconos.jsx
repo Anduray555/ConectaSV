@@ -151,6 +151,52 @@ export const IconCalendarioMes = () => (
   </Icono>
 )
 
+// Cámara: unirse a una entrevista virtual.
+export const IconVideo = () => (
+  <Icono>
+    <path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z" />
+    <path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" />
+  </Icono>
+)
+
+// Detalle del candidato (Entrevistas): entrevista realizada, abrir, agregar y apunte.
+export const IconRealizada = () => (
+  <Icono>
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </Icono>
+)
+
+export const IconDerecha = () => (
+  <Icono>
+    <path d="M9 6l6 6l-6 6" />
+  </Icono>
+)
+
+export const IconMas = () => (
+  <Icono>
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </Icono>
+)
+
+export const IconApunte = () => (
+  <Icono>
+    <path d="M13 20l7 -7" />
+    <path d="M13 20v-6a1 1 0 0 1 1 -1h6v-7a2 2 0 0 0 -2 -2h-12a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7" />
+    <path d="M8 9h8" />
+  </Icono>
+)
+
+// Tres puntos: menú con más acciones de una fila.
+export const IconMasOpciones = () => (
+  <Icono>
+    <path d="M12 5h.01" />
+    <path d="M12 12h.01" />
+    <path d="M12 19h.01" />
+  </Icono>
+)
+
 export const IconLogOut = () => (
   <Icono>
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />

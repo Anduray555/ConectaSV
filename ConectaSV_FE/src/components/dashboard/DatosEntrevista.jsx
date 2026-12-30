@@ -2,9 +2,9 @@ import { Tag } from 'antd'
 import { MODALIDAD_ENTREVISTA, SITUACION_ENTREVISTA, fechaHora } from '../../utils/postulaciones'
 
 // Una entrevista tal como la ven el estudiante y la empresa: fecha, modalidad, situación,
-// enlace o lugar y la nota para el estudiante. `acciones` va a la derecha (botones de la empresa).
+// enlace o lugar y la nota para el estudiante.
 // `sinCabecera`: sin la línea de título y etiquetas (el acordeón ya la muestra en su encabezado).
-function DatosEntrevista({ entrevista: e, titulo, acciones, sinCabecera = false }) {
+function DatosEntrevista({ entrevista: e, titulo, sinCabecera = false }) {
   const situacion = SITUACION_ENTREVISTA[e.status]
   const cancelada = e.status === 'cancelled'
 
@@ -26,7 +26,6 @@ function DatosEntrevista({ entrevista: e, titulo, acciones, sinCabecera = false 
       {e.modality === 'presencial' && e.location && <span className="entrevista-datos-lugar">{e.location}</span>}
       {e.notes && <p>{e.notes}</p>}
       {cancelada && <p className="entrevista-datos-motivo">Cancelada{e.cancel_reason ? `: ${e.cancel_reason}` : '.'}</p>}
-      {acciones && <div className="entrevista-datos-acciones">{acciones}</div>}
     </div>
   )
 }

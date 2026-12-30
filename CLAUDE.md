@@ -29,6 +29,9 @@ reportes/docs/  Contexto entre sesiones (contexto/) y GUIA_TECNICA.md
   En local: `php artisan schedule:work`.
 - Catálogos con seeders (`CatalogSeeder`, `UniversitySeeder`, `TagSeeder`...). El admin se crea con
   `AdminSeeder` usando `ADMIN_PASSWORD` del `.env`: **nunca mostrar ni copiar ese valor**.
+- Mensajes en vivo: Laravel Reverb (`php artisan reverb:start`, puerto 8080; `reverb` en `.claude/launch.json`).
+  Vite reenvía `/app` a Reverb. Los avisos no llevan contenido: el navegador lo pide a la API. Si está
+  apagado, los mensajes se guardan igual y el navegador los consulta cada 10 s (`hooks/useMensajeria.js`).
 - Correo en desarrollo: Mailpit (SMTP 1025, web 8025). Ejecutable:
   `C:\Users\allan\Desktop\Code Cosas\Mailpit\mailpit.exe`.
 
@@ -77,7 +80,7 @@ pnpm lint
 pnpm build
 ```
 
-El usuario suele tener ya corriendo el backend en `127.0.0.1:8000` y Vite en `localhost:5173`.
+El usuario suele tener ya corriendo el backend en `127.0.0.1:8000` y Vite en `localhost:5173` (y Reverb en `127.0.0.1:8080`).
 Antes de levantar servidores, revisar si ya están arriba y usar esos (`.claude/launch.json` existe
 para cuando no lo están).
 
@@ -87,7 +90,7 @@ Lo que git no trae y hay que hacer en cada equipo:
 
 1. `ConectaSV_BE/.env` a partir de `.env.example`: datos de PostgreSQL, `ADMIN_PASSWORD`, `DEMO_PASSWORD`, Mailpit
    (`MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`), `SESSION_DRIVER=database`, y `DB_PERSISTENT=true` (en Windows abrir cada conexión a PostgreSQL cuesta
-   ~110 ms). Luego `php artisan key:generate` si es un `.env` nuevo.
+   ~110 ms), y las `REVERB_*` con `BROADCAST_CONNECTION=reverb`. Luego `php artisan key:generate` si es un `.env` nuevo.
 2. `composer install`, `php artisan migrate --seed` y `php artisan storage:link` en `ConectaSV_BE`.
 3. `pnpm install` en `ConectaSV_FE`.
 4. Datos de demo (opcional): `php artisan db:seed --class=DemoSeeder` en `ConectaSV_BE`. Crea cuentas
@@ -104,6 +107,7 @@ en el otro.
   `->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap()`.
 - Los tests corren en SQLite y desarrollo en PostgreSQL: SQL crudo puede pasar los tests y fallar en
   Postgres (p. ej. alias de `count(*)`). Siempre dar alias explícitos y probar el endpoint real.
+  En `LIKE`, escapar con `escape '!'`, nunca con `'\'`: en Postgres da "Invalid parameter number" (`Inbox::search`).
 - Tests: `TestCase` manda `Referer` del frontend en todas las peticiones (sin él, login y registro
   responden 400) y su `withToken` olvida guards y sesión al cambiar de usuario. Los tests todavía
   usan tokens Bearer (`createToken`) para cambiar rápido de usuario, aunque la API ya no los emite.

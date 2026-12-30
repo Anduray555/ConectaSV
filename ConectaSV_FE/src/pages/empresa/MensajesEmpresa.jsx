@@ -1,12 +1,19 @@
-import Mensajes from '../estudiante/Mensajes'
+import Bandeja from '../../components/mensajes/Bandeja'
+import { companyMessagesApi } from '../../api/messages'
 import useAuth from '../../hooks/useAuth'
 import { PERMISO, tienePermiso } from '../../utils/permisos'
 
-// Mensajes de la empresa: la misma pantalla del estudiante, pero enviar depende del permiso
-// "Enviar mensajes" del rol (con solo "Ver conversaciones" se leen sin responder).
+// Mensajes de la empresa: bandeja compartida por el equipo. Enviar depende del permiso "Enviar
+// mensajes" del rol (con solo "Ver conversaciones" se leen sin responder).
 function MensajesEmpresa() {
   const { user } = useAuth()
-  return <Mensajes className="empresa-mensajes" puedeEnviar={tienePermiso(user, PERMISO.ENVIAR_MENSAJES)} />
+  return (
+    <Bandeja
+      api={companyMessagesApi}
+      puedeEnviar={tienePermiso(user, PERMISO.ENVIAR_MENSAJES)}
+      textoVacio="Para escribirle a un estudiante, abre su detalle en Candidatos y usa «Enviar mensaje»."
+    />
+  )
 }
 
 export default MensajesEmpresa

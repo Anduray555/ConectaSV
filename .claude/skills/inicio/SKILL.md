@@ -37,11 +37,12 @@ Desde la raíz del repo:
 
 ## 4. Levantar los servidores
 
-El usuario quiere backend y frontend corriendo al empezar.
+El usuario quiere backend, Reverb (mensajes en vivo) y frontend corriendo al empezar.
 
 1. Revisar si ya están arriba: `preview_list`, y `curl` a `http://127.0.0.1:8000/api/ping` y
    `http://localhost:5173/`. Si responden, usarlos y no levantar otros (el puerto quedaría ocupado).
-2. Si no, `preview_start` con `name: "backend"` y luego `name: "frontend"` (`.claude/launch.json`).
+2. Si no, `preview_start` con `name: "backend"`, `name: "reverb"` (si `curl` a `http://127.0.0.1:8080/` no conecta;
+   un 404 es que ya está arriba) y luego `name: "frontend"` (`.claude/launch.json`).
    Nunca levantarlos con Bash.
 3. Confirmar que ambos responden; si alguno falla, revisar `preview_logs` y decirle al usuario
    qué pasó.

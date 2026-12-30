@@ -35,6 +35,9 @@ export const EN_PROCESO = ['pending', 'reviewing', 'interview', 'in_process']
 // Etapa de entrevistas: se gestiona desde la pestaña Entrevistas de la empresa.
 export const ETAPA_ENTREVISTAS = ['interview', 'in_process']
 
+// El chat de la postulación queda de solo lectura (Conversation::CLOSED_STATES en el backend).
+export const CHAT_CERRADO = ['rejected', 'withdrawn', 'finished']
+
 // Situación de una entrevista (la calcula el backend con la fecha).
 export const SITUACION_ENTREVISTA = {
   upcoming: { texto: 'Por realizar', color: 'blue' },

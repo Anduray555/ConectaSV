@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,9 @@ class Interview extends Model
     public const VIRTUAL = 'virtual';
     public const IN_PERSON = 'presencial';
     public const MODALITIES = [self::VIRTUAL, self::IN_PERSON];
+
+    /** La app guarda en UTC; los textos para el estudiante van en su hora local. */
+    public const TIMEZONE = 'America/El_Salvador';
 
     protected $fillable = [
         'application_id', 'modality', 'scheduled_at', 'meeting_url', 'location', 'notes',
@@ -61,6 +65,56 @@ class Interview extends Model
     public function isUpcoming(): bool
     {
         return $this->status() === 'upcoming';
+    }
+
+    // Mensajes que recibe el estudiante en el chat (los mismos datos del correo).
+
+    public function invitationMessage(): string
+    {
+        return implode("\n", ["Te invitamos a una entrevista para «{$this->application->offer->title}».", ...$this->details()]);
+    }
+
+    /** $before: la fecha que tenía. Con varias entrevistas pendientes, dice cuál cambió. */
+    public function rescheduledMessage(CarbonInterface $before): string
+    {
+        return implode("\n", [
+            "Cambiamos tu entrevista para «{$this->application->offer->title}». Estos son los datos nuevos:",
+            ...$this->details(),
+            // Si solo cambió el lugar, el enlace o la nota, no hay fecha anterior que mostrar.
+            ...($before->equalTo($this->scheduled_at) ? [] : ['Fecha anterior: '.self::day($before).', '.self::hour($before)]),
+        ]);
+    }
+
+    public function cancelledMessage(): string
+    {
+        return implode("\n", array_filter([
+            "Cancelamos tu entrevista para «{$this->application->offer->title}».",
+            'Era el '.self::day($this->scheduled_at).', '.self::hour($this->scheduled_at),
+            $this->cancel_reason ? "Motivo: {$this->cancel_reason}" : null,
+            'Tu postulación sigue abierta; te avisaremos qué sigue.',
+        ]));
+    }
+
+    /** @return list<string> */
+    private function details(): array
+    {
+        return array_values(array_filter([
+            'Fecha: '.self::day($this->scheduled_at),
+            'Hora: '.self::hour($this->scheduled_at),
+            $this->modality === self::VIRTUAL ? 'Modalidad: virtual' : 'Modalidad: presencial',
+            $this->modality === self::VIRTUAL ? "Enlace: {$this->meeting_url}" : "Lugar: {$this->location}",
+            $this->notes ? "Nota: {$this->notes}" : null,
+        ]));
+    }
+
+    private static function day(CarbonInterface $date): string
+    {
+        return $date->copy()->timezone(self::TIMEZONE)->locale('es')->translatedFormat('l j \\d\\e F \\d\\e Y');
+    }
+
+    private static function hour(CarbonInterface $date): string
+    {
+        return $date->copy()->timezone(self::TIMEZONE)->format('h:i A').' (hora de El Salvador)';
     }
 
     /** Datos que comparten la empresa y el estudiante (la nota es para el estudiante). */

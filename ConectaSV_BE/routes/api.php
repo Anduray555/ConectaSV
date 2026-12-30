@@ -27,6 +27,7 @@ use App\Http\Controllers\Company\SummaryController as CompanySummaryController;
 use App\Http\Controllers\Company\TeamRoleController;
 use App\Http\Controllers\Company\TimeLogController as CompanyTimeLogController;
 use App\Http\Controllers\Company\TrackingController as CompanyTrackingController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\Student\ApplicationController as StudentApplicationController;
 use App\Http\Controllers\Student\DeliveryController as StudentDeliveryController;
 use App\Http\Controllers\Student\OfferController as StudentOfferController;
@@ -163,6 +164,21 @@ Route::middleware(['auth:sanctum', 'role:company'])->prefix('company')->group(fu
     });
 });
 
+// Mensajes de la empresa (bandeja compartida del equipo). La conversación la abre siempre la empresa,
+// desde una postulación.
+Route::prefix('company')->middleware(['auth:sanctum', 'role:company', 'company.can:messages.view'])->controller(ConversationController::class)->group(function () {
+    Route::get('/conversations', 'index');
+    Route::get('/conversations/unread', 'unread');
+    Route::get('/conversations/{conversation}', 'show');
+    Route::post('/conversations/{conversation}/read', 'read');
+    Route::get('/applications/{application}/conversation', 'forApplication');
+
+    Route::middleware(['company.can:messages.send', 'throttle:60,1'])->group(function () {
+        Route::post('/conversations/{conversation}/messages', 'store');
+        Route::post('/applications/{application}/messages', 'createFor');
+    });
+});
+
 // Pestaña Seguimiento: proyectos de servicio social y sus seleccionados.
 Route::prefix('company/tracking')->middleware(['auth:sanctum', 'role:company', 'company.can:tracking.view'])->controller(CompanyTrackingController::class)->group(function () {
     Route::get('/', 'index');
@@ -227,6 +243,15 @@ Route::prefix('student')->middleware(['auth:sanctum', 'role:student'])->group(fu
     Route::get('/applications', [StudentApplicationController::class, 'index']);
     Route::post('/applications', [StudentApplicationController::class, 'store'])->middleware('throttle:30,1');
     Route::patch('/applications/{application}/withdraw', [StudentApplicationController::class, 'withdraw']);
+
+    // Mensajes: ver y responder las conversaciones que abrió una empresa.
+    Route::controller(ConversationController::class)->prefix('conversations')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/unread', 'unread');
+        Route::get('/{conversation}', 'show');
+        Route::post('/{conversation}/read', 'read');
+        Route::post('/{conversation}/messages', 'store')->middleware('throttle:60,1');
+    });
 
     // Seguimiento: sus servicios sociales (donde lo seleccionaron).
     Route::get('/tracking', [StudentTrackingController::class, 'index']);

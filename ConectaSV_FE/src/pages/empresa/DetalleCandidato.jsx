@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Alert, App, Avatar, Button, Descriptions, Form, Input, Popconfirm, Skeleton, Space, Tooltip } from 'antd'
 import ModalApp from '../../components/dashboard/ModalApp'
 import { IconPerfil } from '../../assets/icons/dashboard/Iconos'
@@ -38,6 +39,8 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
   // candidatos" el panel es de lectura.
   const { user } = useAuth()
   const puedeGestionar = tienePermiso(user, PERMISO.GESTIONAR_CANDIDATOS)
+  const puedeEscribir = tienePermiso(user, PERMISO.ENVIAR_MENSAJES)
+  const navigate = useNavigate()
   const { message } = App.useApp()
   const [cargada, setCargada] = useState(null) // { id, postulacion } de la última carga
   const [error, setError] = useState('')
@@ -68,7 +71,7 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
       setModo(null)
       onCambio(actualizada)
       message.success({
-        interview: 'Invitación enviada. Le avisamos al estudiante por correo.',
+        interview: 'Invitación enviada. Le avisamos al estudiante por correo y en Mensajes.',
         selected: 'Candidato seleccionado. Le avisamos por correo.',
         rejected: 'Candidato rechazado. Le avisamos por correo.',
       }[datos.state])
@@ -91,6 +94,8 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
   const estado = p && ESTADOS_POSTULACION[p.state]
   const formulario = p && EN_PROCESO.includes(p.state) && modo
   const enProceso = p && EN_PROCESO.includes(p.state)
+  // Mientras el proceso no termine (seleccionado incluido): después el chat es de solo lectura.
+  const puedeAbrirChat = p && puedeEscribir && (enProceso || p.state === 'selected')
   const sinCupos = p && p.offer.remaining_slots === 0
   const coinciden = new Set(p?.matched_tag_ids ?? [])
 
@@ -110,8 +115,11 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
       // tener que bajar hasta él (pedido del 2026-12-15).
       ancho={1080}
       cancelar="Cerrar"
-      acciones={p && enProceso && !modo && puedeGestionar && (
+      acciones={p && !modo && (
         <>
+          {puedeAbrirChat && <Button onClick={() => navigate(`/empresa/mensajes?postulacion=${p.id}`)}>Enviar mensaje</Button>}
+          {enProceso && puedeGestionar && (
+          <>
           <Button danger onClick={() => setModo('rechazo')}>Rechazar</Button>
           {/* Fuera de la etapa de entrevistas (sin ninguna o con todas canceladas) se invita desde aquí. */}
           {!ETAPA_ENTREVISTAS.includes(p.state) && (
@@ -129,6 +137,8 @@ function DetalleCandidato({ id, onCerrar, onCambio }) {
             >
               {botonSeleccionar}
             </Popconfirm>
+          )}
+          </>
           )}
         </>
       )}

@@ -13,15 +13,15 @@ import {
 } from '../data/dashboard'
 import { adminApi } from '../api/admin'
 import { parseApiError } from '../api/errors'
+import { companyMessagesApi, studentMessagesApi } from '../api/messages'
 import useAuth from '../hooks/useAuth'
+import useMensajeria from '../hooks/useMensajeria'
 import { PERMISO, PERMISOS_EQUIPO, tieneAlguno, tienePermiso } from '../utils/permisos'
 import '../styles/dashboard.css'
 
 // Layout único para los tres roles. La estructura (sidebar, barra y contenido) es la misma;
 // lo que cambia por rol se define en DASHBOARDS: menú, ruta del perfil y datos del <Outlet>.
 // Para un cambio estético global basta con editar este archivo y styles/dashboard.css.
-
-const sumarSinLeer = (conversaciones) => conversaciones.reduce((total, c) => total + (c.sinLeer ?? 0), 0)
 
 // Cada rol define un hook useDatos() que devuelve:
 //   contexto  -> lo que reciben las páginas con useOutletContext()
@@ -51,13 +51,14 @@ const DASHBOARDS = {
     otrosTitulos: { '/dashboard/perfil': 'Mi Perfil', '/dashboard/mensajes': 'Mensajes' },
     useDatos() {
       // El perfil se llena con la sesión (GET /api/auth/me).
-      // TODO BACKEND: cargar ofertas, conversaciones y expediente; actualizar con setDatos.
+      // TODO BACKEND: cargar ofertas y expediente; actualizar con setDatos.
       const { user } = useAuth()
       const [datos, setDatos] = useState(crearEstadoEstudiante)
       // El perfil se calcula en cada render a partir de `user` (no se copia al estado):
       // así, cuando refreshUser() trae tags nuevos, Mi Perfil los muestra sin recargar la página.
       const perfil = { ...datos.perfil, ...perfilEstudianteDesdeUsuario(user) }
-      return { contexto: { ...datos, perfil, setDatos }, sinLeer: sumarSinLeer(datos.conversaciones) }
+      const mensajeria = useMensajeria(studentMessagesApi, Boolean(user?.student_profile))
+      return { contexto: { ...datos, perfil, setDatos, mensajeria }, sinLeer: mensajeria.sinLeer }
     },
   },
 
@@ -77,8 +78,7 @@ const DASHBOARDS = {
       // Calendario: muestra entrevistas y fechas de ofertas, así que no tiene permiso propio; se ve
       // con cualquiera de los dos permisos de "ver" (el backend filtra cada tipo de evento).
       { to: '/empresa/calendario', texto: 'Calendario', titulo: 'Calendario', icono: <IconCalendarioMes />, mostrar: (user) => tieneAlguno(user, [PERMISO.VER_OFERTAS, PERMISO.VER_ENTREVISTAS]) },
-      // Documentos SS y Mensajes aún son de demostración, pero ya dependen de sus permisos.
-      // Tendrán sus propios permisos cuando existan de verdad.
+      // Documentos SS aún es de demostración, pero ya depende de su permiso.
       { to: '/empresa/documentos', texto: 'Documentos SS', titulo: 'Documentos SS', icono: <IconDocumentos />, mostrar: (user) => tienePermiso(user, PERMISO.VER_DOCUMENTOS) },
       { to: '/empresa/equipo', texto: 'Equipo', titulo: 'Equipo', icono: <IconEquipo />, mostrar: (user) => tieneAlguno(user, PERMISOS_EQUIPO) },
     ],
@@ -103,17 +103,16 @@ const DASHBOARDS = {
       })
       const actualizar = (campo) => (valor) =>
         setDatos((actual) => ({ ...actual, [campo]: typeof valor === 'function' ? valor(actual[campo]) : valor }))
-      const { empresa, ofertas, candidatos, expedientes, conversaciones, resumen } = datos
+      const { empresa, ofertas, candidatos, expedientes, resumen } = datos
+      const mensajeria = useMensajeria(companyMessagesApi, tienePermiso(user, PERMISO.VER_MENSAJES))
       return {
         contexto: {
-          setDatos, resumen, empresa, ofertas, candidatos, expedientes, conversaciones,
+          setDatos, resumen, empresa, ofertas, candidatos, expedientes, mensajeria,
           setEmpresa: actualizar('empresa'),
           setOfertas: actualizar('ofertas'),
           setExpedientes: actualizar('expedientes'),
-          setConversaciones: actualizar('conversaciones'),
         },
-        // TODO BACKEND: usar el total real de mensajes sin leer, incluso con conversaciones paginadas.
-        sinLeer: sumarSinLeer(conversaciones),
+        sinLeer: mensajeria.sinLeer,
       }
     },
   },
